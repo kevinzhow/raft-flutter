@@ -360,14 +360,17 @@ class _MembersUsagePhoneListState extends State<MembersUsagePhoneList> {
                                     ),
                                   ),
                                 ),
-                                SizedBox(
-                                  width: _changeWidth,
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minWidth: _changeWidth,
+                                  ),
                                   child: Semantics(
                                     label: changeLabel,
                                     child: Row(
                                       key: ValueKey(
                                         'members-usage-change-${agent.target.id}',
                                       ),
+                                      mainAxisSize: MainAxisSize.min,
                                       mainAxisAlignment: MainAxisAlignment.end,
                                       spacing: RaftSpace.x1,
                                       children: [
@@ -379,16 +382,14 @@ class _MembersUsagePhoneListState extends State<MembersUsagePhoneList> {
                                             size: RaftMetrics.iconXs,
                                             color: tokens.ui.foregroundMuted,
                                           ),
-                                        Flexible(
-                                          child: RaftCssText(
-                                            changeText,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: tokens.scale(
-                                              RaftTypeScale.monoMeta,
-                                              mono: true,
-                                              color: tokens.ui.foreground,
-                                            ),
+                                        RaftCssText(
+                                          changeText,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: tokens.scale(
+                                            RaftTypeScale.monoMeta,
+                                            mono: true,
+                                            color: tokens.ui.foreground,
                                           ),
                                         ),
                                       ],

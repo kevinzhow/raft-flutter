@@ -1137,37 +1137,43 @@ class RaftNavItem extends StatelessWidget {
                 ? (DefaultTextStyle.of(context).style.color)
                 : _titleColor(context, t),
           );
+      final rosterTitle = Row(
+        mainAxisSize: titleTrailing != null
+            ? MainAxisSize.max
+            : MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        spacing: RaftSpace.x1,
+        children: [
+          Flexible(
+            child: _title(
+              t,
+              t.scale(
+                RaftTypeScale.body,
+                weight: FontWeight.w600,
+                color: selected ? _titleColor(context, t) : null,
+              ),
+            ),
+          ),
+          ?tag,
+        ],
+      );
       final text = rosterRow
-          ? Row(
-              mainAxisSize: titleTrailing != null
-                  ? MainAxisSize.max
-                  : MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              spacing: RaftSpace.x1,
-              children: [
-                Flexible(
-                  child: _title(
-                    t,
-                    t.scale(
-                      RaftTypeScale.body,
-                      weight: FontWeight.w600,
-                      color: selected ? _titleColor(context, t) : null,
-                    ),
-                  ),
-                ),
-                ?tag,
-                if (titleTrailing != null) ...[
-                  const Spacer(),
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(
-                      start: RaftSpace.x2,
-                    ),
-                    child: titleTrailing!,
-                  ),
-                ],
-              ],
-            )
+          ? titleTrailing != null
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Expanded(child: rosterTitle),
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: RaftSpace.x2,
+                        ),
+                        child: titleTrailing!,
+                      ),
+                    ],
+                  )
+                : rosterTitle
           : RaftSidebarText(label, style: style);
       if (description == null && descriptionChild == null) return text;
       return Column(

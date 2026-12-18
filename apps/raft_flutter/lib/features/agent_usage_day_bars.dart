@@ -54,6 +54,7 @@ class AgentUsageDayBars extends StatefulWidget {
     required this.selected,
     required this.onSelect,
     required this.formatTokens,
+    this.figuresInLegend = false,
   });
 
   final List<AgentUsageDay> days;
@@ -61,6 +62,7 @@ class AgentUsageDayBars extends StatefulWidget {
   final String? selected;
   final ValueChanged<String?> onSelect;
   final String Function(num?) formatTokens;
+  final bool figuresInLegend;
 
   @override
   State<AgentUsageDayBars> createState() => _AgentUsageDayBarsState();
@@ -221,26 +223,69 @@ class _AgentUsageDayBarsState extends State<AgentUsageDayBars> {
       height: _labelLineHeight,
       color: tokens.ui.foregroundHint,
     );
+    final legend = Wrap(
+      key: const ValueKey('agent-usage-legend'),
+      spacing: RaftSpace.x3,
+      runSpacing: RaftSpace.x1,
+      children: [
+        for (final kind in series.reversed)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: RaftSpace.x1_5,
+            children: [
+              AgentUsageSwatch(kind),
+              RaftCssText(raftText(context, kind.label), style: style),
+              if (widget.figuresInLegend)
+                RaftCssText(
+                  current != null && current.noData
+                      ? '—'
+                      : widget.formatTokens(
+                          current == null
+                              ? days.fold<int>(
+                                  0,
+                                  (sum, day) =>
+                                      sum + (kind.amount(day.counts) ?? 0),
+                                )
+                              : kind.amount(current.counts) ?? 0,
+                        ),
+                  key: ValueKey('agent-usage-legend-tokens-${kind.name}'),
+                  style: tokens.scale(
+                    RaftTypeScale.monoMeta,
+                    mono: true,
+                    color: tokens.ui.foreground,
+                  ),
+                ),
+            ],
+          ),
+        if (days.any((day) => day.partial))
+          RaftCssText(
+            raftText(context, '* Partial day'),
+            style: style.copyWith(color: tokens.ui.foregroundHint),
+          ),
+      ],
+    );
     return Column(
       spacing: RaftSpace.x2,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          liveRegion: true,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: _readoutMinHeight),
-            child: Align(
-              alignment: AlignmentDirectional.topStart,
-              heightFactor: 1,
-              child: RaftCssText(
-                readout,
-                style: mono,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+        if (!widget.figuresInLegend)
+          Semantics(
+            liveRegion: true,
+            child: ConstrainedBox(
+              key: const ValueKey('agent-usage-readout'),
+              constraints: const BoxConstraints(minHeight: _readoutMinHeight),
+              child: Align(
+                alignment: AlignmentDirectional.topStart,
+                heightFactor: 1,
+                child: RaftCssText(
+                  readout,
+                  style: mono,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
           ),
-        ),
         Semantics(
           label: raftText(context, 'Tokens per day'),
           child: Focus(
@@ -422,26 +467,15 @@ class _AgentUsageDayBarsState extends State<AgentUsageDayBars> {
             ),
           ),
         ),
-        Wrap(
-          spacing: RaftSpace.x3,
-          runSpacing: RaftSpace.x1,
-          children: [
-            for (final kind in series.reversed)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: RaftSpace.x1_5,
-                children: [
-                  AgentUsageSwatch(kind),
-                  RaftCssText(raftText(context, kind.label), style: style),
-                ],
-              ),
-            if (days.any((day) => day.partial))
-              RaftCssText(
-                raftText(context, '* Partial day'),
-                style: style.copyWith(color: tokens.ui.foregroundHint),
-              ),
-          ],
-        ),
+        widget.figuresInLegend
+            ? Semantics(
+                liveRegion: true,
+                label: current == null
+                    ? null
+                    : '${weekday.format(DateTime.parse(current.day))} ${date.format(DateTime.parse(current.day))}',
+                child: legend,
+              )
+            : legend,
       ],
     );
   }
