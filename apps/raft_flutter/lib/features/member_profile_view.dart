@@ -118,7 +118,7 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
   void didUpdateWidget(MemberProfileView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != w) {
-      ownRoleImpact.sync(null, null);
+      ownRoleImpact.sync(null, null, skip: true);
       ownRoleImpact = _makeRoleImpactRead();
       oldWidget.controller.services.entityDirectory.removeListener(
         directoryChanged,
@@ -161,7 +161,7 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
 
   @override
   void dispose() {
-    ownRoleImpact.sync(null, null);
+    ownRoleImpact.sync(null, null, skip: true);
     roleImpactChanges.dispose();
     w.services.entityDirectory.removeListener(directoryChanged);
     super.dispose();
@@ -174,7 +174,7 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
     // The role editor and its error belong to the member they were opened for.
     roleError = null;
     editingRole = roleSaving = false;
-    ownRoleImpact.sync(null, null);
+    ownRoleImpact.sync(null, null, skip: true);
     avatarSaving = false;
     avatarError = null;
   }

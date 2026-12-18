@@ -274,7 +274,7 @@ class MemberRemovalImpactNote extends StatelessWidget {
             key: const ValueKey('member-removal-impact-loading'),
             gap: RaftSpace.x2,
             children: [
-              const RaftSpinner(),
+              const RaftSpinner(recipeSize: RaftSpinnerRecipeSize.xs),
               Flexible(
                 child: RaftCssText(
                   raftText(
@@ -488,51 +488,74 @@ class _BlockingComputerList extends StatelessWidget {
   final ValueChanged<String>? onOpenComputer;
 
   @override
-  Widget build(BuildContext context) => RaftListRowGroup(
-    key: const ValueKey('member-removal-impact-computers'),
-    children: [
-      for (final computer in computers)
-        RaftListRow(
-          key: ValueKey('member-removal-impact-computer-${computer.id}'),
-          variant: RaftListRowVariant.plain,
-          interactive: false,
-          children: [
-            RaftListRowBody(
-              children: [
-                RaftListRowTitle(computer.name, localize: false),
-                RaftListRowSubtitle(
-                  icuText(
-                    context,
-                    "{agents, plural, =0 {No agents} one {# agent} other {# agents}}{others, plural, =0 {} one {, # of them someone else's} other {, # of them other people's}}",
-                    {
-                      'agents': computer.agentCount,
-                      'others': computer.othersAgentCount,
-                    },
+  Widget build(BuildContext context) {
+    final stacked = RaftScaled.grows(context);
+    return RaftListRowGroup(
+      key: const ValueKey('member-removal-impact-computers'),
+      children: [
+        for (final computer in computers)
+          RaftListRow(
+            key: ValueKey('member-removal-impact-computer-${computer.id}'),
+            variant: RaftListRowVariant.plain,
+            interactive: false,
+            children: [
+              RaftListRowBody(
+                children: [
+                  RaftListRowTitle(computer.name, localize: false),
+                  RaftListRowSubtitle(
+                    icuText(
+                      context,
+                      "{agents, plural, =0 {No agents} one {# agent} other {# agents}}{others, plural, =0 {} one {, # of them someone else's} other {, # of them other people's}}",
+                      {
+                        'agents': computer.agentCount,
+                        'others': computer.othersAgentCount,
+                      },
+                    ),
+                    localize: false,
                   ),
-                  localize: false,
-                ),
-                if (disconnects)
-                  const RaftListRowDescription(
-                    "Can't be reconnected afterwards: setting it up again adds a new Computer.",
-                    key: ValueKey('member-removal-impact-no-reconnect'),
-                    wrap: true,
-                  ),
-              ],
-            ),
-            if (!disconnects &&
-                onOpenComputer != null &&
-                computer.machineId != null)
-              RaftTextLink(
-                key: ValueKey(
-                  'member-removal-impact-delete-computer-${computer.id}',
-                ),
-                label: raftText(context, 'Delete computer'),
-                onPressed: () => onOpenComputer!(computer.machineId!),
+                  if (disconnects)
+                    const RaftListRowDescription(
+                      "Can't be reconnected afterwards: setting it up again adds a new Computer.",
+                      key: ValueKey('member-removal-impact-no-reconnect'),
+                      wrap: true,
+                    ),
+                  if (stacked &&
+                      !disconnects &&
+                      onOpenComputer != null &&
+                      computer.machineId != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: RaftSpace.x1),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: RaftTextLink(
+                          key: ValueKey(
+                            'member-removal-impact-delete-computer-${computer.id}',
+                          ),
+                          variant: RaftTextLinkVariant.muted,
+                          label: raftText(context, 'Delete computer'),
+                          onPressed: () => onOpenComputer!(computer.machineId!),
+                        ),
+                      ),
+                    ),
+                ],
               ),
-          ],
-        ),
-    ],
-  );
+              if (!stacked &&
+                  !disconnects &&
+                  onOpenComputer != null &&
+                  computer.machineId != null)
+                RaftTextLink(
+                  key: ValueKey(
+                    'member-removal-impact-delete-computer-${computer.id}',
+                  ),
+                  variant: RaftTextLinkVariant.muted,
+                  label: raftText(context, 'Delete computer'),
+                  onPressed: () => onOpenComputer!(computer.machineId!),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
 }
 
 /// `HandedOverComputersNote`: Computers here the person handed over to someone
