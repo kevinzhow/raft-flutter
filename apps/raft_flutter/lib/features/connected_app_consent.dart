@@ -6,14 +6,6 @@ import '../data/app_install_expectation.dart';
 import 'app_notifications_catalog.dart';
 import 'integrations_views.dart' show integrationScopeCopy;
 
-const _groupSummary = {
-  'server': 'Server information',
-  'agent': 'Directory, profiles, and status',
-  'channel': 'Public channel information',
-  'computer': 'Status and version',
-  'agent_reminder_write': 'Write due reminders (official apps only)',
-};
-
 /// What a login scope lets an app do, in plain words (English catalog source).
 String connectedAppScopeDescription(String scope) =>
     integrationScopeCopy[scope] ??
@@ -23,7 +15,8 @@ String connectedAppScopeDescription(String scope) =>
 
 /// What a data group covers (English catalog source).
 String connectedAppGroupSummary(String group) =>
-    _groupSummary[group] ?? 'Raft has no description for this data group.';
+    appNotificationGroupSummaries[group] ??
+    'Raft has no description for this data group.';
 
 class ConnectedAppPermissionSet extends StatelessWidget {
   const ConnectedAppPermissionSet({
@@ -113,7 +106,7 @@ class ConnectedAppPermissionSet extends StatelessWidget {
               return code(group);
             }
             return Text(
-              group == 'agent_reminder_write'
+              isAppWriteGroup(group)
                   ? tr(label)
                   : raftFormat(context, '{resource} · read', {
                       'resource': tr(label),

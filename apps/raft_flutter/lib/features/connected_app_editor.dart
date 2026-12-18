@@ -997,19 +997,11 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
   String groupLabel(String group) =>
       tr(appNotificationGroupLabels[group] ?? group);
 
-  String permissionLabel(String group) => group == 'agent_reminder_write'
+  String permissionLabel(String group) => isAppWriteGroup(group)
       ? groupLabel(group)
       : raftFormat(context, '{resource} · read', {
           'resource': groupLabel(group),
         });
-
-  static const _groupSummaries = <String, String>{
-    'server': 'Server information',
-    'agent': 'Directory, profiles, and status',
-    'channel': 'Public channel information',
-    'computer': 'Status and version',
-    'agent_reminder_write': 'Write due reminders (official apps only)',
-  };
 
   String? get publishStatus => editing?['publishStatus'] as String?;
 
@@ -1395,10 +1387,10 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
               RaftAppPermissionRow(
                 id: g,
                 label: appNotificationGroupLabels[g] ?? g,
-                summary: _groupSummaries[g] ?? '',
+                summary: appNotificationGroupSummaries[g] ?? '',
                 selected: groups.contains(g),
                 accessLabel: permissionLabel(g),
-                writeAccess: g == 'agent_reminder_write',
+                writeAccess: isAppWriteGroup(g),
               ),
           ],
           onChanged: (id, on) => setState(() {

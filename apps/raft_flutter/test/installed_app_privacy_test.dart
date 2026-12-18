@@ -6,6 +6,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_flutter/data/app_install_expectation.dart';
+import 'package:raft_flutter/features/app_notifications_catalog.dart';
+import 'package:raft_flutter/features/connected_app_consent.dart';
+import 'package:raft_flutter/features/connected_app_editor.dart'
+    show toggleNotificationGroup;
 import 'package:raft_flutter/features/installed_app_privacy.dart';
 import 'package:raft_flutter/features/management_support.dart'
     show pageIdentity, writePageSnapshot;
@@ -90,6 +95,63 @@ void main() {
         [false, false, false, true],
       );
     });
+
+    test('v1.71.2 data groups server_admins and bot_tasks render privacy lines and write-group labels', () {
+      final lines = appPrivacyReadsLines(
+        ['server_admins'],
+        pending: ['bot_tasks'],
+      );
+      expect(
+        [for (final line in lines) line.text],
+        [
+          'Which people are the server’s owners and admins',
+          'Tasks (it can create them in channels it has joined, and assign and update the ones it created)',
+        ],
+      );
+      expect([for (final line in lines) line.awaitingApproval], [false, true]);
+      expect(isAppWriteGroup('agent_reminder_write'), isTrue);
+      expect(isAppWriteGroup('bot_tasks'), isTrue);
+      expect(isAppWriteGroup('server_admins'), isFalse);
+      expect(appNotificationEventGroups['agent.removed'], ['agent']);
+      expect(appNotificationEventLabels['agent.removed'], 'Agent removed');
+
+      final cleared = toggleNotificationGroup(
+        ['agent', 'agent_runtime_control', 'server_admins'],
+        ['agent.removed', 'agent.status_changed'],
+        'agent',
+        false,
+      );
+      expect(cleared.groups, ['server_admins']);
+      expect(cleared.events, isEmpty);
+    });
+
+    testWidgets(
+      'ConnectedAppPermissionSet formats server_admins as read and bot_tasks as write without · read',
+      (t) async {
+        await _pump(
+          t,
+          const ConnectedAppPermissionSet(
+            permissions: AppInstallExpectation(
+              scopes: [],
+              groups: ['server_admins', 'bot_tasks'],
+            ),
+          ),
+        );
+        expect(find.text('Owners and admins · read'), findsOneWidget);
+        expect(
+          find.text('See which people are owners and admins of this server'),
+          findsOneWidget,
+        );
+        expect(find.text('Tasks'), findsOneWidget);
+        expect(find.text('Tasks · read'), findsNothing);
+        expect(
+          find.text(
+            'Create tasks as the App in channels it has joined, and assign and update the ones it created',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
 
     test('an update waiting is read only while approval is required', () {
       final waiting = InstalledAppAccess.of({

@@ -42,13 +42,15 @@ const _scopeLines = <String, String?>{
 };
 
 /// Each installation data group as a line, in the groups' order;
-/// `agent_reminder_write` is the one that writes.
+/// `agent_reminder_write` and `bot_tasks` are the ones that write.
 const _groupLines = <String, String>{
   'server': 'The server and members’ roles',
   'agent': 'The agent list',
   'channel': 'The channel list',
   'computer': 'The computer list',
   'agent_reminder_write': 'Agent reminders (it can set them)',
+  'server_admins': 'Which people are the server’s owners and admins',
+  'bot_tasks': 'Tasks (it can create them in channels it has joined, and assign and update the ones it created)',
 };
 
 const _otherLine = 'Another permission: {name}';

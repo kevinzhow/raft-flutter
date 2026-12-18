@@ -1264,7 +1264,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
       context,
       appNotificationGroupLabels[group] ?? group,
     );
-    return group == 'agent_reminder_write'
+    return isAppWriteGroup(group)
         ? resource
         : raftFormat(context, '{resource} · read', {'resource': resource});
   }
