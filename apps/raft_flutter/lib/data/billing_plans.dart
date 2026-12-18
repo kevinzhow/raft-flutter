@@ -7,6 +7,7 @@ abstract final class RaftBillingPlans {
   static const proAgentSeatBlockSize = 10;
   static const freeMonthlyFileUploadLimitBytes = 100 * 1024 * 1024;
   static const freeSingleFileUploadLimitBytes = 50 * 1024 * 1024;
+  static const proSingleFileUploadLimitBytes = 200 * 1024 * 1024;
   static const freeMessageHistoryDays = 30;
   static const freeLimitedMaxAgents = -1;
   static const downgradeGracePeriodDays = 7;

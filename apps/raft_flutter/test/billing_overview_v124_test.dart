@@ -272,7 +272,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Unlimited message history'), findsOneWidget);
-      expect(find.text('Use external channels'), findsOneWidget);
+      expect(find.text('Unlimited external channels'), findsOneWidget);
       expect(find.text('Upgrade to Pro'), findsNWidgets(2));
       expect(key('billing-details-card'), findsNothing);
       expect(key('billing-cancel-card'), findsNothing);
@@ -364,7 +364,7 @@ void main() {
       expect(find.text('Visa ending in 4242 · expires 12/29'), findsOneWidget);
       expect(
         find.text('Invoices, receipts and the payment method are in Stripe.'),
-        findsOneWidget,
+        findsNothing,
       );
       expect(key('billing-cancel-card'), findsOneWidget);
       expect(a.gets('/billing/payment-method'), hasLength(1));
