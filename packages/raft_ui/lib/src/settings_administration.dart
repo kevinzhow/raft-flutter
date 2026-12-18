@@ -28,17 +28,18 @@ class RaftAdminSection extends StatelessWidget {
     required this.child,
     this.count,
     this.regionKey,
+    this.sectionAnchor,
   });
   final String label;
   final RaftGlyph glyph;
   final int? count;
   final Widget child;
   final Key? regionKey;
+  final Widget Function(Widget section)? sectionAnchor;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 24),
-    child: RaftCssPixelSnap(
+  Widget build(BuildContext context) {
+    final section = RaftCssPixelSnap(
       child: RaftInheritedFont(
         child: Column(
           key: regionKey,
@@ -54,8 +55,12 @@ class RaftAdminSection extends StatelessWidget {
           ],
         ),
       ),
-    ),
-  );
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: sectionAnchor?.call(section) ?? section,
+    );
+  }
 }
 
 /// `Banner intent="warning" density="sm" className="font-bold"`.
@@ -1778,6 +1783,7 @@ class RaftPublicVisibilityCard extends StatelessWidget {
     this.onCopy,
     this.loading = false,
     this.error,
+    this.primaryAnchor,
   });
   final bool publiclyVisible;
 
@@ -1789,6 +1795,7 @@ class RaftPublicVisibilityCard extends StatelessWidget {
   final VoidCallback? onCopy;
   final bool loading;
   final String? error;
+  final Widget Function(Widget primary)? primaryAnchor;
 
   @override
   Widget build(BuildContext context) {
@@ -1843,37 +1850,44 @@ class RaftPublicVisibilityCard extends StatelessWidget {
       ],
     );
     final hairline = t.colors['line-hairline'] ?? t.colors['line-muted']!;
+    final primary = Column(
+      key: const ValueKey('public-visibility-primary'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        switchRow(
+          'Make this server public',
+          'Anyone can read the channels listed below, without signing in or being invited.',
+          publiclyVisible,
+          onPublic,
+          const ValueKey('public-visibility-switch'),
+        ),
+        if (publicUrl case final url?) ...[
+          const SizedBox(height: 16),
+          RaftCssText(raftText(context, 'Public page'), style: eyebrow),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Expanded(child: RaftSettingsReadonlyValue(value: url)),
+              const SizedBox(width: 8),
+              RaftSettingsRecipeButton(
+                key: const ValueKey('public-visibility-copy-url'),
+                label: copied ? 'Copied' : 'Copy',
+                glyph: copied ? RaftGlyph.check : RaftGlyph.copy,
+                glyphSize: 15,
+                size: RaftButtonRecipeSize.lg,
+                onPressed: onCopy,
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
     return RaftCard(
       padding: const EdgeInsets.all(RaftSpace.x4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          switchRow(
-            'Make this server public',
-            'Anyone can read the channels listed below, without signing in or being invited.',
-            publiclyVisible,
-            onPublic,
-            const ValueKey('public-visibility-switch'),
-          ),
-          if (publicUrl case final url?) ...[
-            const SizedBox(height: 16),
-            RaftCssText(raftText(context, 'Public page'), style: eyebrow),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Expanded(child: RaftSettingsReadonlyValue(value: url)),
-                const SizedBox(width: 8),
-                RaftSettingsRecipeButton(
-                  key: const ValueKey('public-visibility-copy-url'),
-                  label: copied ? 'Copied' : 'Copy',
-                  glyph: copied ? RaftGlyph.check : RaftGlyph.copy,
-                  glyphSize: 15,
-                  size: RaftButtonRecipeSize.lg,
-                  onPressed: onCopy,
-                ),
-              ],
-            ),
-          ],
+          primaryAnchor?.call(primary) ?? primary,
           const SizedBox(height: 16),
           Container(
             key: const ValueKey('public-visibility-channels'),

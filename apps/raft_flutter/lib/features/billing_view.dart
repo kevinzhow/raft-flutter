@@ -15,7 +15,6 @@ import 'billing_overview_model.dart';
 import 'billing_overview_parts.dart';
 import 'billing_payment_method.dart';
 import 'management_support.dart';
-import 'settings_anchor.dart';
 import 'workspace_web_billing.dart';
 
 export '../data/billing_plans.dart' show RaftBillingPlans;
@@ -186,26 +185,20 @@ class _BillingState extends ManagementState<BillingView> {
       now: now,
       prepaidEnabled: prepaidEnabled,
     );
-    return RaftSettingsAnchor(
-      id: 'plan',
-      child: BillingOverview(
-        model: model,
-        serverName: server.string('name'),
-        downgradedAt: server.string('planDowngradedAt').isEmpty
-            ? null
-            : server.string('planDowngradedAt'),
-        afterUsage: info?.canReadBillingSummary == true
-            ? AgentHostedSpendCard(controller: w)
-            : null,
-        paymentMethod: (before, after) => BillingPaymentMethodList(
-          controller: w,
-          before: before,
-          after: after,
-        ),
-        onOpenWeb: _openWeb,
-        onCompare: _compare,
-        onRetry: reload,
-      ),
+    return BillingOverview(
+      model: model,
+      serverName: server.string('name'),
+      downgradedAt: server.string('planDowngradedAt').isEmpty
+          ? null
+          : server.string('planDowngradedAt'),
+      afterUsage: info?.canReadBillingSummary == true
+          ? AgentHostedSpendCard(controller: w)
+          : null,
+      paymentMethod: (before, after) =>
+          BillingPaymentMethodList(controller: w, before: before, after: after),
+      onOpenWeb: _openWeb,
+      onCompare: _compare,
+      onRetry: reload,
     );
   }
 }

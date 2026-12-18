@@ -214,30 +214,29 @@ class _PublicVisibilitySectionState extends State<PublicVisibilitySection> {
         ? '${widget.webOrigin}/s/${r?['slug'] ?? w.server!.string('slug')}'
         : null;
     final idle = !loading && !saving && r != null;
-    return RaftSettingsAnchor(
-      id: 'public-access',
-      child: RaftAdminSection(
-        regionKey: const ValueKey('public-visibility-section'),
-        label: 'Public access',
-        glyph: RaftGlyph.globe2,
-        child: RaftPublicVisibilityCard(
-          publiclyVisible: visible,
-          onPublic: idle
-              ? (on) {
-                  if (on) {
-                    makePublic();
-                  } else {
-                    setVisibility(false).catchError((_) {});
-                  }
+    return RaftAdminSection(
+      regionKey: const ValueKey('public-visibility-section'),
+      label: 'Public access',
+      glyph: RaftGlyph.globe2,
+      child: RaftPublicVisibilityCard(
+        primaryAnchor: (primary) =>
+            RaftSettingsAnchor(id: 'public-access', child: primary),
+        publiclyVisible: visible,
+        onPublic: idle
+            ? (on) {
+                if (on) {
+                  makePublic();
+                } else {
+                  setVisibility(false).catchError((_) {});
                 }
-              : null,
-          publicUrl: url,
-          copied: copied,
-          onCopy: url == null ? null : () => copy(url),
-          loading: loading,
-          channels: channels,
-          error: error,
-        ),
+              }
+            : null,
+        publicUrl: url,
+        copied: copied,
+        onCopy: url == null ? null : () => copy(url),
+        loading: loading,
+        channels: channels,
+        error: error,
       ),
     );
   }

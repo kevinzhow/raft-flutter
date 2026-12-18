@@ -172,22 +172,21 @@ class _MemberPermissionsState extends State<AdminMemberPermissionsSection>
   Widget build(BuildContext context) {
     if (w.server == null) return const SizedBox.shrink();
     final canEdit = w.can('editServerSettings');
-    return RaftSettingsAnchor(
-      id: 'member-permissions',
-      child: RaftAdminSection(
-        regionKey: adminRegion('member-permissions'),
-        label: 'Member permissions',
-        glyph: RaftGlyph.users,
-        child: RaftAdminImmediateSwitchRow(
-          switchKey: const ValueKey('admin-hide-humans'),
-          title: 'Hide human directory and counts from members',
-          description: 'Member role users cannot see server-wide human lists or human counts.',
-          checked: pending ?? stored,
-          onChanged: !canEdit || hideHumansSave.saving
-              ? null
-              : (value) => unawaited(changed(value)),
-          failure: hideHumansSave.failure,
-        ),
+    return RaftAdminSection(
+      regionKey: adminRegion('member-permissions'),
+      label: 'Member permissions',
+      glyph: RaftGlyph.users,
+      sectionAnchor: (section) =>
+          RaftSettingsAnchor(id: 'member-permissions', child: section),
+      child: RaftAdminImmediateSwitchRow(
+        switchKey: const ValueKey('admin-hide-humans'),
+        title: 'Hide human directory and counts from members',
+        description: 'Member role users cannot see server-wide human lists or human counts.',
+        checked: pending ?? stored,
+        onChanged: !canEdit || hideHumansSave.saving
+            ? null
+            : (value) => unawaited(changed(value)),
+        failure: hideHumansSave.failure,
       ),
     );
   }

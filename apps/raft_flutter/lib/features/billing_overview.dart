@@ -12,6 +12,7 @@ import '../data/billing_plans.dart';
 import 'billing_overview_model.dart';
 import 'billing_payment_method.dart';
 import 'seats_breakdown.dart';
+import 'settings_anchor.dart';
 import '../platform/web_billing.dart' show WebBillingGate;
 
 class BillingOverview extends StatelessWidget {
@@ -712,7 +713,7 @@ class BillingOverview extends StatelessWidget {
 
     final cards = <Widget>[
       ...banners,
-      planCard,
+      RaftSettingsAnchor(id: 'plan', child: planCard),
       usageCard,
       ?afterUsage,
       ?upgradeCard,

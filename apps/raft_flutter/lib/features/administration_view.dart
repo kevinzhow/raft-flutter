@@ -552,33 +552,32 @@ class _JoinLinksState extends State<_JoinLinksSection>
       return '$uses · $expiry';
     }
 
-    return RaftSettingsAnchor(
-      id: 'invite-links',
-      child: RaftAdminSection(
-        regionKey: adminRegion('join-links'),
-        label: 'Invite links',
-        glyph: RaftGlyph.link2,
-        count: links.isEmpty ? null : links.length,
-        child: RaftAdminJoinLinksCard(
-          maxUses: maxUses,
-          expiresAt: expiresAt,
-          onExpiresAt: (value) => setState(() => expiresAt = value),
-          onCreate: create,
-          creating: creating,
-          loading: loading,
-          createError: createError,
-          links: [
-            for (final link in links)
-              RaftAdminJoinLink(
-                id: '${link['id']}',
-                url: url(link['token']),
-                meta: meta(link),
-                copied: copiedId == '${link['id']}',
-                onCopy: () => copy(link),
-                onRevoke: () => revoke(link),
-              ),
-          ],
-        ),
+    return RaftAdminSection(
+      regionKey: adminRegion('join-links'),
+      label: 'Invite links',
+      glyph: RaftGlyph.link2,
+      count: links.isEmpty ? null : links.length,
+      sectionAnchor: (section) =>
+          RaftSettingsAnchor(id: 'invite-links', child: section),
+      child: RaftAdminJoinLinksCard(
+        maxUses: maxUses,
+        expiresAt: expiresAt,
+        onExpiresAt: (value) => setState(() => expiresAt = value),
+        onCreate: create,
+        creating: creating,
+        loading: loading,
+        createError: createError,
+        links: [
+          for (final link in links)
+            RaftAdminJoinLink(
+              id: '${link['id']}',
+              url: url(link['token']),
+              meta: meta(link),
+              copied: copiedId == '${link['id']}',
+              onCopy: () => copy(link),
+              onRevoke: () => revoke(link),
+            ),
+        ],
       ),
     );
   }

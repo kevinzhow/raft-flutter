@@ -16,6 +16,8 @@ import 'package:raft_flutter/data/notification_settings_api.dart';
 import 'package:raft_flutter/data/notification_settings_store.dart';
 import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/features/billing_overview.dart';
+import 'package:raft_flutter/features/billing_overview_model.dart';
 import 'package:raft_flutter/features/notification_level_menu.dart';
 import 'package:raft_flutter/features/notification_settings_view.dart';
 import 'package:raft_flutter/features/settings_anchor.dart';
@@ -769,6 +771,7 @@ void main() {
       final original = a.routes['GET /me/notification-settings']!;
       a.routes['GET /me/notification-settings'] = (_) => gate.future;
       final anchors = SettingsAnchorRegistry();
+      addTearDown(anchors.dispose);
 
       await t.pumpWidget(
         SettingsAnchorScope(
@@ -810,6 +813,23 @@ void main() {
           'notification-followed-thread-replies',
         ]),
       );
+      anchors.jump('notification-sound', fromKeyboard: true);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 200));
+      final soundAnchor = find.byWidgetPredicate(
+        (w) => w is RaftSettingsAnchor && w.id == 'notification-sound',
+      );
+      expect(
+        t
+            .widget<Focus>(
+              find
+                  .descendant(of: soundAnchor, matching: find.byType(Focus))
+                  .first,
+            )
+            .focusNode!
+            .hasFocus,
+        isTrue,
+      );
 
       await t.pumpWidget(
         MaterialApp(
@@ -830,6 +850,149 @@ void main() {
             .widgetList<RaftSettingsAnchor>(find.byType(RaftSettingsAnchor))
             .map((e) => e.id),
         contains('mute-server'),
+      );
+      anchors.jump('mute-server', fromKeyboard: true);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 200));
+      final muteAnchor = find.byWidgetPredicate(
+        (w) => w is RaftSettingsAnchor && w.id == 'mute-server',
+      );
+      expect(
+        t
+            .widget<Focus>(
+              find
+                  .descendant(of: muteAnchor, matching: find.byType(Focus))
+                  .first,
+            )
+            .focusNode!
+            .hasFocus,
+        isTrue,
+      );
+      await t.pump(const Duration(seconds: 2));
+    },
+  );
+
+  testWidgets(
+    'Phone alerts sits inline on wide desktop and wraps below on narrow 2x text scale',
+    (t) async {
+      final (w, _) = await fixture(t);
+      t.view.physicalSize = const Size(1280, 900);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+
+      await t.pumpWidget(host(w, Service(platform: TargetPlatform.linux)));
+      await settle(t);
+      final titleWide = t.getRect(find.text('Phone alerts'));
+      final selectWide = t.getRect(
+        find.byKey(const ValueKey('notification-mobile-delay-select')),
+      );
+      expect(selectWide.left, greaterThan(titleWide.right));
+
+      t.view.physicalSize = const Size(390, 844);
+      await t.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(390, 844),
+            textScaler: TextScaler.linear(2.0),
+          ),
+          child: host(w, Service(platform: TargetPlatform.linux)),
+        ),
+      );
+      await settle(t);
+      final titleNarrow = t.getRect(find.text('Phone alerts'));
+      final selectNarrow = t.getRect(
+        find.byKey(const ValueKey('notification-mobile-delay-select')),
+      );
+      expect(selectNarrow.top, greaterThan(titleNarrow.bottom));
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'plan anchor scopes to current plan card and public-access scopes to primary block',
+    (t) async {
+      final anchors = SettingsAnchorRegistry();
+      addTearDown(anchors.dispose);
+      final model = BillingOverviewModel(
+        serverPlan: 'free',
+        billing: null,
+        usageAgents: 1,
+        now: DateTime.utc(2026, 12, 18),
+        prepaidEnabled: false,
+      );
+
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          home: Scaffold(
+            body: SettingsAnchorScope(
+              registry: anchors,
+              child: SingleChildScrollView(
+                child: Column(
+                  children: [
+                    BillingOverview(
+                      model: model,
+                      serverName: 'Alpha',
+                      downgradedAt: null,
+                      afterUsage: null,
+                      paymentMethod: (_, _) => const SizedBox.shrink(),
+                      onOpenWeb: ({gate}) {},
+                      onCompare: () {},
+                      onRetry: () {},
+                    ),
+                    RaftPublicVisibilityCard(
+                      primaryAnchor: (primary) => RaftSettingsAnchor(
+                        id: 'public-access',
+                        child: primary,
+                      ),
+                      publiclyVisible: true,
+                      onPublic: (_) {},
+                      publicUrl: 'https://raft.example/s/alpha',
+                      channels: const [],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await t.pump();
+
+      final planAnchor = find.byWidgetPredicate(
+        (w) => w is RaftSettingsAnchor && w.id == 'plan',
+      );
+      expect(
+        find.descendant(
+          of: planAnchor,
+          matching: find.byKey(const ValueKey('billing-current-plan-card')),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: planAnchor,
+          matching: find.byKey(const ValueKey('billing-overview')),
+        ),
+        findsNothing,
+      );
+
+      final publicAnchor = find.byWidgetPredicate(
+        (w) => w is RaftSettingsAnchor && w.id == 'public-access',
+      );
+      expect(
+        find.descendant(
+          of: publicAnchor,
+          matching: find.byKey(const ValueKey('public-visibility-primary')),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: publicAnchor,
+          matching: find.byKey(const ValueKey('public-visibility-channels')),
+        ),
+        findsNothing,
       );
     },
   );
