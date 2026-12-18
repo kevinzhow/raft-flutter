@@ -244,17 +244,29 @@ void main() {
 
         expect(
           find.text(
+            'One per line, inside private-use space, such as 100.64.0.0/10 for Tailscale. Up to 8.',
+          ),
+          findsOne,
+        );
+        expect(
+          find.text(
             "Agents on this server's self-hosted Computers will be able to reach $_origin at any address in these ranges, if the Computer's Owner is an owner or admin of this server. Cloud agents won't.",
           ),
           findsOne,
         );
 
-        // Empty -> inline error, no HTTP.
+        // Empty -> inline error replaces hint, no HTTP.
         await t.tap(
           find.byKey(const ValueKey('private-network-allow-confirm')),
         );
         await t.pumpAndSettle();
         expect(find.text('Enter at least one address range.'), findsOne);
+        expect(
+          find.text(
+            'One per line, inside private-use space, such as 100.64.0.0/10 for Tailscale. Up to 8.',
+          ),
+          findsNothing,
+        );
         expect(puts, isEmpty);
 
         // Invalid range shape -> inline error, no HTTP.
@@ -873,6 +885,46 @@ void main() {
         findsNothing,
       );
     });
+
+    testWidgets(
+      'logout closes open Allow dialog, hides section, and sends zero extra GETs',
+      (t) async {
+        var reads = 0;
+        final (w, _) = await openEditor(
+          t,
+          privateNetworkGet: () {
+            reads++;
+            return _access();
+          },
+        );
+        expect(reads, 1);
+        final allowBtn = find.byKey(
+          const ValueKey('private-network-action-allow'),
+        );
+        await t.ensureVisible(allowBtn);
+        await t.tap(allowBtn);
+        await t.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('private-network-allow-dialog')),
+          findsOne,
+        );
+
+        await t.runAsync(() => w.client.logout());
+        await t.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('private-network-allow-dialog')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(
+            const ValueKey('connected-app-editor-section-private-network'),
+          ),
+          findsNothing,
+        );
+        expect(reads, 1);
+      },
+    );
   });
 
   group('Localization & responsive themes', () {
@@ -890,6 +942,12 @@ void main() {
       await _mountSection(t, locale: const Locale('zh'), getAnswer: _access);
       expect(find.text('未开启'), findsOne);
       expect(find.text('允许私有地址'), findsOne);
+      await t.tap(find.byKey(const ValueKey('private-network-action-allow')));
+      await t.pumpAndSettle();
+      expect(
+        find.text('每行一个，须在私有地址空间内，例如 Tailscale 用的 100.64.0.0/10。最多 8 个。'),
+        findsOne,
+      );
     });
 
     for (final (brightness, size) in const [

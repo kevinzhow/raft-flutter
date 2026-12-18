@@ -191,6 +191,8 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
       );
   VoidCallback? _stopPrivateNetworkWorkspace;
   Object? _privateNetworkScope, _privateNetworkReloadKey;
+  late int _privateNetworkAuthGeneration = w.client.authenticationGeneration;
+  bool _privateNetworkEnded = false;
   bool _quietPrivateNetworkSync = false;
 
   bool get live => mounted && generation == w.client.generation;
@@ -223,7 +225,7 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
     }
     w.addListener(_syncPrivateNetwork);
     _stopPrivateNetworkWorkspace = w.client.whenWorkspaceEnds(
-      _syncPrivateNetwork,
+      _endPrivateNetworkWorkspace,
     );
     _syncPrivateNetwork(quiet: true);
     privateNetwork.addListener(_refreshPrivateNetwork);
@@ -251,10 +253,27 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
     if (!_quietPrivateNetworkSync) refresh();
   }
 
+  void _endPrivateNetworkWorkspace() {
+    _privateNetworkEnded = true;
+    _privateNetworkScope = null;
+    _privateNetworkReloadKey = null;
+    privateNetwork.updateIdentity(
+      client: w.client,
+      appId: null,
+      server: '',
+      account: '',
+      role: '',
+    );
+  }
+
   void _syncPrivateNetwork({bool quiet = false}) {
     final app = editing;
     final rawId = app?['id'];
-    final appId = live && rawId is String && rawId.isNotEmpty ? rawId : null;
+    final active =
+        !_privateNetworkEnded &&
+        live &&
+        w.client.authenticationGeneration == _privateNetworkAuthGeneration;
+    final appId = active && rawId is String && rawId.isNotEmpty ? rawId : null;
     final server = w.server?.id ?? '';
     final account = w.client.user?.id ?? '';
     final role = w.server?.string('role') ?? '';
@@ -302,9 +321,11 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
     if (widget.controller != oldWidget.controller) {
       oldWidget.controller.removeListener(_syncPrivateNetwork);
       _stopPrivateNetworkWorkspace?.call();
+      _privateNetworkEnded = false;
+      _privateNetworkAuthGeneration = w.client.authenticationGeneration;
       w.addListener(_syncPrivateNetwork);
       _stopPrivateNetworkWorkspace = w.client.whenWorkspaceEnds(
-        _syncPrivateNetwork,
+        _endPrivateNetworkWorkspace,
       );
     }
     _syncPrivateNetwork(quiet: true);
@@ -657,6 +678,7 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
       final updated = await w.client.delete('$base/logo');
       if (live) {
         editing = managementMap(updated);
+        _syncPrivateNetwork();
         await widget.onSaved();
       }
     },
@@ -818,6 +840,7 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
             );
             if (!live) return;
             editing = managementMap(data['client']);
+            _syncPrivateNetwork();
             widget.secret.value = ConnectedAppSecret(
               '${editing!['id']}',
               '${data['clientSecret']}',
@@ -864,6 +887,7 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
             final updated = await w.client.post('$base/request-unpublish');
             if (live) {
               editing = managementMap(updated);
+              _syncPrivateNetwork();
               await widget.onSaved();
             }
           } catch (e) {

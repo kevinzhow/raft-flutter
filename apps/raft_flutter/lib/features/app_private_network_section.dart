@@ -429,13 +429,10 @@ class _AllowPrivateNetworkDialogState
           ),
           RaftField(
             label: 'Private address ranges',
-            hintBuilder: (context, style) => Text(
-              raftFormat(
-                context,
-                'One per line, inside private-use space, such as 100.64.0.0/10 for Tailscale. Up to {max}.',
-                {'max': appPrivateNetworkMaxRanges},
-              ),
-              style: style,
+            hint: raftFormat(
+              context,
+              'One per line, inside private-use space, such as 100.64.0.0/10 for Tailscale. Up to {max}.',
+              {'max': appPrivateNetworkMaxRanges},
             ),
             error: _rangesError,
             child: RaftTextarea(
