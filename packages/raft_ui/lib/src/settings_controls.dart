@@ -418,6 +418,7 @@ class RaftConfirmDialog extends StatefulWidget {
     this.confirmGlyph,
     this.actionSize,
     this.plainMessage = false,
+    this.closeOnConfirm = true,
     this.size,
     this.initialFocusCancel = false,
     this.confirmTrailingGlyph,
@@ -446,6 +447,10 @@ class RaftConfirmDialog extends StatefulWidget {
 
   /// Caller-owned rich content may opt out of the default explanation frame.
   final bool plainMessage;
+
+  /// ConfirmDialog `closeOnConfirm`: false leaves the dialog open after
+  /// [onConfirm] finishes so the caller decides when to close it.
+  final bool closeOnConfirm;
 
   /// ConfirmDialog `confirmIcon` (`<RotateCcw size={14} />`).
   final RaftGlyph? confirmGlyph;
@@ -538,6 +543,12 @@ class _RaftConfirmDialogState extends State<RaftConfirmDialog> {
     final route = ModalRoute.of(context);
     try {
       await run();
+      if (!widget.closeOnConfirm) {
+        if (mounted && (route?.isActive ?? true)) {
+          setState(() => loading = false);
+        }
+        return;
+      }
       if (mounted && route?.isActive == true) {
         final navigator = route!.navigator;
         if (route.isCurrent) {

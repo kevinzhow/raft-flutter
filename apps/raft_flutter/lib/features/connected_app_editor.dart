@@ -13,6 +13,8 @@ import 'package:intl/intl.dart' show DateFormat;
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/app_private_network_access.dart';
+import '../data/app_private_network_access_controller.dart';
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
 import '../platform/content_links.dart';
@@ -20,6 +22,7 @@ import '../platform/file_selection.dart';
 import 'app_card_buttons.dart';
 import 'app_notifications_catalog.dart';
 import 'app_permission_updates.dart';
+import 'app_private_network_section.dart';
 import 'app_setup.dart';
 import 'connected_app_prompt_text_panel.dart';
 import 'integrations_views.dart';
@@ -172,6 +175,24 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
   /// its section shows once a view is read.
   CardButtonsLoader? cardButtons;
 
+  /// Private network access for an App made on this Server (Web
+  /// `useAppPrivateNetworkAccess`): shown once a view is read.
+  late final AppPrivateNetworkAccessController privateNetwork =
+      AppPrivateNetworkAccessController(
+        client: w.client,
+        stepUp: (request, {required reason, required accepts}) =>
+            withSecondFactorStepUp(
+              context,
+              w.client,
+              request,
+              reason: reason,
+              accepts: accepts,
+            ),
+      );
+  VoidCallback? _stopPrivateNetworkWorkspace;
+  Object? _privateNetworkScope, _privateNetworkReloadKey;
+  bool _quietPrivateNetworkSync = false;
+
   bool get live => mounted && generation == w.client.generation;
   String get base => '/integrations/clients/${editing?['id']}';
   String tr(String s) => raftText(context, s);
@@ -200,6 +221,12 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
         unawaited(cardButtons!.load());
       }
     }
+    w.addListener(_syncPrivateNetwork);
+    _stopPrivateNetworkWorkspace = w.client.whenWorkspaceEnds(
+      _syncPrivateNetwork,
+    );
+    _syncPrivateNetwork(quiet: true);
+    privateNetwork.addListener(_refreshPrivateNetwork);
     for (final c in [
       name,
       clientId,
@@ -220,8 +247,76 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
     if (mounted) setState(() {});
   }
 
+  void _refreshPrivateNetwork() {
+    if (!_quietPrivateNetworkSync) refresh();
+  }
+
+  void _syncPrivateNetwork({bool quiet = false}) {
+    final app = editing;
+    final rawId = app?['id'];
+    final appId = live && rawId is String && rawId.isNotEmpty ? rawId : null;
+    final server = w.server?.id ?? '';
+    final account = w.client.user?.id ?? '';
+    final role = w.server?.string('role') ?? '';
+    final scope = (
+      w.client,
+      appId,
+      server,
+      account,
+      role,
+      w.client.authenticationGeneration,
+    );
+    final reloadKey = appId == null
+        ? null
+        : (
+            app!['appType'],
+            app['publishStatus'],
+            app['agentManifestUrl'],
+            app['homepageUrl'],
+            app['returnUrl'],
+            app['enabled'],
+            app['isActive'],
+          );
+    final changed =
+        scope != _privateNetworkScope || reloadKey != _privateNetworkReloadKey;
+    _privateNetworkScope = scope;
+    _privateNetworkReloadKey = reloadKey;
+    _quietPrivateNetworkSync = quiet;
+    try {
+      privateNetwork.updateIdentity(
+        client: w.client,
+        appId: appId,
+        server: server,
+        account: account,
+        role: role,
+      );
+    } finally {
+      _quietPrivateNetworkSync = false;
+    }
+    if (appId != null && changed) unawaited(privateNetwork.load());
+  }
+
+  @override
+  void didUpdateWidget(ConnectedAppEditor oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.controller != oldWidget.controller) {
+      oldWidget.controller.removeListener(_syncPrivateNetwork);
+      _stopPrivateNetworkWorkspace?.call();
+      w.addListener(_syncPrivateNetwork);
+      _stopPrivateNetworkWorkspace = w.client.whenWorkspaceEnds(
+        _syncPrivateNetwork,
+      );
+    }
+    _syncPrivateNetwork(quiet: true);
+  }
+
   @override
   void dispose() {
+    w.removeListener(_syncPrivateNetwork);
+    _stopPrivateNetworkWorkspace?.call();
+    privateNetwork
+      ..removeListener(_refreshPrivateNetwork)
+      ..dispose();
     shareCopyReset?.cancel();
     secretCopyReset?.cancel();
     cardButtons?.dispose();
@@ -432,6 +527,7 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
         if (!live) return;
         final previous = editing!;
         editing = {...previous, ...managementMap(updated)};
+        _syncPrivateNetwork();
         widget.onUpdated?.call(editing!);
         if (notifications != null && requestChanged) {
           await savePermissions('${editing!['id']}');
@@ -547,6 +643,7 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
         );
         if (live) {
           editing = managementMap(updated);
+          _syncPrivateNetwork();
           await widget.onSaved();
         }
       },
@@ -592,7 +689,10 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
           ),
         );
         if (!live) return;
-        if (data['client'] is Map) editing = managementMap(data['client']);
+        if (data['client'] is Map) {
+          editing = managementMap(data['client']);
+          _syncPrivateNetwork();
+        }
         final link = managementMap(data['link']);
         final target = '${link['targetServerSlug'] ?? slug}';
         // The new link replaces this target's previous one.
@@ -643,6 +743,7 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
         final updated = await w.client.post('$base/request-publish');
         if (live) {
           editing = managementMap(updated);
+          _syncPrivateNetwork();
           await widget.onSaved();
         }
       },
@@ -665,6 +766,7 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
           throw const FormatException('Invalid publish withdrawal response');
         }
         editing = updated;
+        _syncPrivateNetwork();
         final onUpdated = widget.onUpdated;
         if (onUpdated == null) {
           await widget.onSaved();
@@ -967,6 +1069,14 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
         child: webhookSection(),
       ),
       if (app != null) ...[
+        if (privateNetwork.view case final AppPrivateNetworkAccess view)
+          RaftAppEditorSection(
+            id: 'private-network',
+            title: 'Private network access',
+            description: "Lets agents reach this App at a private address, such as one on Tailscale. It works only on self-hosted Computers whose Owner is an owner or admin of this server. Set the Owner on the Computer's page.",
+            status: appPrivateNetworkStatusLabel(context, view.state),
+            child: AppPrivateNetworkSection(controller: privateNetwork),
+          ),
         if ((cardButtons, cardButtons?.read) case (
           final loader?,
           final CardButtonsView read,
@@ -1616,6 +1726,7 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
         );
         if (!live || editing?['id'] != id) return;
         editing = {...app, ...updated};
+        _syncPrivateNetwork();
         widget.onUpdated?.call(editing!);
       },
       'Failed to update app',

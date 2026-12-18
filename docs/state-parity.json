@@ -8868,6 +8868,121 @@
         "owner": "W45-10-10",
         "reason": "Composes the lead, the endpoint (editor) and the rest."
       },
+      "apps/raft_flutter/lib/features/app_private_network_section.dart#class:AppPrivateNetworkSection": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card",
+          "banner",
+          "button",
+          "dialog"
+        ],
+        "owner": "414-B5-08",
+        "reason": "Web v1.71.2 AppPrivateNetworkSection: private network access section body and confirmation dialogs inside ConnectedAppEditor."
+      },
+      "apps/raft_flutter/lib/features/app_private_network_section.dart#method:AppPrivateNetworkSection.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "card"
+        ],
+        "owner": "414-B5-08",
+        "reason": "Listens to AppPrivateNetworkAccessController and renders nothing until a view is loaded."
+      },
+      "apps/raft_flutter/lib/features/app_private_network_section.dart#method:AppPrivateNetworkSection._buildView": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner",
+          "button"
+        ],
+        "owner": "414-B5-08",
+        "reason": "Renders ineligible/noManifest explanation or stale banner, description list of address and ranges, and Allow/Change/Allow new address/Remove buttons."
+      },
+      "apps/raft_flutter/lib/features/app_private_network_section.dart#method:AppPrivateNetworkSection._staleBanner": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner"
+        ],
+        "owner": "414-B5-08",
+        "reason": "Warning RaftBanner explaining why an existing private network grant is not in force."
+      },
+      "apps/raft_flutter/lib/features/app_private_network_section.dart#method:AppPrivateNetworkSection._openAllow": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "414-B5-08",
+        "reason": "Opens the Allow/Change private address confirmation dialog over the editor (showRaftDialog, no second backdrop)."
+      },
+      "apps/raft_flutter/lib/features/app_private_network_section.dart#method:AppPrivateNetworkSection._openRemove": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "414-B5-08",
+        "reason": "Opens the Remove private network access warning confirmation dialog over the editor."
+      },
+      "apps/raft_flutter/lib/features/app_private_network_section.dart#class:_AllowPrivateNetworkDialog": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog",
+          "banner"
+        ],
+        "owner": "414-B5-08",
+        "reason": "Stateful Allow/Change confirmation dialog holding typed CIDR ranges, 409 origin-moved warning, and inline refusal state."
+      },
+      "apps/raft_flutter/lib/features/app_private_network_section.dart#method:_AllowPrivateNetworkDialog.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "414-B5-08",
+        "reason": "Creates the Allow private address dialog state; draws nothing."
+      },
+      "apps/raft_flutter/lib/features/app_private_network_section.dart#class:_AllowPrivateNetworkDialogState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog",
+          "banner"
+        ],
+        "owner": "414-B5-08",
+        "reason": "Manages CIDR textarea controller, client-side validation, 400 refusal, 409 origin reload, and controller identity reset closing."
+      },
+      "apps/raft_flutter/lib/features/app_private_network_section.dart#method:_AllowPrivateNetworkDialogState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog",
+          "banner"
+        ],
+        "owner": "414-B5-08",
+        "reason": "Composes RaftConfirmDialog (md, closeOnConfirm: false) with optional origin-moved banner, App address, RaftField/RaftTextarea, and consequence text."
+      },
+      "apps/raft_flutter/lib/features/app_private_network_section.dart#class:_RemovePrivateNetworkDialog": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "414-B5-08",
+        "reason": "Stateful wrapper around RaftConfirmDialog for removing private network access so identity resets close it."
+      },
+      "apps/raft_flutter/lib/features/app_private_network_section.dart#method:_RemovePrivateNetworkDialog.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "414-B5-08",
+        "reason": "Creates the Remove private network access dialog state; draws nothing."
+      },
+      "apps/raft_flutter/lib/features/app_private_network_section.dart#class:_RemovePrivateNetworkDialogState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "414-B5-08",
+        "reason": "Closes the remove dialog if controller view resets on identity/workspace transition."
+      },
+      "apps/raft_flutter/lib/features/app_private_network_section.dart#method:_RemovePrivateNetworkDialogState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "414-B5-08",
+        "reason": "Composes warning RaftConfirmDialog (sm, Cancel focused) for removing private network access."
+      },
       "apps/raft_flutter/lib/features/installed_app_privacy.dart#class:InstalledAppPrivacy": {
         "role": "entry_composition",
         "familyRefs": [
@@ -15903,6 +16018,12 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/connected_app_editor.dart#method:_ConnectedAppEditorState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "414-B5-08",
+        "reason": "Re-binds WorkspaceController listeners and syncs private-network access identity on widget update; draws nothing."
       },
       "apps/raft_flutter/lib/features/connected_app_editor.dart#method:_ConnectedAppEditorState.distributionSection": {
         "role": "unresolved",
@@ -62273,6 +62394,24 @@
         "reason": "Turning the switch off, or Revoke or Switch off in the editor, mounts the withdraw confirmation; source review only.",
         "declarationRefs": [
           "apps/raft_flutter/lib/features/app_card_buttons.dart#method:_AppCardButtonsState.openRevoke"
+        ]
+      },
+      "surface:apps/raft_flutter/lib/features/app_private_network_section.dart#method:AppPrivateNetworkSection._openAllow": {
+        "owner": "414-B5-08",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "Allow private address, Change, and Allow new address in the editor mount the Allow private address confirmation dialog; source review only.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/app_private_network_section.dart#method:AppPrivateNetworkSection._openAllow"
+        ]
+      },
+      "surface:apps/raft_flutter/lib/features/app_private_network_section.dart#method:AppPrivateNetworkSection._openRemove": {
+        "owner": "414-B5-08",
+        "kind": "surface_factory",
+        "mountStatus": "source_reviewed",
+        "reason": "Remove in the private network access section mounts the remove confirmation dialog; source review only.",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/app_private_network_section.dart#method:AppPrivateNetworkSection._openRemove"
         ]
       },
       "screen:apps.installed.update-review": {
