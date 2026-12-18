@@ -484,6 +484,23 @@ void main() {
         'computers': 2,
         'computerNames': ['Mac', 'Linux'],
         'othersAgents': 0,
+        'blocking': true,
+        'attachedComputers': [
+          {
+            'id': 'c1',
+            'machineId': 'm1',
+            'name': 'Mac',
+            'agentCount': 1,
+            'othersAgentCount': 0,
+          },
+          {
+            'id': 'c2',
+            'machineId': 'm2',
+            'name': 'Linux',
+            'agentCount': 0,
+            'othersAgentCount': 0,
+          },
+        ],
       };
       await _pump(t, w);
       await pickDana(t);
