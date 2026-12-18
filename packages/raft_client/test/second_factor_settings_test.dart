@@ -149,6 +149,11 @@ void main() {
     await c.renamePasskey('p1', 'Laptop');
     await c.removePasskey('p1', answer: const StepUpAnswer.code('111111'));
     await c.removePasskey('p1');
+    await c.removePasskey(
+      'p1',
+      answer: const StepUpAnswer.code('111111'),
+      signOutAll: true,
+    );
     await c.cancelSecondFactorRecovery();
 
     expect(passkeys.single.name, 'iCloud Keychain');
@@ -165,6 +170,7 @@ void main() {
       ('PATCH', '/auth/second-factor/passkeys/p1'),
       ('DELETE', '/auth/second-factor/passkeys/p1'),
       ('DELETE', '/auth/second-factor/passkeys/p1'),
+      ('DELETE', '/auth/second-factor/passkeys/p1'),
       ('DELETE', '/auth/second-factor/recovery'),
     ]);
     final calls = s.adapter.calls;
@@ -173,9 +179,10 @@ void main() {
     expect(_body(calls[3]), {'code': '654321'});
     expect(_body(calls[4]), {'password': 'pw'});
     expect(_body(calls[6]), {'name': 'Laptop'});
-    expect(_body(calls[7]), {'code': '111111'});
+    expect(_body(calls[7]), {'code': '111111', 'signOutAll': false});
     // Without an answer the server says which methods it takes.
-    expect(_body(calls[8]), isEmpty);
+    expect(_body(calls[8]), {'signOutAll': false});
+    expect(_body(calls[9]), {'code': '111111', 'signOutAll': true});
   });
 
   test('the recovery request goes signed out and trims the email', () async {

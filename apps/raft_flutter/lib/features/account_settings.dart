@@ -408,18 +408,14 @@ class _AccountSettingsState extends ManagementState<AccountSettings> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: RaftSpace.x2),
-                  RaftBadge(
-                    label: raftText(
-                      context,
-                      emailVerified ? 'Verified' : 'Unverified',
+                  if (!emailVerified) ...[
+                    const SizedBox(width: RaftSpace.x2),
+                    RaftBadge(
+                      label: raftText(context, 'Unverified'),
+                      variant: RaftBadgeRecipeVariant.warning,
+                      appearance: RaftBadgeRecipeAppearance.soft,
                     ),
-                    variant: emailVerified
-                        ? RaftBadgeRecipeVariant.success
-                        : RaftBadgeRecipeVariant.warning,
-                    appearance: RaftBadgeRecipeAppearance.soft,
-                    glyph: emailVerified ? RaftGlyph.shield : null,
-                  ),
+                  ],
                 ],
               ),
             ),

@@ -135,7 +135,11 @@ class SecondFactorServerClient extends RaftClient {
             throw secondFactorRefusal(409, 'last_factor');
           }
           final body = data is Map ? data : const {};
-          if (body.isEmpty) {
+          final hasAnswer =
+              body.containsKey('code') ||
+              body.containsKey('backupCode') ||
+              body.containsKey('passkeyToken');
+          if (!hasAnswer) {
             throw secondFactorRefusal(
               403,
               'step_up_required',

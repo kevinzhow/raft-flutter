@@ -352,9 +352,7 @@ class _AccountSignedInDevicesState extends State<AccountSignedInDevices> {
         raftFormat(context, 'Signed in {date}', {
           'date': secondFactorCompactDate(context, client, date),
         }),
-      if (device.current)
-        raftText(context, 'Active now')
-      else if (active.isNotEmpty)
+      if (!device.current && active.isNotEmpty)
         raftFormat(context, 'Active {time}', {'time': active}),
     ];
     return RaftListRow(

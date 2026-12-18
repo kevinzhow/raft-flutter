@@ -762,6 +762,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Labs settings unavailable'), findsOneWidget);
     expect(
+      find.text(
+        'This server does not expose the authoritative Labs settings API yet.',
+      ),
+      findsNothing,
+    );
+    expect(
       find.byKey(const Key('mobile-settings-direct-switch')),
       findsNothing,
     );

@@ -26,9 +26,15 @@ import 'settings_anchor.dart';
 
 const _nameMaxLength = 64;
 
+/// Web `settings.passkeys.deleteWarning`.
+const _deleteWarning =
+    "You can't sign in or verify with this passkey after this. It stays in your password manager until you remove it there too. Other sign-ins that used this passkey are signed out. If you lost a device, tick the box to sign out all your other browsers and devices. Computers and the raft CLI stay connected.";
+
 /// Web `settings.passkeys.lastFactor`.
 const _lastFactor =
     "This is your only passkey or authenticator app, so it can't be deleted while two-step verification is on. Add another passkey first, or <turnOff>turn off two-step verification</turnOff>.";
+
+final _turnOffTag = RegExp('</?turnOff>');
 
 class PasskeysSection extends StatefulWidget {
   const PasskeysSection({
@@ -107,45 +113,19 @@ class _PasskeysState extends State<PasskeysSection> {
   }
 
   Future<void> delete(PasskeySummary passkey) async {
-    List<SecondFactorMethod>? stepUp;
-    var gone = false;
-    String refused(Object error) {
-      final code = SecondFactorFailure.of(error).code;
-      if (code == 'passkey_not_found') gone = true;
-      // Here the reason is plain text: the dialog is the delete step, not
-      // the place to turn it off.
-      return code == 'last_factor'
-          ? raftText(context, _lastFactor).replaceAll(RegExp('</?turnOff>'), '')
-          : raftText(context, 'Something went wrong');
-    }
-
-    final confirmed = await RaftConfirmDialog.show(
+    final result = await showSecondFactorStep<_DeleteOutcome>(
       context,
-      RaftConfirmDialog(
-        surfaceKey: const ValueKey('passkeys-delete-dialog'),
-        title: raftFormat(context, 'Delete “{name}”?', {'name': passkey.name}),
-        message: "You can't sign in or verify with this passkey after this. It stays in your password manager until you remove it there too. Your other browsers are signed out. Computers and the raft CLI stay connected.",
-        confirmLabel: 'Delete passkey',
-        confirmKey: const ValueKey('passkeys-delete-confirm'),
-        onConfirm: () async {
-          try {
-            await client.removePasskey(passkey.id);
-          } catch (error) {
-            final failure = SecondFactorFailure.of(error);
-            if (failure.code == 'step_up_required') {
-              stepUp = failure.methods;
-              return;
-            }
-            final text = refused(error);
-            if (gone) return;
-            throw RaftUserError(text);
-          }
-        },
-      ),
+      label: raftFormat(context, 'Delete “{name}”?', {'name': passkey.name}),
+      builder: (_) => _DeletePasskeyDialog(client: client, passkey: passkey),
     );
-    if (confirmed != true || !mounted) return;
-    final methods = stepUp;
+    if (result == null || !mounted) return;
+    final methods = result.stepUp;
     if (methods != null) {
+      var gone = false;
+      final lastFactorText = raftText(
+        context,
+        _lastFactor,
+      ).replaceAll(_turnOffTag, '');
       final verified = await showVerifyItsYou(
         context,
         client,
@@ -156,19 +136,27 @@ class _PasskeysState extends State<PasskeysSection> {
         ),
         onAnswer: (answer) async {
           try {
-            await client.removePasskey(passkey.id, answer: answer);
+            await client.removePasskey(
+              passkey.id,
+              answer: answer,
+              signOutAll: result.signOutAll,
+            );
           } catch (error) {
             final code = SecondFactorFailure.of(error).code;
-            if (code == 'last_factor' || code == 'passkey_not_found') {
-              final text = refused(error);
-              if (gone) return;
-              throw RaftUserError(text);
+            if (code == 'passkey_not_found') {
+              gone = true;
+              return;
+            }
+            if (code == 'last_factor') {
+              throw RaftUserError(lastFactorText);
             }
             rethrow;
           }
         },
       );
-      if (!verified) return;
+      if (!verified && !gone) return;
+    } else if (!result.changed) {
+      return;
     }
     widget.settings.changed();
   }
@@ -306,18 +294,7 @@ class _PasskeyRow extends StatelessWidget {
         const RaftIconTile(glyph: RaftGlyph.keyRound),
         RaftListRowBody(
           children: [
-            Row(
-              spacing: RaftSpace.x2,
-              children: [
-                Flexible(child: RaftListRowTitle(passkey.name)),
-                if (passkey.synced)
-                  const RaftSettingsRecipeBadge(
-                    label: 'Synced',
-                    variant: RaftBadgeRecipeVariant.default_,
-                    appearance: RaftBadgeRecipeAppearance.soft,
-                  ),
-              ],
-            ),
+            RaftListRowTitle(passkey.name),
             RaftListRowDescription(
               used == null
                   ? raftFormat(context, 'Added {added} · Not used yet', {
@@ -478,6 +455,103 @@ class _RenameDialogState extends State<_RenameDialog> {
           onChanged: (_) => setState(() => fieldError = bannerError = null),
           onSubmitted: (_) => submit(),
         ),
+      ),
+      if (bannerError case final error?) secondFactorBanner(error),
+    ],
+  );
+}
+
+typedef _DeleteOutcome = ({
+  bool changed,
+  List<SecondFactorMethod>? stepUp,
+  bool signOutAll,
+});
+
+class _DeletePasskeyDialog extends StatefulWidget {
+  const _DeletePasskeyDialog({required this.client, required this.passkey});
+  final RaftClient client;
+  final PasskeySummary passkey;
+
+  @override
+  State<_DeletePasskeyDialog> createState() => _DeletePasskeyDialogState();
+}
+
+class _DeletePasskeyDialogState extends State<_DeletePasskeyDialog> {
+  // Unticked: only sign-ins that used this passkey are signed out (server default).
+  bool signOutAll = false;
+  bool busy = false;
+  // ignore: raft_lints/avoid_imperative_notice_state -- Cleared on every submit; dialog state is dropped when it closes.
+  String? bannerError;
+
+  Future<void> submit() async {
+    if (busy) return;
+    setState(() {
+      busy = true;
+      bannerError = null;
+    });
+    try {
+      await widget.client.removePasskey(
+        widget.passkey.id,
+        signOutAll: signOutAll,
+      );
+      if (mounted) {
+        Navigator.of(context)
+            .pop((changed: true, stepUp: null, signOutAll: signOutAll));
+      }
+    } catch (error) {
+      if (!mounted) return;
+      final failure = SecondFactorFailure.of(error);
+      if (failure.code == 'step_up_required') {
+        Navigator.of(context).pop((
+          changed: false,
+          stepUp: failure.methods,
+          signOutAll: signOutAll,
+        ));
+        return;
+      }
+      if (failure.code == 'passkey_not_found') {
+        Navigator.of(context)
+            .pop((changed: true, stepUp: null, signOutAll: signOutAll));
+        return;
+      }
+      setState(() {
+        busy = false;
+        bannerError = failure.code == 'last_factor'
+            ? raftText(context, _lastFactor).replaceAll(_turnOffTag, '')
+            : raftText(context, 'Something went wrong');
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SecondFactorStepDialog(
+    key: const ValueKey('passkeys-delete-dialog'),
+    title: raftFormat(context, 'Delete “{name}”?', {
+      'name': widget.passkey.name,
+    }),
+    busy: busy,
+    actions: [
+      secondFactorCancel(context, busy: busy),
+      secondFactorCommit(
+        context,
+        label: 'Delete passkey',
+        key: const ValueKey('passkeys-delete-confirm'),
+        variant: RaftButtonRecipeVariant.danger,
+        busy: busy,
+        onPressed: submit,
+      ),
+    ],
+    children: [
+      secondFactorBanner(
+        raftText(context, _deleteWarning),
+        status: RaftBannerRecipeStatus.destructive,
+        live: false,
+      ),
+      RaftCheckboxRow.field(
+        key: const ValueKey('passkeys-delete-sign-out-all'),
+        title: raftText(context, 'Also sign out all other devices'),
+        value: signOutAll,
+        onChanged: busy ? null : (value) => setState(() => signOutAll = value),
       ),
       if (bannerError case final error?) secondFactorBanner(error),
     ],

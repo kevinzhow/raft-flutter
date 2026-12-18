@@ -121,14 +121,6 @@ class RaftServerLabsSection extends StatelessWidget {
                   raftText(context, 'Labs settings unavailable'),
                   style: text.title,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  raftText(
-                    context,
-                    'This server does not expose the authoritative Labs settings API yet.',
-                  ),
-                  style: description,
-                ),
               ],
             ),
           ),

@@ -230,6 +230,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text('Verified'), findsNothing);
+    expect(find.text('Unverified'), findsNothing);
     final name = find.byKey(const Key('account-profile-display-name'));
     await tester.enterText(name, 'Submitted');
     await tester.pump();
@@ -260,6 +262,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      expect(find.text('Unverified'), findsOneWidget);
+      expect(find.text('Verified'), findsNothing);
       await tester.enterText(
         find.byKey(const Key('account-profile-display-name')),
         'Old edit',

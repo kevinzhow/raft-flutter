@@ -691,6 +691,7 @@ void main() {
     expect(find.byKey(_section), findsOneWidget);
     _expectAccountRequest(transport.lists.single, 'GET', '/me/sessions');
     expect(find.text('This device'), findsOneWidget);
+    expect(find.textContaining('Active now'), findsNothing);
     expect(find.byKey(_current), findsNothing);
 
     await tap(tester, find.byKey(_android));

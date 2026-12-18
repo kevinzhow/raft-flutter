@@ -198,10 +198,15 @@ extension SecondFactorManagement on RaftClient {
 
   /// With two-step verification on it needs [answer] (403 `step_up_required`
   /// with `methods` without one), and never takes the last factor (409
-  /// `last_factor`).
-  Future<void> removePasskey(String id, {StepUpAnswer? answer}) => delete(
+  /// `last_factor`). When [signOutAll] is true, every other sign-in is signed
+  /// out (lost device).
+  Future<void> removePasskey(
+    String id, {
+    StepUpAnswer? answer,
+    bool signOutAll = false,
+  }) => delete(
     '$_base/passkeys/${Uri.encodeComponent(id)}',
-    data: answer?.body ?? const <String, String>{},
+    data: <String, Object?>{...?answer?.body, 'signOutAll': signOutAll},
   );
 
   /// Asks for the emailed reset link. Answers the same way whether or not

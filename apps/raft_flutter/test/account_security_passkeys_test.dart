@@ -73,7 +73,7 @@ void main() {
   testWidgets('lists the passkeys; Add is disabled with the reason', (t) async {
     await mount(t);
     expect(find.text('iCloud Keychain'), findsOneWidget);
-    expect(find.text('Synced'), findsOneWidget);
+    expect(find.text('Synced'), findsNothing);
     expect(find.text('YubiKey'), findsOneWidget);
     expect(find.textContaining('Not used yet'), findsOneWidget);
     expect(find.textContaining('Last used'), findsOneWidget);
@@ -137,10 +137,45 @@ void main() {
     await t.pumpAndSettle();
     final deletes = client.to('/auth/second-factor/passkeys/$first');
     expect(deletes, hasLength(2));
-    expect(deletes.last.data, {'code': '123456'});
+    expect(deletes.first.data, {'signOutAll': false});
+    expect(deletes.last.data, {'code': '123456', 'signOutAll': false});
     expect(find.text('iCloud Keychain'), findsNothing);
     expect(find.text('YubiKey'), findsOneWidget);
   });
+
+  testWidgets(
+    'delete with sign-out-all ticked sends signOutAll true through step-up',
+    (t) async {
+      client
+        ..enabled = true
+        ..totp = true
+        ..codesRemaining = 10;
+      await mount(t);
+      await menu(t, first, 'Delete');
+      expect(
+        find.byKey(const ValueKey('passkeys-delete-sign-out-all')),
+        findsOneWidget,
+      );
+      await tapKey(t, 'passkeys-delete-sign-out-all');
+      await tapKey(t, 'passkeys-delete-confirm');
+      expect(find.text("Verify it's you"), findsOneWidget);
+      await t.enterText(
+        find.descendant(
+          of: find.byType(RaftFormDialog),
+          matching: find.byType(EditableText),
+        ),
+        '123456',
+      );
+      await t.pump();
+      await t.tap(find.text('Verify'));
+      await t.pumpAndSettle();
+      final deletes = client.to('/auth/second-factor/passkeys/$first');
+      expect(deletes, hasLength(2));
+      expect(deletes.first.data, {'signOutAll': true});
+      expect(deletes.last.data, {'code': '123456', 'signOutAll': true});
+      expect(find.text('iCloud Keychain'), findsNothing);
+    },
+  );
 
   testWidgets('the last factor stays; its link opens Turn off', (t) async {
     client

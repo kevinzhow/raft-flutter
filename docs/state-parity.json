@@ -44797,6 +44797,28 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
+      "apps/raft_flutter/lib/features/account_security_passkeys.dart#class:_DeletePasskeyDialog": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog",
+          "banner",
+          "button",
+          "checkbox"
+        ],
+        "owner": "414-B5-10a",
+        "reason": "Web v1.71.2 PasskeysSection delete dialog with destructive warning banner and sign-out-all checkbox."
+      },
+      "apps/raft_flutter/lib/features/account_security_passkeys.dart#class:_DeletePasskeyDialogState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog",
+          "banner",
+          "button",
+          "checkbox"
+        ],
+        "owner": "414-B5-10a",
+        "reason": "Stateful delete passkey dialog state managing signOutAll checkbox, busy flag, and error banner."
+      },
       "apps/raft_flutter/lib/features/account_security_passkeys.dart#class:_RenameDialog": {
         "role": "unresolved",
         "familyRefs": [],
@@ -44850,6 +44872,25 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/account_security_passkeys.dart#method:_DeletePasskeyDialog.createState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog"
+        ],
+        "owner": "414-B5-10a",
+        "reason": "Creates _DeletePasskeyDialogState for Web v1.71.2 passkey deletion step."
+      },
+      "apps/raft_flutter/lib/features/account_security_passkeys.dart#method:_DeletePasskeyDialogState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "dialog",
+          "banner",
+          "button",
+          "checkbox"
+        ],
+        "owner": "414-B5-10a",
+        "reason": "Builds SecondFactorStepDialog with destructive banner, sign-out-all RaftCheckboxRow.field, and danger delete commit."
       },
       "apps/raft_flutter/lib/features/account_security_passkeys.dart#method:_RenameDialog.createState": {
         "role": "unresolved",
