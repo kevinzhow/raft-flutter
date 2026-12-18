@@ -195,7 +195,7 @@ class _AgentTokenUsagePaneState extends State<AgentTokenUsagePane> {
                 .toList();
       final options = _filterOptions(listed, _workspace.client.origin);
       final active = options
-          .where((entry) => _filters.contains(entry.id))
+          .where((entry) => !widget.phone && _filters.contains(entry.id))
           .toList();
       final filtered = active.isNotEmpty;
       final keptIds = {for (final entry in active) ...entry.agents};
@@ -769,6 +769,7 @@ class _AgentTokenUsagePaneState extends State<AgentTokenUsagePane> {
       selected: _selectedDay,
       onSelect: (day) => setState(() => _selectedDay = day),
       formatTokens: format,
+      figuresInLegend: phoneRange != null,
     );
     if (agentId == null) {
       return [

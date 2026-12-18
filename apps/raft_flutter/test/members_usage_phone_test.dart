@@ -46,10 +46,14 @@ Future<List<DesktopContentTarget>> mountPhoneDirectory(
   return opened;
 }
 
-void _seedUsageRoutes(MessageAdapter api) {
+void _seedUsageRoutes(
+  MessageAdapter api, {
+  String alphaName = 'Alpha',
+  void Function(String to, String yesterday)? onDates,
+}) {
   api.routes['GET /agents'] = (_) => [
     {'id': 'a-beta', 'name': 'Beta', 'status': 'active'},
-    {'id': 'a-alpha', 'name': 'Alpha', 'status': 'active'},
+    {'id': 'a-alpha', 'name': alphaName, 'status': 'active'},
     {'id': 'a-idle', 'name': 'Zeta', 'status': 'active'},
   ];
   api.routes['GET /servers/s1/machines'] = (_) => {'machines': []};
@@ -61,10 +65,15 @@ void _seedUsageRoutes(MessageAdapter api) {
   api.routes['GET /servers/s1/agent-usage'] = (request) {
     final to = request.queryParameters['to'] as String;
     final day = DateTime.parse('${to}T00:00:00Z');
+    final yesterday = day
+        .subtract(const Duration(days: 1))
+        .toIso8601String()
+        .substring(0, 10);
     final prior = day
         .subtract(const Duration(days: 7))
         .toIso8601String()
         .substring(0, 10);
+    onDates?.call(to, yesterday);
     return {
       'from': request.queryParameters['from'],
       'to': to,
@@ -79,8 +88,17 @@ void _seedUsageRoutes(MessageAdapter api) {
           'agent_id': 'a-alpha',
           'day': to,
           'runtime': 'codex',
-          'input_new': 3000,
+          'input_new': 2000,
+          'output': 1000,
           'turns': 10,
+        },
+        {
+          'agent_id': 'a-alpha',
+          'day': yesterday,
+          'runtime': 'codex',
+          'input_new': 1000,
+          'output': 500,
+          'turns': 5,
         },
         {
           'agent_id': 'a-alpha',
@@ -113,7 +131,8 @@ void main() {
     'phone Members Usage renders segmented switch above body, summary period select, share bars, sort menu, and opens agent',
     (tester) async {
       final (workspace, api) = await pageFixture(tester, section: 'members');
-      _seedUsageRoutes(api);
+      String? yesterday;
+      _seedUsageRoutes(api, onDates: (_, y) => yesterday = y);
       await mountPhoneDirectory(tester, api, workspace);
 
       // Select Agents scope via mobile scope picker.
@@ -143,6 +162,56 @@ void main() {
       );
       expect(find.text('Agents reporting'), findsNothing);
       expect(find.byKey(const ValueKey('members-usage-filter')), findsNothing);
+
+      // Phone chart hides top single-line readout and displays kind totals in the legend,
+      // updating when a specific day bar is tapped.
+      expect(find.byKey(const ValueKey('agent-usage-readout')), findsNothing);
+      expect(
+        tester
+            .widget<RaftCssText>(
+              find.byKey(const ValueKey('agent-usage-legend-tokens-inputNew')),
+            )
+            .data,
+        '4K',
+      );
+      expect(
+        tester
+            .widget<RaftCssText>(
+              find.byKey(const ValueKey('agent-usage-legend-tokens-output')),
+            )
+            .data,
+        '1.5K',
+      );
+      expect(yesterday, isNotNull);
+      await tester.tap(find.byKey(ValueKey('agent-usage-day-$yesterday')));
+      await frames(tester);
+      expect(
+        tester
+            .widget<RaftCssText>(
+              find.byKey(const ValueKey('agent-usage-legend-tokens-inputNew')),
+            )
+            .data,
+        '1K',
+      );
+      expect(
+        tester
+            .widget<RaftCssText>(
+              find.byKey(const ValueKey('agent-usage-legend-tokens-output')),
+            )
+            .data,
+        '500',
+      );
+      // Tapping the same day again returns to the full period totals.
+      await tester.tap(find.byKey(ValueKey('agent-usage-day-$yesterday')));
+      await frames(tester);
+      expect(
+        tester
+            .widget<RaftCssText>(
+              find.byKey(const ValueKey('agent-usage-legend-tokens-inputNew')),
+            )
+            .data,
+        '4K',
+      );
 
       // Phone list shows list head, sort menu, share bars, and no-usage note.
       expect(
@@ -305,6 +374,35 @@ void main() {
       await frames(tester);
       expect(find.text('Change in tokens'), findsNothing);
       expect(find.text('Highest first'), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'phone usage row lets long agent names use full available width beside trailing tokens',
+    (tester) async {
+      const longName =
+          'VeryLongPhoneUsageAgentDisplayNameThatShouldFillAvailableWidth';
+      final (workspace, api) = await pageFixture(tester, section: 'members');
+      _seedUsageRoutes(api, alphaName: longName);
+      await mountPhoneDirectory(tester, api, workspace);
+
+      await tester.tap(find.byKey(const ValueKey('members-scope-select')));
+      await frames(tester);
+      await tester.tap(find.text('Agents').hitTestable().last);
+      await frames(tester);
+
+      await tester.tap(find.byKey(const ValueKey('members-view-usage')));
+      await frames(tester);
+
+      final titleRect = tester.getRect(find.text(longName));
+      final tokensRect = tester.getRect(
+        find.byKey(const ValueKey('members-usage-tokens-a-alpha')),
+      );
+      expect(titleRect.width, greaterThan(220));
+      expect(tokensRect.left - titleRect.right, lessThanOrEqualTo(16));
       expect(tester.takeException(), isNull);
 
       await tester.pumpWidget(const SizedBox.shrink());
