@@ -58,7 +58,7 @@ class McpServerDraft {
         setHeaders(names.isEmpty ? ['Authorization'] : names);
       }
     } catch (error) {
-      if (revision == _revision) probeFailure = mcpAppError(error);
+      if (revision == _revision) probeFailure = mcpAppErrorOrNull(error);
     } finally {
       if (revision == _revision) probing = false;
     }
