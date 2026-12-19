@@ -2287,6 +2287,9 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     if (activityPage && !globalInbox && !append) {
       unawaited(loadActivityFacets(scope, facets));
     }
+    // The store's window serial this load accounts for: as it starts, or
+    // after the store took its answer.
+    var knownSerial = sharedInbox?.windowSerial;
     try {
       if (lanePaged) {
         final boardView = jsonEncode([taskPath, 'board']);
@@ -2402,6 +2405,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
             };
       final view = ResourceFilters.viewKey(path, params ?? const {});
       final sharedSerial = _services.activityUnreadIfBound?.windowSerial ?? 0;
+      final readTicket = SourceActivityUnreadStore.beginRead();
       Future<dynamic> read() => path == '/channels/inbox'
           ? w.sharedQuery(path, query: params)
           : w.query(path, query: params);
@@ -2595,13 +2599,19 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
             widget.section == 'activity' &&
             globalInbox &&
             value is Map) {
+          final serial = sharedInbox?.windowSerial;
           acceptActivityWindow?.call(
-            activityLocalFrontiers.isEmpty && !append
-                ? value
-                : ActivityPageAnswer(value, fetched),
+            ActivityPageAnswer(
+              value,
+              activityLocalFrontiers.isEmpty && !append ? null : fetched,
+              readTicket: readTicket,
+            ),
             firstPage:
                 !append && view == SourceActivityUnreadStore.defaultInboxView,
           );
+          if (sharedInbox?.windowSerial != serial) {
+            knownSerial = sharedInbox?.windowSerial;
+          }
         }
       }
     } catch (e) {
@@ -2621,6 +2631,12 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         if (trailingReconcile && accepts(scope)) {
           trailingReconcile = false;
           unawaited(reconcile());
+        } else if (sharedInbox?.windowSerial != knownSerial && accepts(scope)) {
+          // The store took a window while this load ran (#418).
+          final seed = sharedInboxSeed();
+          if (seed != null) {
+            unawaited(load(keep: true, quietErrors: true, seed: seed));
+          }
         }
       }
     }

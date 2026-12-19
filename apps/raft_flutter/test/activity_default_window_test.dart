@@ -533,4 +533,42 @@ void main() {
     expect(workspace.inboxQueries, hasLength(before));
     expect(workspace.activityUnreadIfBound, same(store));
   });
+
+  // #418: the page read and the store read run side by side (open, resume).
+  testWidgets(
+    'a store window accepted during a page read reaches the page and outlives its older answer',
+    (tester) async {
+      final (workspace, store, state) = await mountOwned(tester);
+      final older = workspace.inbox;
+      final gate = workspace.hold = Completer<void>();
+      final pageRead = state.load(keep: true);
+      await tester.pump();
+      workspace.hold = null;
+      // Another device's message lands; the store reads it while the page's
+      // request (sent before it) is still out.
+      workspace.inbox = [
+        {
+          ...channelRow(59, unread: 1, seq: 2000),
+          'lastMessagePreview': 'Fresh',
+        },
+        ...older.where((row) => row['channelId'] != 'ch59'),
+      ];
+      final storeRead = store.refresh();
+      await tester.pump();
+      await storeRead;
+      expect(store.windowSince(0)!['items'].first['channelId'], 'ch59');
+      workspace.inbox = older;
+      gate.complete();
+      await pageRead;
+      await tester.pumpAndSettle();
+      expect(
+        store.windowSince(0)!['items'].first['channelId'],
+        'ch59',
+        reason:
+            'the page answer read before it cannot replace the newer window',
+      );
+      expect(state.rows.first['lastMessagePreview'], 'Fresh');
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 }
