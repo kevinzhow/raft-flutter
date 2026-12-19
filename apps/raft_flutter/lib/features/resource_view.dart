@@ -1621,15 +1621,21 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       if (relevant) {
         if (activityPage) patchActivity(event);
         if (widget.section == 'tasks' && patchTasks(event)) return;
+        final scope = authority;
         if (inbox?.ownsPageRefresh(
               event,
               view: listView,
               loadedRows: rows.length,
             ) ==
             true) {
+          // A running store read whose answer is not taken leaves it to us.
+          unawaited(
+            inbox!.pendingResumeRead(event)?.then((taken) {
+              if (!taken && accepts(scope)) unawaited(reconcile());
+            }),
+          );
           return;
         }
-        final scope = authority;
         refreshTimer?.cancel();
         refreshTimer = Timer(const Duration(milliseconds: 150), () {
           if (accepts(scope)) unawaited(reconcile());

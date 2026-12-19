@@ -571,4 +571,58 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+
+  testWidgets(
+    'a resume reply reloads the page when the store read it waited for is not taken',
+    (tester) async {
+      SourceActivityUnreadStore.clock = tester.binding.clock.now;
+      addTearDown(() => SourceActivityUnreadStore.clock = DateTime.now);
+      final (workspace, store, state) = await mountOwned(tester);
+      // A first page the store's window covers (at most 30 rows).
+      workspace.inbox = workspace.inbox.take(20).toList();
+      await state.load();
+      await tester.pumpAndSettle();
+      expect(state.rows, hasLength(20));
+      await tester.pump(const Duration(seconds: 6));
+      expect(store.isFresh, isFalse);
+      final gate = workspace.hold = Completer<void>();
+      final storeRead = store.refresh();
+      await tester.pump();
+      workspace.hold = null;
+      final before = workspace.inboxQueries.length;
+      (workspace.client as dynamic).emit('sync:resume:response', {});
+      // The unread-count reload of the same resume accepts a read made on
+      // another device while the store's window is out.
+      workspace.readState.consumeUpdate(
+        {
+          'serverId': 's1',
+          'scopeId': 'ch3',
+          'maxReadSeq': 997,
+          'readStateVersion': 1,
+        },
+        serverId: 's1',
+        principalId: 'alice',
+      );
+      workspace.inbox = [
+        {
+          ...channelRow(59, unread: 1, seq: 2000),
+          'lastMessagePreview': 'Fresh',
+        },
+        ...workspace.inbox.where((row) => row['channelId'] != 'ch59'),
+      ];
+      gate.complete();
+      await storeRead;
+      // Well inside the store's own throttled re-read (2.5 s).
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(
+        workspace.inboxQueries.skip(before).where((q) => q['limit'] != 30),
+        isNotEmpty,
+        reason: 'the page reloads itself',
+      );
+      expect(state.rows.first['lastMessagePreview'], 'Fresh');
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 }

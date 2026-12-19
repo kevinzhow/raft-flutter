@@ -160,6 +160,9 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   int _acceptedTicket = 0;
   static int _tickets = 0;
 
+  /// First-page windows accepted so far, see [pendingResumeRead].
+  int _acceptedFirstPages = 0;
+
   static const _firstPageLimit = 30;
   static const _rowRereadDelay = Duration(milliseconds: 1500);
   static final _rowIdPattern = RegExp(
@@ -1473,10 +1476,25 @@ class SourceActivityUnreadStore extends ChangeNotifier {
 
   /// Whether this store is reading the inbox, or accepted a window of its own
   /// within [freshness].
-  bool get isFresh {
-    if (_inFlight != null) return true;
+  bool get isFresh => _inFlight != null || _acceptedRecently;
+
+  bool get _acceptedRecently {
     final at = _acceptedAt;
     return at != null && clock().difference(at) < freshness;
+  }
+
+  /// A resume reply [ownsPageRefresh] left to the read running now completes
+  /// here with whether that read (or its trailing one) accepted a window. On
+  /// false the page reloads itself after all. Null when no such read waits.
+  Future<bool>? pendingResumeRead(RaftEvent event) {
+    final pending = _inFlight;
+    if (event.name != 'sync:resume:response' ||
+        pending == null ||
+        _acceptedRecently) {
+      return null;
+    }
+    final accepted = _acceptedFirstPages;
+    return pending.then((_) => _acceptedFirstPages != accepted);
   }
 
   /// A wake or long absence requests a reset alongside the socket handshake.
@@ -1700,6 +1718,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       }) as Map<String, dynamic>;
       _windowSerial = ++_serials;
       _acceptedAt = clock();
+      _acceptedFirstPages++;
     }
     if (!local) _convergence.observe(served);
     notifyListeners();
