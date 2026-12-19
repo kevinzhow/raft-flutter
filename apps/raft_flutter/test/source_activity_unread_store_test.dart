@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/inbox_background_refresh.dart';
 import 'package:raft_flutter/data/object_activity_api.dart';
 import 'package:raft_flutter/data/source_activity_unread_store.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
@@ -961,6 +962,78 @@ void main() {
       expect(store.totalUnreadCount, 0);
       expect(api.inbox, hasLength(1));
       store.dispose();
+    },
+  );
+
+  // #418: on reconnect the unread-count reload accepts another device's read
+  // state while the Activity window is out. The answer is rightly not taken
+  // (its rows predate that read), but the window it carried must still arrive.
+  testWidgets(
+    'a window discarded because read state moved under it is read again',
+    (tester) async {
+      _fakeTime(tester);
+      final (w, api, _) = (await tester.runAsync(_fixture))!;
+      addTearDown(w.dispose);
+      api.routes['GET /channels/inbox'] = (_) => _window(1);
+      final store = w.activityUnread..start();
+      addTearDown(store.dispose);
+      // The rail badge watches the store.
+      void badge() {}
+      store.addListener(badge);
+      addTearDown(() => store.removeListener(badge));
+      final boot = store.refresh();
+      await _dispatch(tester);
+      await tester.pumpAndSettle();
+      await boot;
+      expect(store.totalUnreadCount, 1);
+      await tester.pump(const Duration(seconds: 3));
+
+      final held = Completer<Map<String, dynamic>>();
+      api.routes['GET /channels/inbox'] = (_) => held.future;
+      final reading = store.refresh();
+      await _dispatch(tester);
+      expect(api.inbox, hasLength(2));
+      w.readState.consumeUpdate(
+        {
+          'serverId': 's1',
+          'scopeId': 'c1',
+          'maxReadSeq': 4,
+          'readStateVersion': 1,
+        },
+        serverId: 's1',
+        principalId: 'alice',
+      );
+      final arrived = {
+        'totalUnreadCount': 2,
+        'items': [
+          {
+            'kind': 'channel',
+            'channelId': 'c2',
+            'lastMessageId': 'from-other-device',
+            'unreadCount': 2,
+          },
+        ],
+      };
+      api.routes['GET /channels/inbox'] = (_) => arrived;
+      await tester.runAsync(() async => held.complete(arrived));
+      await _dispatch(tester);
+      await reading;
+      expect(
+        store.totalUnreadCount,
+        1,
+        reason: 'the moved answer is not taken',
+      );
+
+      await tester.pump(InboxBackgroundRefresh.interval);
+      await tester.pumpAndSettle();
+      expect(api.inbox, hasLength(3), reason: 'one bounded re-read follows');
+      expect(store.totalUnreadCount, 2);
+      expect(store.acceptedRows.map((row) => row['lastMessageId']), [
+        'from-other-device',
+      ]);
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
+      expect(api.inbox, hasLength(3), reason: 'an accepted re-read ends it');
     },
   );
 }

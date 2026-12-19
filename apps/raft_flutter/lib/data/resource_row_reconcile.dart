@@ -186,9 +186,12 @@ int _count(Object? value) => value is num ? value.toInt() : 0;
 /// The page publishes projected counts and previews together. Rows held
 /// ahead by a live message are not proof of what the server delivered.
 class ActivityPageAnswer extends MapView {
-  ActivityPageAnswer(super.map, this.delivered);
+  ActivityPageAnswer(super.map, this.delivered, {this.readTicket});
 
-  final List<Map<String, dynamic>> delivered;
+  final List<Map<String, dynamic>>? delivered;
+
+  /// `SourceActivityUnreadStore.beginRead()` of the request this answers.
+  final int? readTicket;
 }
 
 /// Result of reconciling an accepted first window with the rows on screen.

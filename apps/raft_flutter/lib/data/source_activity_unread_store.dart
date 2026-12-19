@@ -156,6 +156,10 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   int _windowSerial = 0;
   static int _serials = 0;
 
+  /// [beginRead] of the newest server answer accepted; 0 when unknown.
+  int _acceptedTicket = 0;
+  static int _tickets = 0;
+
   static const _firstPageLimit = 30;
   static const _rowRereadDelay = Duration(milliseconds: 1500);
   static final _rowIdPattern = RegExp(
@@ -214,6 +218,11 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   /// Process-wide monotonic id of the newest window this store accepted; 0
   /// before any. Pages record the id they last synchronised with.
   int get windowSerial => _windowSerial;
+
+  /// A process-wide ticket taken as an inbox request is sent. An answer whose
+  /// request was sent before the one of the answer already accepted is older
+  /// and never replaces it ([acceptWindow]'s `readTicket`).
+  static int beginRead() => ++_tickets;
 
   /// A copy of the first-page window accepted after [serial], or null when the
   /// page already presented it (or newer) or no window is accepted.
@@ -351,6 +360,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       _rows = [];
       _served = [];
       _window = null;
+      _acceptedTicket = 0;
       _denied = false;
       _acceptedAt = null;
       _convergence.reset();
@@ -1615,13 +1625,19 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     int? authorityEpoch,
     bool firstPage = false,
     bool local = false,
+    int? readTicket,
   }) {
     _bind();
+    final ticket = local
+        ? null
+        : readTicket ??
+              (window is ActivityPageAnswer ? window.readTicket : null);
     if (_disposed ||
         _denied ||
         scope == null ||
         scope != _scope ||
-        authorityEpoch != null && authorityEpoch != _authorityEpoch) {
+        authorityEpoch != null && authorityEpoch != _authorityEpoch ||
+        ticket != null && ticket < _acceptedTicket) {
       return;
     }
     if (window['items'] is! List) return;
@@ -1668,6 +1684,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
         : served0 + kept.delta;
     if (count == null) return;
     _revision++;
+    if (ticket != null) _acceptedTicket = ticket;
     final retained = _rows;
     _rows = rows;
     if (!local) _served = served;
@@ -1859,6 +1876,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     _rows = [];
     _served = [];
     _window = null;
+    _acceptedTicket = 0;
     _acceptedAt = null;
     _convergence.reset();
     _boot?.cancel();
@@ -1887,12 +1905,17 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     final revision = _revision;
     final request = ++_request;
     _background.noteResetStarted();
-    final pending = _load(authority, revision, request);
+    final pending = _load(authority, revision, request, beginRead());
     _inFlight = pending;
     return pending;
   }
 
-  Future<void> _load(String authority, int revision, int request) async {
+  Future<void> _load(
+    String authority,
+    int revision,
+    int request,
+    int ticket,
+  ) async {
     final readGeneration = workspace.readState.generation;
     try {
       final value = await RaftClient.runRevalidating(
@@ -1909,13 +1932,25 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       if (_disposed ||
           authority != scope ||
           request != _request ||
-          revision != _revision ||
-          readGeneration != workspace.readState.generation ||
           _denied ||
           value is! Map) {
         return;
       }
-      acceptWindow(value, scope: authority, firstPage: true);
+      if (revision != _revision ||
+          readGeneration != workspace.readState.generation) {
+        // Read state or the accepted window moved while this answer was out:
+        // its rows may predate that, so it is not taken. What else it carried
+        // (another device's new rows, #418) is still owed: read again, on the
+        // realtime throttle, unless a later request's answer was accepted.
+        if (ticket > _acceptedTicket) _background.request();
+        return;
+      }
+      acceptWindow(
+        value,
+        scope: authority,
+        firstPage: true,
+        readTicket: ticket,
+      );
     } catch (error) {
       if (!_disposed &&
           authority == scope &&
