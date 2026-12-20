@@ -152,6 +152,18 @@ class HelperTests(unittest.TestCase):
         order = nq.order_prs(prs, lambda p: p['number'] in (11, 13))
         self.assertEqual([p['number'] for p in order], [12, 10, 13, 11])
 
+    def test_a_pr_not_tried_yet_goes_before_one_already_tried(self):
+        # 2026-12-19/20: #1005 never finished inside the PR budget and went first both nights; #1002..#1004 never ran.
+        prs = [{'number': n} for n in (1002, 1005)]
+        order = nq.order_prs(prs, lambda p: False, lambda p: '2026-12-20' if p['number'] == 1005 else None)
+        self.assertEqual([p['number'] for p in order], [1002, 1005])
+
+    def test_prs_already_tried_go_least_recently_tried_first(self):
+        prs = [{'number': n} for n in (20, 21, 22)]
+        tried = {20: '2026-12-20', 21: '2026-12-18'}
+        order = nq.order_prs(prs, lambda p: p['number'] == 22, lambda p: tried.get(p['number']))
+        self.assertEqual([p['number'] for p in order], [21, 20, 22])
+
     def test_cache_key_changes_with_head_or_base(self):
         pr = {'number': 7, 'headRefOid': 'a' * 40}
         self.assertEqual(nq.cache_key(pr, 'b' * 40), '7-aaaaaaaaaaaa-bbbbbbbbbbbb')
@@ -247,6 +259,91 @@ class SummaryTests(unittest.TestCase):
         self.assertIn('lib 行覆盖 50.0%（较 2026-10-13 -0.50 个百分点）', text)
         self.assertIn('#9', text)
         self.assertIn('1 个开放 PR，1 个有未执行的改动行', text)
+
+
+class PrStatusTests(unittest.TestCase):
+    CHANGED = {'apps/raft_flutter/lib/data/mcp_account_model.dart': list(range(1, 973)),
+               'apps/raft_flutter/lib/data/mcp_accounts.dart': list(range(1, 11))}
+
+    def test_changed_files_no_test_loaded_do_not_read_as_100_percent(self):
+        summary = nq.pr_diff_status(nq.diff_coverage.diff_coverage(self.CHANGED, {})['files'])
+        self.assertNotIn('100.0%', summary['status'])
+        self.assertEqual(summary['status'], '2 个改动文件没有被任何选中测试加载，没有测到改动行')
+        self.assertEqual((summary['executable'], summary['unloaded']), (0, 2))
+
+    def test_no_lcov_at_all_is_unknown_coverage(self):
+        status = nq.pr_diff_status(nq.diff_coverage.diff_coverage(self.CHANGED, {})['files'], collected=False, incomplete=True)['status']
+        self.assertNotIn('%', status)
+        self.assertEqual(status, '没有覆盖数据：选中的测试没有写出 lcov（时间不够，没跑完），2 个改动文件的覆盖未知')
+
+    def test_measured_ratio_names_the_unloaded_files(self):
+        files = nq.diff_coverage.diff_coverage({'a/lib/x.dart': [1, 2], 'a/lib/y.dart': [5]}, {'a/lib/x.dart': {1: 1, 2: 0}})['files']
+        self.assertEqual(nq.pr_diff_status(files)['status'],
+                         'diff 覆盖 1/2 = 50.0%（只算被测试加载的文件）；另有 1 个改动文件没有被任何选中测试加载')
+        self.assertEqual(nq.pr_diff_status(files[:1])['status'], 'diff 覆盖 1/2 = 50.0%')
+
+    def test_a_pr_whose_tests_were_killed_reports_no_data_and_is_not_cached(self):
+        # #1005 on 2026-12-20: the app suite hit the PR budget, wrote no lcov, and the line said "0/0 = 100.0%".
+        import types
+        from unittest import mock
+        diff = ('+++ b/apps/raft_flutter/lib/data/m.dart\n@@ -0,0 +1,3 @@\n'
+                '+++ b/apps/raft_flutter/test/m_test.dart\n@@ -0,0 +1,2 @@\n')
+        with tempfile.TemporaryDirectory() as tmp:
+            args = types.SimpleNamespace(date='2026-12-20', out_dir=tmp, worktree=str(Path(tmp) / 'wt'), max_hours=1, seed=1)
+            run = nq.Run(args)
+            killed = {'name': 'pr1005-raft_flutter', 'timed_out': True, 'failed': [], 'log': 'l'}
+            with mock.patch.object(nq, 'git', return_value=''), mock.patch.object(nq, 'log'), \
+                    mock.patch.object(nq.diff_coverage, 'git_diff', return_value=diff), \
+                    mock.patch.object(nq.affected_tests, 'affected_tests', return_value=['apps/raft_flutter/test/m_test.dart']), \
+                    mock.patch.object(nq.affected_tests, 'tracked_dart_sources'), mock.patch.object(nq.affected_tests, 'workspace_packages'), \
+                    mock.patch.object(run, 'pub_get', return_value=True), mock.patch.object(run, 'run_suite', return_value=killed):
+                entry = run.measure_pr({'number': 1005, 'headRefName': 'b', 'headRefOid': 'c' * 40}, 'b' * 40, 1800)
+        self.assertEqual(entry['status'], '没有覆盖数据：选中的测试没有写出 lcov（时间不够，没跑完），1 个改动文件的覆盖未知')
+        self.assertFalse(entry['cacheable'])
+        self.assertIn('`apps/raft_flutter/lib/data/m.dart`：没有覆盖数据（3 行改动）', entry['lines'])
+        self.assertIn('测试代码改动 1 个文件（test/、integration_test/），不计入覆盖', entry['lines'])
+
+
+class PrJobTests(unittest.TestCase):
+    PRS = [{'number': n, 'title': f'T{n}', 'headRefName': f'b{n}', 'headRefOid': str(n) * 10} for n in (1002, 1005)]
+
+    def night(self, tmp, date):
+        """One nightly PR job over PRS with --max-prs 1; every measured PR runs out of time (not cacheable)."""
+        import types
+        from unittest import mock
+        args = types.SimpleNamespace(date=date, out_dir=tmp, worktree=str(Path(tmp) / 'wt'), max_hours=1, seed=1,
+                                     pr_budget_minutes=30, pr_timeout_minutes=60, max_prs=1)
+        run = nq.Run(args)
+        measured = []
+
+        def unfinished(pr, base, seconds):
+            measured.append(pr['number'])
+            return {'status': f'没跑完 {date}', 'lines': [f'**时间不够** {date}'], 'executable': 0, 'covered': 0, 'unloaded': 2,
+                    'cacheable': False}
+
+        with mock.patch.object(nq, 'git', return_value='b' * 40), mock.patch.object(run, 'open_prs', return_value=self.PRS), \
+                mock.patch.object(run, 'measure_pr', side_effect=unfinished):
+            run.prs_job()
+        return measured, {p['number']: p for p in run.data['prs']}, run
+
+    def test_a_pr_that_never_finishes_does_not_take_every_night(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            measured, first, _ = self.night(tmp, '2026-12-19')
+            self.assertEqual(measured, [1005])
+            self.assertIn('还没测过', first[1002]['status'])
+            self.assertNotIn('明晚', first[1002]['status'])
+            measured, second, run = self.night(tmp, '2026-12-20')
+            self.assertEqual(measured, [1002])  # not tried yet: first, though its number is smaller
+            measured, third, _ = self.night(tmp, '2026-12-21')
+            self.assertEqual(measured, [1005])  # both tried: the older try goes first
+        self.assertTrue(second[1005]['not_measured'])
+        self.assertIn('本次未测（--max-prs）', second[1005]['status'])
+        self.assertIn('2026-12-19 测过同一 head 与 merge-base，有失败或没跑完、未缓存', second[1005]['status'])
+        self.assertIn('当时的结果：没跑完 2026-12-19', second[1005]['status'])
+        self.assertEqual(second[1005]['lines'], ['**时间不够** 2026-12-19'])
+        self.assertIn('当时的结果：没跑完 2026-12-20', third[1002]['status'])
+        self.assertIn('2 个开放 PR，0 个有未执行的改动行，1 个有改动文件没有覆盖数据，1 个本次未测',
+                      nq.render_summary({**run.data, 'seed': 1, 'started': '03:00', 'seconds': 1}))
 
 
 class TestEnvironmentTests(unittest.TestCase):

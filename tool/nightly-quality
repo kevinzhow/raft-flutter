@@ -7,7 +7,9 @@ Four jobs on a fresh worktree of origin/cindy/integration, one Chinese summary:
                 `--coverage`, a per-area summary, and a diff-coverage report for every open PR
                 against cindy/integration: its changed executable lines that no test ran. The PR's own
                 tree is tested (only the test files that can reach a changed file, tool/affected_tests.py),
-                results are cached per (PR, head, merge-base).
+                results are cached per (PR, head, merge-base). A try that fails or runs out of time is not cached;
+                its record (pr-cache/<key>.attempt.json) puts that PR behind the ones not tried yet, and the
+                summary shows its last result while it waits.
   2. osv        osv-scanner over every pubspec.lock, and the list of dependency inputs it cannot see.
   3. random     the app suite runs in a random order (--test-randomize-ordering-seed); the seed is recorded
                 so a failure reproduces. Job 1 and job 3 are the same app run: coverage does not depend on
@@ -220,13 +222,64 @@ def pick_previous(base, date):
     return pathlib.Path(base) / candidates[-1] / 'summary.json' if candidates else None
 
 
-def order_prs(prs, cached):
-    """Uncached PRs first (they need a run), then cached; newest number first within each."""
-    return sorted(prs, key=lambda p: (cached(p), -p['number']))
+def order_prs(prs, cached, attempted=lambda p: None):
+    """Uncached PRs first (they need a run), then cached.
+
+    Among the uncached, PRs never tried at their current cache key come first, newest number first. PRs already tried
+    there (`attempted(p)` is the date of the last try: it failed or ran out of time, so nothing was cached) go after
+    them, the one tried longest ago first: one PR that never finishes inside the budget cannot take every night.
+    """
+    def rank(p):
+        if cached(p):
+            return (2, '', -p['number'])
+        when = attempted(p)
+        return (1, when, -p['number']) if when else (0, '', -p['number'])
+    return sorted(prs, key=rank)
 
 
 def cache_key(pr, base):
     return f"{pr['number']}-{pr['headRefOid'][:12]}-{base[:12]}"
+
+
+def read_attempt(path):
+    """The last uncached result stored at `path` (`<cache key>.attempt.json`), or None."""
+    try:
+        attempt = json.loads(pathlib.Path(path).read_text())
+    except (OSError, ValueError):
+        return None
+    return attempt if isinstance(attempt, dict) and attempt.get('measured_on') and attempt.get('status') else None
+
+
+def not_measured(reason, attempt):
+    """Entry fields of an uncached PR this run did not measure; `attempt` is its last try at the same key, or None."""
+    if not attempt:
+        return {'status': f'本次未测（{reason}）：当前 head 与 merge-base 还没测过，之后的夜里排在测过而未缓存的 PR 之前',
+                'lines': [], 'not_measured': True}
+    return {'status': f"本次未测（{reason}）；{attempt['measured_on']} 测过同一 head 与 merge-base，有失败或没跑完、未缓存，"
+                      f"所以排在还没测过的 PR 后面。当时的结果：{attempt['status']}",
+            'lines': list(attempt.get('lines') or []), 'not_measured': True, 'attempted_on': attempt['measured_on']}
+
+
+def pr_diff_status(files, collected=True, incomplete=False):
+    """Status line and totals of one PR from its changed non-test files (`diff_coverage` file records).
+
+    A file no test loaded has no executable lines, so its changes would vanish from `covered/executable`
+    (0/0 reads as 100%); the line says how many changed files were not measured instead.
+    `collected` is False when tests were selected but none wrote lcov (killed at the time limit).
+    """
+    executable = sum(f['executable'] for f in files)
+    covered = executable - sum(len(f['uncovered']) for f in files)
+    unloaded = sum(1 for f in files if not f['loaded'])
+    ratio = f'diff 覆盖 {covered}/{executable} = {diff_coverage.percent(covered, executable):.1f}%'
+    if unloaded and not collected:
+        status = f"没有覆盖数据：选中的测试没有写出 lcov{'（时间不够，没跑完）' if incomplete else ''}，{unloaded} 个改动文件的覆盖未知"
+    elif unloaded and not executable:
+        status = f'{unloaded} 个改动文件没有被任何选中测试加载，没有测到改动行'
+    elif unloaded:
+        status = f'{ratio}（只算被测试加载的文件）；另有 {unloaded} 个改动文件没有被任何选中测试加载'
+    else:
+        status = ratio
+    return {'status': status, 'executable': executable, 'covered': covered, 'unloaded': unloaded}
 
 
 def not_run_reason(data):
@@ -268,7 +321,11 @@ def render_summary(data):
     prs = data.get('prs')
     if prs:
         low = [p for p in prs if p.get('executable') and p['covered'] < p['executable']]
-        headline.append(f'{len(prs)} 个开放 PR，{len(low)} 个有未执行的改动行')
+        blind = [p for p in prs if p.get('unloaded')]
+        unmeasured = [p for p in prs if p.get('not_measured')]
+        headline.append(f'{len(prs)} 个开放 PR，{len(low)} 个有未执行的改动行'
+                        + (f'，{len(blind)} 个有改动文件没有覆盖数据' if blind else '')
+                        + (f'，{len(unmeasured)} 个本次未测' if unmeasured else ''))
     add('**一句话：** ' + '；'.join(headline) + '。' if headline else '**一句话：** 没有任务运行。')
     add('')
 
@@ -642,11 +699,15 @@ class Run:
 
         bases = {p['number']: merge_base(p) for p in prs}
         prs = [p for p in prs if bases[p['number']]]
-        prs = order_prs(prs, lambda p: (cache_dir / f'{cache_key(p, bases[p["number"]])}.json').is_file())
+        keys = {p['number']: cache_key(p, bases[p['number']]) for p in prs}
+        # A try that failed or ran out of time is not cached; its record keeps it behind PRs not tried yet.
+        attempts = {n: read_attempt(cache_dir / f'{k}.attempt.json') for n, k in keys.items()}
+        prs = order_prs(prs, lambda p: (cache_dir / f"{keys[p['number']]}.json").is_file(),
+                        lambda p: (attempts[p['number']] or {}).get('measured_on'))
         measured = 0
         for pr in prs:
             entry = {'number': pr['number'], 'title': pr['title'], 'branch': pr['headRefName'], 'head': pr['headRefOid']}
-            key = cache_dir / f'{cache_key(pr, bases[pr["number"]])}.json'
+            key = cache_dir / f"{keys[pr['number']]}.json"
             if key.is_file():
                 try:
                     cached = json.loads(key.read_text())
@@ -656,18 +717,25 @@ class Run:
                 except (OSError, ValueError):
                     pass
             if self.args.max_prs is not None and measured >= self.args.max_prs:
-                entry.update(status='本次未测（--max-prs）', lines=[])
+                entry.update(not_measured('--max-prs', attempts[pr['number']]))
             elif budget_end - time.monotonic() < 300 or self.remaining() < 600:
-                entry.update(status='本次未测：PR 预算/总时限用尽，明晚优先（未缓存者排前）', lines=[])
+                entry.update(not_measured('PR 预算/总时限用尽', attempts[pr['number']]))
             else:
                 measured += 1
                 try:
                     entry.update(self.measure_pr(pr, bases[pr['number']], min(budget_end - time.monotonic(), self.args.pr_timeout_minutes * 60)))
-                    entry['measured_on'] = self.date
-                    if entry.get('cacheable'):
-                        key.write_text(json.dumps(entry))
                 except Exception as error:  # a PR must not end the night
                     entry.update(status=f'测量失败：{type(error).__name__}: {error}', lines=[])
+                entry['measured_on'] = self.date
+                attempt = cache_dir / f"{keys[pr['number']]}.attempt.json"
+                try:
+                    if entry.get('cacheable'):
+                        key.write_text(json.dumps(entry))
+                        attempt.unlink(missing_ok=True)
+                    else:
+                        attempt.write_text(json.dumps(entry))
+                except OSError as error:
+                    self.note(f"PR #{pr['number']}：结果写不进 {cache_dir}：{error}")
             results.append(entry)
         self.data['prs'] = sorted(results, key=lambda p: p['number'])
 
@@ -706,25 +774,26 @@ class Run:
         result = diff_coverage.diff_coverage(changed, coverage)
         failed = sum(len(s['failed']) for s in suites)
         incomplete = any(s['timed_out'] for s in suites) or len(suites) < len(groups)
-        lines = [f"选中 {len(tests)} 个测试文件（可达改动文件的全部测试），改动 Dart 文件 {len(changed)} 个，可执行改动行 {result['executable']}"]
+        # A suite killed at the time limit writes no lcov: then "not loaded" only means "not measured".
+        collected = bool(coverage_parts) or not groups
+        test_code = [f for f in result['files'] if is_test_code(f['file'])]
+        files = [f for f in result['files'] if not is_test_code(f['file'])]
+        summary = pr_diff_status(files, collected, incomplete)
+        lines = [f"选中 {len(tests)} 个测试文件（可达改动文件的全部测试），改动 Dart 文件 {len(changed)} 个，可执行改动行 {summary['executable']}"]
         if failed:
             lines.append(f'**选中的测试里有 {failed} 个失败**（PR 分支自身，日志 {", ".join(s["log"] for s in suites if s["failed"])}）')
         if incomplete:
-            lines.append('**时间不够，部分测试未跑完，下面的“未执行”可能偏多**')
-        test_code = [f for f in result['files'] if is_test_code(f['file'])]
-        result['files'] = [f for f in result['files'] if not is_test_code(f['file'])]
+            lines.append('**时间不够，部分测试未跑完，下面的“未执行”与“没有加载”可能偏多**')
         if test_code:
             lines.append(f'测试代码改动 {len(test_code)} 个文件（test/、integration_test/），不计入覆盖')
-        for f in result['files']:
+        for f in files:
             if not f['loaded']:
-                lines.append(f"`{f['file']}`：没有任何选中测试加载它（{f['changed']} 行改动）")
+                lines.append(f"`{f['file']}`：{'没有任何选中测试加载它' if collected else '没有覆盖数据'}（{f['changed']} 行改动）")
             elif f['uncovered']:
                 lines.append(f"`{f['file']}`：{f['executable'] - len(f['uncovered'])}/{f['executable']}，未执行 {diff_coverage.line_ranges(f['uncovered'])}")
         if other:
             lines.append(f'另有 {len(other)} 个非 Dart 文件改动（资源/脚本/文档），不在覆盖率范围内')
-        status = f"diff 覆盖 {result['covered']}/{result['executable']} = {diff_coverage.percent(result['covered'], result['executable']):.1f}%"
-        return {'status': status, 'lines': lines, 'executable': result['executable'], 'covered': result['covered'],
-                'cacheable': not failed and not incomplete}
+        return {**summary, 'lines': lines, 'cacheable': not failed and not incomplete and collected}
 
     def visual_job(self):
         """Fast subset of the three-level visual suite (tool/nightly_visual.py); never ends the night."""
