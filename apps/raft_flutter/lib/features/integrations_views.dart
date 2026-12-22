@@ -512,15 +512,26 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
         mcpFailed = false;
       });
       if (!loading) saveSnapshot();
-      _openLocationTarget();
+      _retryMcpLocationTarget();
     } on RaftApiException catch (error) {
       if (!mounted || source != authority) return;
       setState(() {
         mcpLoaded = true;
         mcpFailed = error.status != 404;
       });
-      _openLocationTarget();
+      _retryMcpLocationTarget();
     }
+  }
+
+  /// Retries an MCP deep link once the MCP App list arrives. `/mcp/apps`
+  /// usually answers before the page's own `/integrations/*` reads, and
+  /// [_openLocationTarget] needs the installed Apps to resolve `?installed_app=`
+  /// / `?app_bot=`: reading the location before the page's data is accepted
+  /// would consume those links with an empty projection. [_loadData] reads the
+  /// location itself once its data is in.
+  void _retryMcpLocationTarget() {
+    if (!hasAcceptedData) return;
+    _openLocationTarget();
   }
 
   Future<void> _refreshApps() async {
