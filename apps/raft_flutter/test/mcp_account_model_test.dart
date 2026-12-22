@@ -924,4 +924,208 @@ void main() {
       expect(McpNotGivenKind.parse('future_unknown'), McpNotGivenKind.other);
     });
   });
+
+  group('mcp_account_model_view text/structure helpers (Web mcpAccountModelView.ts)', () {
+    test('sign-in-again ids: default shared, named shared, personal', () {
+      expect(
+        mcpModelSharedSignInAgainId(
+          _shared(accountId: 'team', isDefault: true),
+        ),
+        'mcp-model-shared-sign-in',
+      );
+      expect(
+        mcpModelSharedSignInAgainId(_shared(accountId: 'ops')),
+        'mcp-model-shared-sign-in-ops',
+      );
+      const personal = McpModelPersonalAccount(
+        accountId: 'p-mine',
+        isMine: true,
+        owner: McpModelUserRef(userId: 'u1', displayName: 'Ada'),
+        label: 'ada@acme.com',
+        status: McpModelAccountStatus.ready,
+        agents: [],
+        canEdit: true,
+        canSignIn: true,
+        canRemove: true,
+      );
+      expect(
+        mcpModelPersonalSignInAgainId(personal),
+        'mcp-model-personal-sign-in-p-mine',
+      );
+    });
+
+    test('agent lookup: display name, else name, else the id start; appBot from managedByAppInstallId', () {
+      final lookup = mcpModelAgentLookup(const [
+        McpModelStoreAgent(id: 'a1', name: 'rex', displayName: 'Rex D'),
+        McpModelStoreAgent(id: 'a2', name: 'scout'),
+        McpModelStoreAgent(
+          id: 'a3',
+          name: 'bot',
+          managedByAppInstallId: 'install-1',
+          avatarUrl: 'https://img/a3',
+        ),
+      ]);
+      expect(lookup('a1').name, 'Rex D');
+      expect(lookup('a2').name, 'scout');
+      expect(lookup('a3').appBot, isTrue);
+      expect(lookup('a3').avatarUrl, 'https://img/a3');
+      expect(lookup('abcdefgh-1234').name, 'abcdefgh');
+      expect(lookup('short').name, 'short');
+      expect(lookup('unknown').appBot, isFalse);
+      expect(lookup('a1').appBot, isFalse);
+    });
+
+    test('person name trims; null or blank means former member', () {
+      expect(mcpModelPersonName('  Ada  '), 'Ada');
+      expect(mcpModelPersonName(null), isNull);
+      expect(mcpModelPersonName('   '), isNull);
+      expect(mcpModelPersonName(''), isNull);
+    });
+
+    test('reach: everyone, or everyone except the excluded', () {
+      expect(mcpModelReach(const []), isA<McpModelReachAll>());
+      final except = mcpModelReach(const ['rex', 'iris']);
+      expect(except, isA<McpModelReachAllExcept>());
+      expect((except as McpModelReachAllExcept).agentIds, ['rex', 'iris']);
+    });
+
+    test('shared row description: default reach, named with hidden counts', () {
+      final def = mcpModelSharedRowDescription(
+        _shared(accountId: 'team', isDefault: true),
+        const [],
+      );
+      expect(def.kind, McpModelSharedRowLineKind.reachAll);
+      final defEx = mcpModelSharedRowDescription(
+        _shared(accountId: 'team', isDefault: true),
+        const ['scout'],
+      );
+      expect(defEx.kind, McpModelSharedRowLineKind.reachAllExcept);
+      expect(defEx.agentIds, ['scout']);
+
+      expect(
+        mcpModelSharedRowDescription(_shared(accountId: 'ops'), const []).kind,
+        McpModelSharedRowLineKind.namedNone,
+      );
+      final hiddenOnly = mcpModelSharedRowDescription(
+        _shared(accountId: 'ops', hiddenAgentCount: 3),
+        const [],
+      );
+      expect(hiddenOnly.kind, McpModelSharedRowLineKind.namedHiddenOnly);
+      expect(hiddenOnly.count, 3);
+
+      final named = mcpModelSharedRowDescription(
+        _shared(accountId: 'ops', agents: [_active('rex'), _active('iris')]),
+        const [],
+      );
+      expect(named.kind, McpModelSharedRowLineKind.namedOnly);
+      expect(named.agentIds, ['rex', 'iris']);
+
+      final namedHidden = mcpModelSharedRowDescription(
+        _shared(
+          accountId: 'ops',
+          agents: [_active('rex')],
+          hiddenAgentCount: 2,
+        ),
+        const [],
+      );
+      expect(namedHidden.kind, McpModelSharedRowLineKind.namedOnlyHidden);
+      expect(namedHidden.agentIds, ['rex']);
+      expect(namedHidden.count, 2);
+      // A negative hidden count reads as none.
+      expect(
+        mcpModelSharedRowDescription(
+          _shared(accountId: 'ops', hiddenAgentCount: -1),
+          const [],
+        ).kind,
+        McpModelSharedRowLineKind.namedNone,
+      );
+    });
+
+    test('impact names: none, listed (with hidden), folded past five', () {
+      expect(mcpModelImpactNames(const [], 0), isNull);
+      final listed =
+          mcpModelImpactNames(const ['a', 'b'], 5) as McpModelImpactNamesListed;
+      expect(listed.agentIds, ['a', 'b']);
+      expect(listed.hiddenCount, 3);
+      final folded = mcpModelImpactNames(const [
+        'a',
+        'b',
+        'c',
+        'd',
+        'e',
+        'f',
+        'g',
+      ], 9) as McpModelImpactNamesFolded;
+      expect(folded.first, 'a');
+      expect(folded.second, 'b');
+      expect(folded.count, 7);
+      expect(folded.rest, 5);
+      expect(folded.hiddenCount, 2);
+      // No hidden agents when the total equals the listed ones.
+      expect(
+        (mcpModelImpactNames(const [
+          'a',
+        ], 1) as McpModelImpactNamesListed).hiddenCount,
+        0,
+      );
+    });
+
+    test('give outcome lines: given list, each not-given with its kind, warning when refused', () {
+      final outcome = McpGiveOutcome.parse({
+        'given': ['rex'],
+        'notGiven': [
+          {'agentId': 'iris', 'reason': 'uses_another_shared_account'},
+          {'agentId': 'scout', 'reason': 'some_future_reason'},
+        ],
+      });
+      final lines = mcpGiveOutcomeLines(outcome);
+      expect(lines.warning, isTrue);
+      expect(lines.lines, hasLength(3));
+      expect((lines.lines[0] as McpGiveOutcomeGiven).agentIds, ['rex']);
+      final first = lines.lines[1] as McpGiveOutcomeNotGiven;
+      expect(first.agentId, 'iris');
+      expect(first.kind, McpNotGivenKind.usesAnotherSharedAccount);
+      final second = lines.lines[2] as McpGiveOutcomeNotGiven;
+      expect(second.reason, 'some_future_reason');
+      expect(second.kind, McpNotGivenKind.other);
+
+      final empty = mcpGiveOutcomeLines(
+        McpGiveOutcome.parse({'given': [], 'notGiven': []}),
+      );
+      expect(empty.lines, isEmpty);
+      expect(empty.warning, isFalse);
+    });
+
+    test(
+      'shared change done lines: headline, moved and lost counts when non-zero',
+      () {
+        final full = mcpModelSharedChangeDoneLines(
+          McpModelSharedChangeKind.makeDefault,
+          _change(
+            changed: 2,
+            changedIds: const ['a', 'b'],
+            lost: 1,
+            lostIds: const ['c'],
+          ),
+        );
+        expect(full, hasLength(3));
+        expect(
+          (full[0] as McpModelSharedChangeDoneHeadline).madeDefault,
+          isTrue,
+        );
+        expect((full[1] as McpModelSharedChangeDoneMoved).count, 2);
+        expect((full[2] as McpModelSharedChangeDoneLost).count, 1);
+
+        final bare = mcpModelSharedChangeDoneLines(
+          McpModelSharedChangeKind.removeNamed,
+          _change(),
+        );
+        expect(bare, hasLength(1));
+        expect(
+          (bare.single as McpModelSharedChangeDoneHeadline).madeDefault,
+          isFalse,
+        );
+      },
+    );
+  });
 }
