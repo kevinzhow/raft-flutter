@@ -94,6 +94,11 @@ abstract final class RaftFeatureFlags {
   /// keep their own accounts for it.
   static const mcpPersonalAccounts = 'mcp_personal_accounts';
 
+  /// Web v1.71.2 featureFlags.ts:267 (`MCP_ACCOUNT_MODEL_FEATURE_FLAG_KEY`):
+  /// MCP App accounts in the shared / personal account model. Off (or not
+  /// known yet): the older accounts UI.
+  static const mcpAccountModel = 'mcp_account_model';
+
   /// Web v1.45 featureFlags.ts:472. Workers: a parent agent's long-running
   /// helpers, their conversation line, ended record and panel.
   static const workerV1 = 'worker_v1';
