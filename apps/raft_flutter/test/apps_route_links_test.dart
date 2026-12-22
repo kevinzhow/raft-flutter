@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -140,6 +142,36 @@ void main() {
     await fixture.mount(tester, 'light', 390, uri: restored);
     expect(banner, findsNothing);
     expect(find.byKey(_details), findsNothing);
+    await fixture.close(tester);
+  });
+
+  testWidgets('an installed app link survives the MCP list answering first', (
+    tester,
+  ) async {
+    final fixture = _fixture();
+    fixture.overrides['GET /integrations/marketplace'] = (_) => [
+      {
+        'id': 'installed-garden',
+        'clientId': 'garden-journal',
+        'name': 'Garden Journal',
+        'publishStatus': 'published',
+        'installedAt': '2026-11-20T00:00:00Z',
+      },
+    ];
+    final marketplace = Completer<dynamic>();
+    fixture.holds['GET /integrations/marketplace'] = marketplace;
+    await fixture.mount(
+      tester,
+      'light',
+      1280,
+      uri: Uri.parse('/s/alpha/apps?installed_app=installed-garden'),
+    );
+    // `/mcp/apps` has answered already; the installed Apps are still on the
+    // way, so the link must not be consumed yet.
+    expect(find.byKey(_details), findsNothing);
+    marketplace.complete(null);
+    await fixture.flush(tester);
+    expect(find.byKey(_details), findsOneWidget);
     await fixture.close(tester);
   });
 }
