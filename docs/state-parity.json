@@ -15389,6 +15389,12 @@
         "owner": "design-system alignment",
         "reason": "The existing channel-members confirmation uses the shared toast to explain a successful removal that left membership through another server."
       },
+      "apps/raft_flutter/lib/features/message_ref_open.dart#function:openMessageRef": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "A tapped '#channel msg=' ref runs the existing message jump and, when its context read finds nothing, uses the shared toast with Web's ChatPanel not-found copy."
+      },
       "apps/raft_flutter/lib/features/channel_form_fields.dart#class:ChannelCandidateAvatar": {
         "role": "unresolved",
         "familyRefs": [],
@@ -67038,6 +67044,15 @@
         ],
         "mountStatus": "source_reviewed",
         "reason": "The successful channel-member DELETE may return remaining servers. The members view shows their names through the shared toast host."
+      },
+      "surface:apps/raft_flutter/lib/features/message_ref_open.dart#function:openMessageRef": {
+        "owner": "design-system alignment",
+        "kind": "surface_factory",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/message_ref_open.dart#function:openMessageRef"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "MessagePresentation.open routes a 'raft-ref://message' tap here. After the jump falls back to the channel's latest messages (contextLoadError.notFound) it shows Web's warning toast through the shared toast host."
       },
       "surface:apps/raft_flutter/lib/features/create_channel_dialog.dart#method:_CreateChannelDialogState._completeExternal": {
         "owner": "WP-SIDEBAR",
