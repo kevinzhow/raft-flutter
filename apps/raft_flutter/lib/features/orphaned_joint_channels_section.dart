@@ -4,26 +4,19 @@ import 'package:flutter/material.dart';
 import 'package:raft_client/raft_client.dart' show RaftApiException;
 import 'package:raft_ui/raft_ui.dart';
 
-import '../data/feature_flag_client_facts.dart';
 import '../data/source_list_format.dart';
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
 import 'management_support.dart'
-    show
-        cachedServerFlag,
-        managementMap,
-        managementRows,
-        pageIdentity,
-        rememberServerFlag;
+    show managementMap, managementRows, pageIdentity;
 
 /// OrphanedJointChannelsSection.tsx (Settings > Server, after the archived
 /// channels): the joint channels this server holds that nobody here is in.
 /// Shown to members who may `federateChannels` and only while one exists.
 /// GET /channels/joint-connections once on open (a failed read lists nothing),
 /// then Disconnect per row: confirm, POST /channels/:id/disconnect, the row
-/// leaves the list and a success toast names the server and the channel. With
-/// `external_channels_v1` on, the host copy cannot be disconnected
-/// (`host_cannot_disconnect`), so host rows are not listed.
+/// leaves the list and a success toast names the server and the channel. The
+/// host copy is never listed (Web `connection.role !== "host"`).
 class OrphanedJointChannelsSection extends StatefulWidget {
   const OrphanedJointChannelsSection({super.key, required this.controller});
   final WorkspaceController controller;
@@ -37,8 +30,6 @@ class _OrphanedJointChannelsSectionState
     extends State<OrphanedJointChannelsSection> {
   WorkspaceController get w => widget.controller;
   List<Map<String, dynamic>>? connections;
-  late bool hostCannotDisconnect =
-      cachedServerFlag(w, RaftFeatureFlags.externalChannels) ?? false;
   bool confirming = false;
   // ignore: raft_lints/avoid_imperative_notice_state -- Clears when the next disconnect starts (Web setError('') in handleDisconnect); the section is remounted on server change.
   String? error;
@@ -48,10 +39,7 @@ class _OrphanedJointChannelsSectionState
   @override
   void initState() {
     super.initState();
-    if (canFederate) {
-      unawaited(_load());
-      unawaited(_evaluateFlag());
-    }
+    if (canFederate) unawaited(_load());
   }
 
   Future<void> _load() async {
@@ -70,42 +58,12 @@ class _OrphanedJointChannelsSectionState
     }
   }
 
-  Future<void> _evaluateFlag() async {
-    final identity = pageIdentity(w);
-    try {
-      final result = managementMap(
-        await w.client.post(
-          '/feature-flags/evaluate',
-          data: featureFlagEvaluateBody(
-            keys: const [RaftFeatureFlags.externalChannels],
-            serverId: w.server?.id,
-          ),
-        ),
-      );
-      final on = managementRows(result['evaluations']).any(
-        (f) =>
-            f['key'] == RaftFeatureFlags.externalChannels &&
-            f['enabled'] == true,
-      );
-      rememberServerFlag(w, RaftFeatureFlags.externalChannels, on, identity);
-      if (mounted &&
-          identity == pageIdentity(w) &&
-          on != hostCannotDisconnect) {
-        setState(() => hostCannotDisconnect = on);
-      }
-    } catch (_) {
-      // An unresolved flag keeps the last known value.
-    }
-  }
-
-  /// `connection.memberCount === 0`, host copies out while external channels
-  /// are on, by name.
+  /// `connection.memberCount === 0 && connection.role !== "host"`, by name
+  /// (Web OrphanedJointChannelsSection).
   List<Map<String, dynamic>> get orphaned =>
       [
         for (final c in connections ?? const <Map<String, dynamic>>[])
-          if (c['memberCount'] == 0 &&
-              !(hostCannotDisconnect && c['role'] == 'host'))
-            c,
+          if (c['memberCount'] == 0 && c['role'] != 'host') c,
       ]..sort(
         (a, b) => '${a['name']}'.toLowerCase().compareTo(
           '${b['name']}'.toLowerCase(),

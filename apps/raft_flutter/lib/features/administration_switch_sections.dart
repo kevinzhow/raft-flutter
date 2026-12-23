@@ -92,19 +92,24 @@ class _SystemChannelsState extends State<AdminSystemChannelsSection>
   }
 
   @override
-  Widget build(BuildContext context) => RaftAdminSection(
-    regionKey: adminRegion('system-channels'),
-    label: 'System channels',
-    glyph: RaftGlyph.eye,
-    child: RaftAdminImmediateSwitchRow(
-      switchKey: const ValueKey('admin-hide-all'),
-      title: 'Hide #all channel',
-      description: 'When enabled, #all disappears from channel lists, search, posting, members, and agent channel surfaces. Existing history is preserved.',
-      checked: pending ?? currentHidden,
-      onChanged: hideAllSave.saving ? null : changed,
-      failure: hideAllSave.failure,
-    ),
-  );
+  Widget build(BuildContext context) {
+    // Web SystemChannelsSection: nothing while the channel list is loading
+    // (`capabilities.changeChannelVisibility && !channelsLoading`).
+    if (w.loading) return const SizedBox.shrink();
+    return RaftAdminSection(
+      regionKey: adminRegion('system-channels'),
+      label: 'System channels',
+      glyph: RaftGlyph.eye,
+      child: RaftAdminImmediateSwitchRow(
+        switchKey: const ValueKey('admin-hide-all'),
+        title: 'Hide #all channel',
+        description: 'When enabled, #all disappears from channel lists, search, posting, members, and agent channel surfaces. Existing history is preserved.',
+        checked: pending ?? currentHidden,
+        onChanged: hideAllSave.saving ? null : changed,
+        failure: hideAllSave.failure,
+      ),
+    );
+  }
 }
 
 // ------------------------------------------------------------ Member Permissions

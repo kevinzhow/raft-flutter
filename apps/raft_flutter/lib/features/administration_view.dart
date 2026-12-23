@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/user_error.dart' show isPrimaryUnavailableError;
 import '../data/workspace_controller.dart';
 import '../data/workspace_entity_directory.dart';
 import '../platform/content_links.dart';
@@ -391,8 +392,10 @@ class _InvitesState extends State<_InvitesSection>
           '/servers/${w.server!.id}/invites/${invite['id']}',
         );
         await reload();
-      } catch (_) {
-        // Web ignores revoke failures.
+      } catch (error) {
+        // Web InvitesSection: the database outage is not a revocation — the
+        // dialog stays open and says it is unconfirmed. Anything else: ignored.
+        if (isPrimaryUnavailableError(error)) rethrow;
       }
     },
   );
