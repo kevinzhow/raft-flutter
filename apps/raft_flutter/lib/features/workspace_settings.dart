@@ -32,6 +32,7 @@ import 'administration_view.dart';
 import 'resource_cards.dart' show resourceRelativeTime;
 import 'app_authorizations.dart';
 import 'appearance_section.dart';
+import 'server_theme_section.dart';
 import 'composer_send_key_setting.dart';
 import 'billing_view.dart';
 import 'im_bridges_view.dart';
@@ -323,6 +324,16 @@ class _WorkspaceSettingsState extends State<WorkspaceSettings> {
             RaftGlyph.mic,
             (_) => VoiceDictionarySettingsSection(controller: w),
           ),
+        RaftSettingsDestination(
+          'theme',
+          'Theme',
+          RaftGlyph.palette,
+          (_) => ServerThemeSection(
+            controller: w,
+            appearance: widget.appearance,
+            onAppearance: widget.onAppearance,
+          ),
+        ),
         if (LinuxUriSchemeRegistration.instance.supported ||
             LinuxDependencies.instance.supported)
           RaftSettingsDestination(

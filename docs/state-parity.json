@@ -3851,6 +3851,31 @@
       ]
     },
     {
+      "id": "settings.theme",
+      "title": "Settings: Theme",
+      "webEntry": "packages/web/src/components/settings/ServerThemeSection.tsx",
+      "flutterEntry": "apps/raft_flutter/lib/features/server_theme_section.dart",
+      "states": [
+        {
+          "state": "loading",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "na",
+          "justification": "The page paints the server record's look at once and refreshes it with GET /servers/:id/appearance-settings; neither Web nor Flutter shows a loading state."
+        },
+        {
+          "state": "error",
+          "variant": "save failed",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "na",
+          "justification": "A failed PATCH rolls back to the server's last confirmed look and shows settings.theme.saveFailed; covered by apps/raft_flutter/test/server_theme_section_test.dart (a failed save rolls back to the confirmed look with a banner)."
+        }
+      ]
+    },
+    {
       "id": "settings.notifications",
       "title": "Settings: Notifications",
       "webEntry": "packages/web/src/components/settings/notifications/NotificationSettingsSection.tsx",
@@ -7168,6 +7193,9 @@
       "appearance": [
         "settings.appearance"
       ],
+      "theme": [
+        "settings.theme"
+      ],
       "notifications": [
         "settings.notifications"
       ],
@@ -7236,6 +7264,78 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/server_theme_section.dart#class:ServerThemeSection": {
+        "role": "entry_composition",
+        "familyRefs": ["card", "radio_group", "switch", "list_row", "banner"],
+        "owner": "WP-THEME",
+        "reason": "Web v1.71.2 Settings › Theme (components/settings/ServerThemeSection.tsx)."
+      },
+      "apps/raft_flutter/lib/features/server_theme_section.dart#class:_ServerThemeSectionState": {
+        "role": "entry_composition",
+        "familyRefs": ["card", "radio_group", "switch", "list_row", "banner"],
+        "owner": "WP-THEME",
+        "reason": "Web v1.71.2 Settings › Theme (components/settings/ServerThemeSection.tsx)."
+      },
+      "apps/raft_flutter/lib/features/server_theme_section.dart#class:_ThemeOptionCard": {
+        "role": "entry_composition",
+        "familyRefs": ["card", "radio_group"],
+        "owner": "WP-THEME",
+        "reason": "Web ThemeOptionCard: a theme card over its miniature."
+      },
+      "apps/raft_flutter/lib/features/server_theme_section.dart#class:_ThemeMiniature": {
+        "role": "entry_composition",
+        "familyRefs": ["card"],
+        "owner": "WP-THEME",
+        "reason": "Web ThemeMiniature: the app drawn in the theme own tokens."
+      },
+      "apps/raft_flutter/lib/features/server_theme_section.dart#class:_ThemeMiniaturePainter": {
+        "role": "entry_composition",
+        "familyRefs": ["card"],
+        "owner": "WP-THEME",
+        "reason": "Web ThemeMiniature: the app drawn in the theme own tokens."
+      },
+      "apps/raft_flutter/lib/features/server_theme_section.dart#method:ServerThemeSection.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-THEME",
+        "reason": "Web v1.71.2 Settings › Theme."
+      },
+      "apps/raft_flutter/lib/features/server_theme_section.dart#method:_ServerThemeSectionState._group": {
+        "role": "entry_composition",
+        "familyRefs": ["card", "radio_group"],
+        "owner": "WP-THEME",
+        "reason": "Web v1.71.2 Settings › Theme: one theme group with its cards."
+      },
+      "apps/raft_flutter/lib/features/server_theme_section.dart#method:_ServerThemeSectionState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["card", "radio_group", "switch", "list_row", "banner"],
+        "owner": "WP-THEME",
+        "reason": "Web v1.71.2 Settings › Theme (components/settings/ServerThemeSection.tsx)."
+      },
+      "apps/raft_flutter/lib/features/server_theme_section.dart#method:_ThemeOptionCard.build": {
+        "role": "entry_composition",
+        "familyRefs": ["card", "radio_group"],
+        "owner": "WP-THEME",
+        "reason": "Web ThemeOptionCard: a theme card over its miniature."
+      },
+      "apps/raft_flutter/lib/features/server_theme_section.dart#method:_ThemeMiniature.build": {
+        "role": "entry_composition",
+        "familyRefs": ["card"],
+        "owner": "WP-THEME",
+        "reason": "Web ThemeMiniature: the app drawn in the theme own tokens."
+      },
+      "apps/raft_flutter/lib/features/server_theme_section.dart#method:_ThemeMiniaturePainter.paint": {
+        "role": "entry_composition",
+        "familyRefs": ["card"],
+        "owner": "WP-THEME",
+        "reason": "Web ThemeMiniature: the app drawn in the theme own tokens."
+      },
+      "apps/raft_flutter/lib/features/server_theme_section.dart#method:_ThemeMiniaturePainter.shouldRepaint": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-THEME",
+        "reason": "Web ThemeMiniature: the app drawn in the theme own tokens."
+      },
       "apps/raft_flutter/lib/features/mcp_model_agent_app_rows.dart#class:McpModelAgentAppRows": {
         "role": "entry_composition",
         "familyRefs": ["list_row", "switch", "button", "banner"],
@@ -64035,6 +64135,17 @@
         ],
         "mountStatus": "source_reviewed",
         "reason": "Source-reviewed canonical control delegation only; current matched-state mounting and visual acceptance remain pending. Required conditions are registered separately; no visual PASS is asserted."
+      },
+      "screen:settings.theme": {
+        "owner": "WP-THEME",
+        "kind": "route_or_panel_candidate",
+        "lifecycleScreenId": "settings.theme",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/server_theme_section.dart#method:_ServerThemeSectionState.build",
+          "apps/raft_flutter/lib/features/server_theme_section.dart#class:ServerThemeSection"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Web v1.71.2 ServerThemeSection composed from raft_ui appearance cards, settings rows, switch and banner; current matched-state mounting and visual acceptance remain pending."
       },
       "screen:settings.notifications": {
         "owner": "design-system alignment",

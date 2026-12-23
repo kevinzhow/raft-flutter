@@ -110,6 +110,7 @@ abstract final class NavigationRegistry {
     NavigationSettingsTab('appearance'),
     NavigationSettingsTab('notifications'),
     NavigationSettingsTab('voice-dictation'),
+    NavigationSettingsTab('theme'),
     NavigationSettingsTab(
       'desktop',
       phone: false,

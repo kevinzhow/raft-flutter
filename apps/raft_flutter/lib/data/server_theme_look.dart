@@ -50,6 +50,11 @@ class ServerThemeLook {
   int get hashCode => Object.hash(themeId, decor);
 }
 
+/// The themes whose series draws pixel art on the frame (Web
+/// `raftThemeHasDecor`: every theme but Raft Yellow and Boring Gray).
+bool raftThemeHasDecor(String themeId) =>
+    themeId != raftThemePackId && themeId != 'boring';
+
 /// Whether [plan] is a Free server plan (Web `isFreePlan`: missing or
 /// `free`).
 bool serverPlanIsFree(String? plan) =>
