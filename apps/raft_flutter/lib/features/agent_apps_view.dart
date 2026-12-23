@@ -6,10 +6,12 @@ import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_client/raft_client.dart' show RaftApiException;
 
 import '../data/managed_mcp_apps.dart';
+import '../data/mcp_account_model.dart';
 import '../data/cause_notice.dart';
 import '../data/user_error.dart';
 import '../data/web_error.dart';
 import '../data/workspace_controller.dart';
+import 'mcp_model_agent_app_rows.dart';
 import 'agent_detail_view.dart' show agentTimeFormatter;
 import 'agent_mcp_access.dart';
 import 'management_support.dart';
@@ -424,8 +426,23 @@ class _AgentAppsState extends ManagementState<AgentAppAccessView> {
             Text(raftText(context, 'No connected apps yet'), style: empty)
           else ...[
             for (final item in active) _accessCard(context, item),
-            for (final app in mcpApps)
-              if (app.granted) _mcpAccessCard(app),
+            McpModelAgentAppRows(
+              key: ValueKey((
+                'mcp-model-agent-apps',
+                widget.agentId,
+                authority,
+              )),
+              workspace: w,
+              api: McpAccountModelApi(w.client),
+              agentId: widget.agentId,
+              agentName: '${agent['displayName'] ?? agent['name'] ?? ''}',
+              // Today's rows: shown while the Server says the account model
+              // is off (its flag off, or the read answers the off refusal).
+              fallback: [
+                for (final app in mcpApps)
+                  if (app.granted) _mcpAccessCard(app),
+              ],
+            ),
           ],
         ],
         [

@@ -2365,6 +2365,7 @@ const displayEnglishFallbacks = <String, Set<String>>{
     "This thread's first message is older than {days} days",
     "Time",
     "Title",
+    "Turned off",
     "Unavailable",
     "Unfollow",
     "Unknown",

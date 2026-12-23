@@ -7236,6 +7236,54 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/mcp_model_agent_app_rows.dart#class:McpModelAgentAppRows": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "switch", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 McpModelAgentAppRows: an Agent's MCP App rows with account line, switch and link."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_agent_app_rows.dart#class:_AgentAppRow": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "switch", "button"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 McpModelAgentAppRows: an Agent's MCP App rows with account line, switch and link."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_agent_app_rows.dart#class:_AgentAppRowState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "switch", "button"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 McpModelAgentAppRows: an Agent's MCP App rows with account line, switch and link."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_agent_app_rows.dart#class:_McpModelAgentAppRowsState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "switch", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 McpModelAgentAppRows: an Agent's MCP App rows with account line, switch and link."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_agent_app_rows.dart#method:McpModelAgentAppRows.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 McpModelAgentAppRows: an Agent's MCP App rows with account line, switch and link."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_agent_app_rows.dart#method:_AgentAppRow.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 McpModelAgentAppRows: an Agent's MCP App rows with account line, switch and link."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_agent_app_rows.dart#method:_AgentAppRowState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "switch", "button"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 McpModelAgentAppRows: an Agent's MCP App rows with account line, switch and link."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_agent_app_rows.dart#method:_McpModelAgentAppRowsState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 McpModelAgentAppRows: an Agent's MCP App rows with account line, switch and link."
+      },
       "apps/raft_flutter/lib/features/mcp_model_my_accounts.dart#class:McpModelMyAccounts": {
         "role": "entry_composition",
         "familyRefs": ["list_row", "button", "banner", "dialog"],
