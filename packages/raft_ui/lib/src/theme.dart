@@ -7,16 +7,26 @@ import 'interaction.dart' show RaftInteraction;
 import 'viewport_breakpoints.dart' show raftBreakpointWidth;
 import 'tokens/tokens.dart';
 
-/// The appearance setting: Light / Dark / System for the Raft look.
+/// The appearance setting: Light / Dark / System for the Raft look, and the
+/// theme pack of the server shown (Web `theme/serverTheme.ts`: each member
+/// picks a Raft theme per server; Raft Yellow is the foundation).
 class RaftAppearance {
-  const RaftAppearance({this.mode = ThemeMode.system});
+  const RaftAppearance({
+    this.mode = ThemeMode.system,
+    this.themeId = raftThemePackId,
+  });
   final ThemeMode mode;
 
-  RaftAppearance copyWith({ThemeMode? mode}) =>
-      RaftAppearance(mode: mode ?? this.mode);
+  /// The theme pack id of the look (`raft` = Raft Yellow, the foundation).
+  /// An id that names no built-in theme paints Raft ([packForThemeId]).
+  final String themeId;
 
-  /// The pack this appearance paints with: the built-in Raft theme.
-  RaftThemePack get pack => builtInRaftTheme;
+  RaftAppearance copyWith({ThemeMode? mode, String? themeId}) =>
+      RaftAppearance(mode: mode ?? this.mode, themeId: themeId ?? this.themeId);
+
+  /// The pack this appearance paints with: the theme named by [themeId],
+  /// falling back to the built-in Raft theme for an id that names none.
+  RaftThemePack get pack => packForThemeId(themeId);
 }
 
 /// The id of the built-in Raft pack.
