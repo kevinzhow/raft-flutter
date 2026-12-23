@@ -25,6 +25,7 @@ import 'inline_quote_fallback.dart';
 import 'received_quote_prose.dart';
 import 'chat_navigation.dart';
 import 'message_action_card.dart';
+import 'message_ref_open.dart';
 import 'attachment_view.dart';
 import 'private_route_guard.dart';
 import 'profile_preview.dart';
@@ -521,7 +522,7 @@ class MessagePresentation extends StatelessWidget {
         return;
       }
       if (uri.host == 'message' && parts.length == 2) {
-        await navigate((host) => host.jumpToMessage(parts[0], parts[1]));
+        await openMessageRef(context, navigate, parts[0], parts[1]);
         return;
       }
       if (uri.host == 'mention' &&
