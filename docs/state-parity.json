@@ -7236,6 +7236,72 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/mcp_model_my_accounts.dart#class:McpModelMyAccounts": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner", "dialog"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 McpModelMyAccounts: the viewer's own MCP accounts, Adjust and Revoke."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_my_accounts.dart#class:_McpModelMyAccountsState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner", "dialog"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 McpModelMyAccounts: the viewer's own MCP accounts, Adjust and Revoke."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_my_accounts.dart#class:_MyAccountRow": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 McpModelMyAccounts: the viewer's own MCP accounts, Adjust and Revoke."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_my_accounts.dart#class:_RevokeConfirm": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 McpModelMyAccounts: the viewer's own MCP accounts, Adjust and Revoke."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_my_accounts.dart#class:_RevokeConfirmState": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 McpModelMyAccounts: the viewer's own MCP accounts, Adjust and Revoke."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_my_accounts.dart#method:McpModelMyAccounts.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 McpModelMyAccounts: the viewer's own MCP accounts, Adjust and Revoke."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_my_accounts.dart#method:_McpModelMyAccountsState._section": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner", "dialog"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 McpModelMyAccounts: the viewer's own MCP accounts, Adjust and Revoke."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_my_accounts.dart#method:_McpModelMyAccountsState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner", "dialog"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 McpModelMyAccounts: the viewer's own MCP accounts, Adjust and Revoke."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_my_accounts.dart#method:_MyAccountRow.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 McpModelMyAccounts: the viewer's own MCP accounts, Adjust and Revoke."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_my_accounts.dart#method:_RevokeConfirm.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 McpModelMyAccounts: the viewer's own MCP accounts, Adjust and Revoke."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_my_accounts.dart#method:_RevokeConfirmState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 McpModelMyAccounts: the viewer's own MCP accounts, Adjust and Revoke."
+      },
       "apps/raft_flutter/lib/features/mcp_model_accounts_section.dart#class:McpModelAccountsSection": {
         "role": "entry_composition",
         "familyRefs": ["list_row", "button", "banner", "dialog", "switch"],

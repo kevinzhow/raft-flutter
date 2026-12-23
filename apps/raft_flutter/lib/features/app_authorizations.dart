@@ -11,6 +11,7 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/app_install_expectation.dart' show serverFlagOn;
 import '../data/feature_flag_client_facts.dart';
 import '../data/managed_mcp_apps.dart';
+import '../data/mcp_account_model.dart';
 import '../data/mcp_accounts.dart';
 import '../data/mcp_agent_accounts.dart' show mcpConnectionOwner;
 import '../data/workspace_controller.dart';
@@ -19,6 +20,7 @@ import 'link_preview_switches.dart';
 import 'management_support.dart';
 import 'mcp_account_agents_dialog.dart';
 import 'mcp_account_words.dart';
+import 'mcp_model_my_accounts.dart';
 import 'mcp_web_sign_in.dart';
 
 /// The parts of the page: the viewer's own, the team's and other members'.
@@ -40,7 +42,12 @@ class _AppAuthorizationsState extends ManagementState<AppAuthorizationsView> {
   @override
   WorkspaceController get w => widget.controller;
   late final api = McpAccountsApi(ManagedMcpAppsApi(w.client));
+  late final modelApi = McpAccountModelApi(w.client);
   McpAccounts? accounts;
+
+  /// The Server's `mcp_account_model` flag; null until read. While on, 我授权
+  /// 的账号 (McpModelMyAccounts) takes Connected accounts' place.
+  bool? modelOn;
 
   /// The Server's `mcp_personal_accounts` flag; null until read. Accounts
   /// are only asked for (and waited on) while it is on, as Web's
@@ -57,6 +64,7 @@ class _AppAuthorizationsState extends ManagementState<AppAuthorizationsView> {
   void clearData() {
     accounts = null;
     accountsOn = null;
+    modelOn = null;
   }
 
   @override
@@ -69,8 +77,18 @@ class _AppAuthorizationsState extends ManagementState<AppAuthorizationsView> {
           serverId,
           RaftFeatureFlags.mcpPersonalAccounts,
         );
+    final model =
+        serverId != null &&
+        await serverFlagOn(
+          w.client,
+          serverId,
+          RaftFeatureFlags.mcpAccountModel,
+        );
     if (!accepts(generation, request)) return;
-    setState(() => accountsOn = on);
+    setState(() {
+      accountsOn = on;
+      modelOn = model;
+    });
     if (!on) return;
     final next = await api.accounts();
     if (accepts(generation, request)) setState(() => accounts = next);
@@ -209,6 +227,17 @@ class _AppAuthorizationsState extends ManagementState<AppAuthorizationsView> {
         ],
       ],
     ];
+    final legacyAccounts = accountChildren.isEmpty
+        ? const SizedBox.shrink()
+        : Column(
+            key: const ValueKey('app-authorizations-accounts'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const RaftSeparator(),
+              const SizedBox(height: RaftSpace.x3),
+              RaftGapColumn(gap: RaftSpace.x6, children: accountChildren),
+            ],
+          );
     return RaftGapColumn(
       key: const ValueKey('app-authorizations-page'),
       gap: RaftSpace.x6,
@@ -217,16 +246,18 @@ class _AppAuthorizationsState extends ManagementState<AppAuthorizationsView> {
           key: ValueKey(('link-preview-switches', authority)),
           workspace: w,
         ),
-        if (accountChildren.isNotEmpty)
-          Column(
-            key: const ValueKey('app-authorizations-accounts'),
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const RaftSeparator(),
-              const SizedBox(height: RaftSpace.x3),
-              RaftGapColumn(gap: RaftSpace.x6, children: accountChildren),
-            ],
-          ),
+        // Web AppAuthorizationsTab: with the account model on (its Server flag
+        // `mcp_account_model`), 我授权的账号 takes Connected accounts' place;
+        // while it says the model is off, today's accounts show as they are.
+        if (modelOn == true)
+          McpModelMyAccounts(
+            key: ValueKey(('mcp-model-my-accounts-section', authority)),
+            workspace: w,
+            api: modelApi,
+            fallback: legacyAccounts,
+          )
+        else
+          legacyAccounts,
       ],
     );
   }
