@@ -1,0 +1,42 @@
+{
+  "format": "raft-theme/1",
+  "id": "bots",
+  "name": {
+    "en": "Bots",
+    "zh": "机器人"
+  },
+  "version": "0.118.0",
+  "extends": "raft",
+  "builtIn": true,
+  "author": "Raft Design System",
+  "source": {
+    "themes": "tool/design-source/raft-ui-0.118.0/themes.css",
+    "themesVersion": "0.118.0"
+  },
+  "modes": {
+    "light": {
+      "colors": {
+        "fill-frame-medium": "rgba(20 17 17 / 0.1)",
+        "foreground-on-frame": "#141111",
+        "foreground-on-frame-active": "#141111",
+        "foreground-on-frame-muted": "#544b54",
+        "layer-frame": "#aec8dc",
+        "layer-frame-active": "#ffffff",
+        "layer-sidebar": "#f3fbff"
+      }
+    },
+    "dark": {
+      "colors": {
+        "fill-frame-medium": "rgba(255 255 255 / 0.1)",
+        "foreground-on-frame": "#f4f2ea",
+        "foreground-on-frame-muted": "#c3bdb0",
+        "layer-canvas": "#151f27",
+        "layer-card": "#1c272e",
+        "layer-frame": "#1d3343",
+        "layer-frame-active": "#ffd440",
+        "layer-popover": "#222d34",
+        "layer-sidebar": "#0e1920"
+      }
+    }
+  }
+}

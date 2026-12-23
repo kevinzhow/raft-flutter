@@ -1,0 +1,42 @@
+{
+  "format": "raft-theme/1",
+  "id": "food",
+  "name": {
+    "en": "Food",
+    "zh": "食物"
+  },
+  "version": "0.118.0",
+  "extends": "raft",
+  "builtIn": true,
+  "author": "Raft Design System",
+  "source": {
+    "themes": "tool/design-source/raft-ui-0.118.0/themes.css",
+    "themesVersion": "0.118.0"
+  },
+  "modes": {
+    "light": {
+      "colors": {
+        "fill-frame-medium": "rgba(20 17 17 / 0.1)",
+        "foreground-on-frame": "#141111",
+        "foreground-on-frame-active": "#141111",
+        "foreground-on-frame-muted": "#634e51",
+        "layer-frame": "#fcc6da",
+        "layer-frame-active": "#ffffff",
+        "layer-sidebar": "#fff7fa"
+      }
+    },
+    "dark": {
+      "colors": {
+        "fill-frame-medium": "rgba(255 255 255 / 0.1)",
+        "foreground-on-frame": "#f4f2ea",
+        "foreground-on-frame-muted": "#c3bdb0",
+        "layer-canvas": "#28191f",
+        "layer-card": "#2f2026",
+        "layer-frame": "#462432",
+        "layer-frame-active": "#ffd440",
+        "layer-popover": "#36262c",
+        "layer-sidebar": "#211218"
+      }
+    }
+  }
+}

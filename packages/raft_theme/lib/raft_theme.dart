@@ -10,3 +10,4 @@ export 'src/color_value.dart';
 export 'src/raft_pack.g.dart' show raftThemePackId, raftThemePackJson;
 export 'src/shadow_value.dart';
 export 'src/theme_pack.dart';
+export 'src/web_packs.g.dart';

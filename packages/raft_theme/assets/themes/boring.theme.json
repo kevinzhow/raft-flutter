@@ -1,0 +1,57 @@
+{
+  "format": "raft-theme/1",
+  "id": "boring",
+  "name": {
+    "en": "Boring Gray",
+    "zh": "无聊灰"
+  },
+  "version": "0.118.0",
+  "extends": "raft",
+  "builtIn": true,
+  "author": "Raft Design System",
+  "source": {
+    "themes": "tool/design-source/raft-ui-0.118.0/themes.css",
+    "themesVersion": "0.118.0"
+  },
+  "modes": {
+    "light": {
+      "colors": {
+        "brand-400": "#e6e6e6",
+        "brand-edge": "rgba(0 0 0 / 0)",
+        "brand-glow": "#e6e6e6",
+        "brand-soft": "#eeeeee",
+        "brand-strong": "#3a3a3a",
+        "fill-frame-medium": "rgba(0 0 0 / 0.06)",
+        "foreground-on-frame": "#161616",
+        "foreground-on-frame-active": "#161616",
+        "foreground-on-frame-muted": "#555555",
+        "layer-frame": "#f7f7f7",
+        "layer-frame-active": "#e4e4e4",
+        "layer-sidebar": "#f7f7f7",
+        "line-frame-active": "rgba(0 0 0 / 0)",
+        "selection": "#cacaca"
+      }
+    },
+    "dark": {
+      "colors": {
+        "brand-400": "#d1d1d1",
+        "brand-edge": "rgba(0 0 0 / 0)",
+        "brand-glow": "#d1d1d1",
+        "brand-soft": "rgba(255 255 255 / 0.12)",
+        "brand-strong": "#d1d1d1",
+        "fill-frame-medium": "rgba(255 255 255 / 0.07)",
+        "foreground-on-frame": "#e8e8e8",
+        "foreground-on-frame-active": "#f2f2f2",
+        "foreground-on-frame-muted": "#9e9e9e",
+        "layer-canvas": "#1e1e1e",
+        "layer-card": "#242424",
+        "layer-frame": "#141414",
+        "layer-frame-active": "#333333",
+        "layer-popover": "#292929",
+        "layer-sidebar": "#141414",
+        "line-frame-active": "rgba(0 0 0 / 0)",
+        "selection": "rgba(255 255 255 / 0.2)"
+      }
+    }
+  }
+}
