@@ -517,11 +517,16 @@ class _SettingsNavigationList extends StatelessWidget {
   Widget build(BuildContext context) {
     final host = search;
     // The pages' own list; the field and results are Settings search's.
-    Widget scroll(Widget child) => ListView(
-      key: PageStorageKey(storageKey),
-      primary: false,
-      padding: padding,
-      children: [child],
+    // The Material desktop overlay scrollbar sits on the rows' right edge and
+    // hides their hover; Web paints none over the settings list.
+    Widget scroll(Widget child) => ScrollConfiguration(
+      behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+      child: ListView(
+        key: PageStorageKey(storageKey),
+        primary: false,
+        padding: padding,
+        children: [child],
+      ),
     );
     final pageList = RaftSettingsSidebarList(
       groups: groups,
