@@ -143,3 +143,12 @@ bool quietWorkspaceFailure(Object e) =>
 /// so it reports nothing (also for the user's own actions, which are
 /// otherwise reported, rate limits included).
 bool staleWorkspaceFailure(Object e) => e is RaftApiException && e.staleScope;
+
+/// Whether a failed request was answered 503 `primary_unavailable` (Web
+/// `isPrimaryUnavailableError`: the server's main database is down; status
+/// and code, never the text). A write's 503 does not prove it failed, so a
+/// caller keeps its dialog open and says so instead of ignoring it.
+bool isPrimaryUnavailableError(Object error) =>
+    error is RaftApiException &&
+    error.status == 503 &&
+    error.details['code'] == 'primary_unavailable';

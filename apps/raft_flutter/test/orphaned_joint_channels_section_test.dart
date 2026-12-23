@@ -115,17 +115,16 @@ void main() {
       find.byType(RaftSettingsSectionHeader),
     );
     expect(header.label, 'External channels nobody here is in');
-    expect(header.count, 2);
+    // Web v1.71.2 never lists the host copy (connection.role !== "host").
+    expect(header.count, 1);
+    expect(find.text('#alpha-sync'), findsNothing);
+    expect(find.text('#beta-sync'), findsOneWidget);
     expect(find.text('#busy'), findsNothing);
-    expect(
-      t.getTopLeft(find.text('#alpha-sync')).dy,
-      lessThan(t.getTopLeft(find.text('#beta-sync')).dy),
-    );
     expect(
       find.text(
         'Connected with Mars and Venus · nobody from this server is in it',
       ),
-      findsNWidgets(2),
+      findsOneWidget,
     );
     expect(
       find.text(
@@ -152,14 +151,17 @@ void main() {
     expect(find.text('Nobody from this server is in it'), findsOneWidget);
   });
 
-  testWidgets('with external channels on the host copy is not offered', (
-    t,
-  ) async {
-    final f = _Fixture(externalChannels: true);
-    await f.mount(t);
-    expect(find.text('#alpha-sync'), findsNothing);
-    expect(find.text('#beta-sync'), findsOneWidget);
-  });
+  testWidgets(
+    'the host copy is never offered, with external channels on or off',
+    (t) async {
+      for (final on in [false, true]) {
+        final f = _Fixture(externalChannels: on);
+        await f.mount(t);
+        expect(find.text('#alpha-sync'), findsNothing);
+        expect(find.text('#beta-sync'), findsOneWidget);
+      }
+    },
+  );
 
   testWidgets('members who cannot federate channels read nothing', (t) async {
     final f = _Fixture(role: 'member');
@@ -197,7 +199,8 @@ void main() {
     }
     expect(f.requests, contains('POST /channels/b/disconnect'));
     expect(find.text('#beta-sync'), findsNothing);
-    expect(find.text('#alpha-sync'), findsOneWidget);
+    // The host copy was never offered (Web v1.71.2: role !== "host").
+    expect(find.text('#alpha-sync'), findsNothing);
     expect(find.text('Moon disconnected from #beta-sync'), findsOneWidget);
     await t.pump(const Duration(seconds: 10));
   });

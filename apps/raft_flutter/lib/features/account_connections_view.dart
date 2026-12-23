@@ -344,10 +344,15 @@ class _AccountConnectionsState extends ManagementState<AccountConnectionsView> {
                         children: [
                           RaftListRowTitle(label),
                           RaftListRowDescription(
-                            identity == null
+                            // Web ProviderAccountRow: an identity without a
+                            // provider email (null) reads as not connected.
+                            identity == null ||
+                                    (identity['providerEmail'] as String? ?? '')
+                                        .trim()
+                                        .isEmpty
                                 ? raftText(context, 'Not connected')
                                 : raftFormat(context, 'Connected as {email}', {
-                                    'email': identity['providerEmail'] ?? '',
+                                    'email': identity['providerEmail'],
                                   }),
                           ),
                         ],

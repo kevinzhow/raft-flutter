@@ -154,6 +154,7 @@ class _PasskeysState extends State<PasskeysSection> {
           }
         },
       );
+      if (!mounted) return;
       if (!verified && !gone) return;
     } else if (!result.changed) {
       return;

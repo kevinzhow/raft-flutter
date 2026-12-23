@@ -26,6 +26,13 @@ String secondFactorFailureText(
   Object error,
   SecondFactorAnswerKind kind,
 ) {
+  // A caller's own refusal sentence (an answer that threw a RaftUserError,
+  // e.g. `last_factor` while deleting a passkey) is shown as written, never
+  // replaced by the general line (Web `FailureCopy`: `failure.sentence ??
+  // ...`).
+  if (error case RaftUserError(:final message) when message.trim().isNotEmpty) {
+    return message;
+  }
   final failure = SecondFactorFailure.of(error);
   String tr(String s) => raftText(context, s);
   // Without the time the lock ends, the sentence cannot say "after ...":
