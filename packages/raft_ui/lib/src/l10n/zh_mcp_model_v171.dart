@@ -130,4 +130,9 @@ const Map<String, String> zhCatalogMcpModelV171 = {
   '{names} won\'t be able to use {app}.': '{names} 之后用不了 {app}。',
   '{names}, and {count} more you can\'t see': '{names}，还有 {count} 个你看不到的',
   '{owner} will be told.': '{owner} 会收到通知。',
+  'Accounts I\'ve authorized': '我授权的账号',
+  'Revoke your {app} account?': '撤销你的 {app} 账号？',
+  'Adjust': '改',
+  'Adjust {account}': '改{account}',
+  'Revoke my {app} account': '撤销我的 {app} 账号',
 };
