@@ -1,5 +1,6 @@
 import 'raft_pack.g.dart';
 import 'theme_pack.dart';
+import 'web_packs.g.dart';
 
 /// The built-in Raft theme, parsed from the compile-time constant.
 ///
@@ -13,9 +14,13 @@ RaftThemePack get builtInRaftTheme =>
     _raft ??= RaftThemePack.parse(raftThemePackJson, origin: 'raft');
 
 /// Every built-in pack, keyed by id. This is what `extends` chains resolve
-/// through and what the appearance setting offers.
+/// through and what the appearance setting offers: Raft Yellow (the
+/// foundation) and the Web v1.71.2 themes that extend it (web_packs.g.dart,
+/// generated from raft-ui's themes.css by build_web_theme_packs.py).
 final Map<String, RaftThemePack> builtInThemes = Map.unmodifiable({
   raftThemePackId: builtInRaftTheme,
+  for (final id in webThemePackIds)
+    id: RaftThemePack.parse(webThemePacksJson[id]!, origin: 'web:$id'),
 });
 
 /// The built-in pack with [id], or null when no such theme ships.

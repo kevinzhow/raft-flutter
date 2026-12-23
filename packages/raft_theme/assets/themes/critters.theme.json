@@ -1,0 +1,42 @@
+{
+  "format": "raft-theme/1",
+  "id": "critters",
+  "name": {
+    "en": "Critters",
+    "zh": "小动物"
+  },
+  "version": "0.118.0",
+  "extends": "raft",
+  "builtIn": true,
+  "author": "Raft Design System",
+  "source": {
+    "themes": "tool/design-source/raft-ui-0.118.0/themes.css",
+    "themesVersion": "0.118.0"
+  },
+  "modes": {
+    "light": {
+      "colors": {
+        "fill-frame-medium": "rgba(20 17 17 / 0.1)",
+        "foreground-on-frame": "#141111",
+        "foreground-on-frame-active": "#141111",
+        "foreground-on-frame-muted": "#634e49",
+        "layer-frame": "#f7caa6",
+        "layer-frame-active": "#ffffff",
+        "layer-sidebar": "#fff8f2"
+      }
+    },
+    "dark": {
+      "colors": {
+        "fill-frame-medium": "rgba(255 255 255 / 0.1)",
+        "foreground-on-frame": "#f4f2ea",
+        "foreground-on-frame-muted": "#c3bdb0",
+        "layer-canvas": "#251c15",
+        "layer-card": "#2d231b",
+        "layer-frame": "#412b18",
+        "layer-frame-active": "#ffd440",
+        "layer-popover": "#332921",
+        "layer-sidebar": "#1f150d"
+      }
+    }
+  }
+}

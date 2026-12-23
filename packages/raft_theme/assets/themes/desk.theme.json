@@ -1,0 +1,42 @@
+{
+  "format": "raft-theme/1",
+  "id": "desk",
+  "name": {
+    "en": "Desk",
+    "zh": "工位"
+  },
+  "version": "0.118.0",
+  "extends": "raft",
+  "builtIn": true,
+  "author": "Raft Design System",
+  "source": {
+    "themes": "tool/design-source/raft-ui-0.118.0/themes.css",
+    "themesVersion": "0.118.0"
+  },
+  "modes": {
+    "light": {
+      "colors": {
+        "fill-frame-medium": "rgba(20 17 17 / 0.1)",
+        "foreground-on-frame": "#141111",
+        "foreground-on-frame-active": "#141111",
+        "foreground-on-frame-muted": "#5c4b45",
+        "layer-frame": "#dfc29c",
+        "layer-frame-active": "#ffffff",
+        "layer-sidebar": "#fff9f1"
+      }
+    },
+    "dark": {
+      "colors": {
+        "fill-frame-medium": "rgba(255 255 255 / 0.1)",
+        "foreground-on-frame": "#f4f2ea",
+        "foreground-on-frame-muted": "#c3bdb0",
+        "layer-canvas": "#241d13",
+        "layer-card": "#2b241a",
+        "layer-frame": "#3c2d18",
+        "layer-frame-active": "#ffd440",
+        "layer-popover": "#312a20",
+        "layer-sidebar": "#1d160c"
+      }
+    }
+  }
+}
