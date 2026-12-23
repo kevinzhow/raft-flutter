@@ -1184,6 +1184,7 @@ class RaftWorkspaceRail extends StatelessWidget {
     this.topBar = false,
     this.workspaceHeader,
     this.footer,
+    this.decor,
     this.thinDivider = false,
     this.phone = false,
     this.itemAreaKey,
@@ -1226,6 +1227,11 @@ class RaftWorkspaceRail extends StatelessWidget {
   /// Mounted Source server-switcher owns the complete header anchor.
   final Widget? workspaceHeader;
   final Widget? footer;
+
+  /// The theme's rail strip (Web `frame-decor-rail`, AppRail nav `::after`):
+  /// laid out at the bottom of the items area after the destinations, 48 wide
+  /// and at most 112 tall, clipped from the top when the rail has less room.
+  final Widget? decor;
 
   /// LeftRail's Activity caller uses a one-pixel border-right override.
   final bool thinDivider;
@@ -1390,7 +1396,22 @@ class RaftWorkspaceRail extends StatelessWidget {
                         visualSize,
                         gap,
                       );
-                      return SingleChildScrollView(
+                      final decorHeight = decor == null || footerScrolls
+                          ? 0.0
+                          : (area.maxHeight -
+                                    itemPadding.vertical -
+                                    (fitted.shown.length +
+                                            (fitted.more != null ? 1 : 0)) *
+                                        visualSize -
+                                    math.max(
+                                          0,
+                                          fitted.shown.length +
+                                              (fitted.more != null ? 1 : 0) -
+                                              1,
+                                        ) *
+                                        gap)
+                                .clamp(0.0, 112.0);
+                      final items = SingleChildScrollView(
                         padding: itemPadding,
                         child: Column(
                           spacing: gap,
@@ -1454,6 +1475,30 @@ class RaftWorkspaceRail extends StatelessWidget {
                             if (footerScrolls && footer != null) footer!,
                           ],
                         ),
+                      );
+                      if (decor == null) return items;
+                      return Column(
+                        children: [
+                          Expanded(child: items),
+                          Center(
+                            child: SizedBox(
+                              width: 48,
+                              height: decorHeight,
+                              child: decorHeight <= 0
+                                  ? const SizedBox.shrink()
+                                  : ClipRect(
+                                      child: OverflowBox(
+                                        minWidth: 48,
+                                        maxWidth: 48,
+                                        minHeight: 112,
+                                        maxHeight: 112,
+                                        alignment: Alignment.bottomCenter,
+                                        child: decor!,
+                                      ),
+                                    ),
+                            ),
+                          ),
+                        ],
                       );
                     },
                   ),

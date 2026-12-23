@@ -47,6 +47,7 @@ class RaftWorkspaceTopBar extends StatelessWidget {
     this.leadingInset = 0,
     this.trailingInset = 0,
     this.navigation,
+    this.decor,
     this.onDragStart,
     this.onDoubleTap,
     this.preserveTextFieldFocusOnDrag = false,
@@ -56,6 +57,30 @@ class RaftWorkspaceTopBar extends StatelessWidget {
   final List<Widget> trailing;
   final double leadingInset, trailingInset;
   final Widget? navigation;
+
+  /// The theme's top strip (Web `frame-decor-top`): drawn 16px left of the
+  /// trailing actions, only from 1024px wide and when the whole strip with
+  /// 16px on each side fits between the search field and those actions.
+  final Widget? decor;
+
+  /// The strip's width in Web (`--frame-decor-top` SVG is 190×48).
+  static const double decorStripWidth = 190;
+
+  /// The strip's air on each side (Web `DECOR_TOP_GAP_PX`).
+  static const double decorGap = 16;
+
+  /// Web `frameDecorTop.fits` / `--frame-decor-top-end`: the strip's left
+  /// edge, or null when the room between the field and the actions cannot
+  /// hold the strip with its air on both sides.
+  static double? decorLeft({
+    required double actionsLeft,
+    required double searchRight,
+    double stripWidth = decorStripWidth,
+  }) {
+    if (actionsLeft - searchRight < stripWidth + 2 * decorGap) return null;
+    return actionsLeft - decorGap - stripWidth;
+  }
+
   final VoidCallback? onDragStart, onDoubleTap;
   final bool preserveTextFieldFocusOnDrag;
 
@@ -110,39 +135,50 @@ class RaftWorkspaceTopBar extends StatelessWidget {
                 ),
                 Positioned.fill(
                   bottom: borderInset,
-                  child: CustomMultiChildLayout(
-                    delegate: _WorkspaceTopBarLayout(
-                      elasticSearch: t.desktop,
-                      leadingPadding: leadingPadding,
-                      workspaceMinimumWidth: workspaceMinimumWidth,
+                  child: ClipRect(
+                    child: CustomMultiChildLayout(
+                      delegate: _WorkspaceTopBarLayout(
+                        elasticSearch: t.desktop,
+                        leadingPadding: leadingPadding,
+                        workspaceMinimumWidth: workspaceMinimumWidth,
+                        decorAllows: MediaQuery.sizeOf(context).width >= 1024,
+                      ),
+                      children: [
+                        LayoutId(id: _TopBarSlot.leading, child: workspace),
+                        if (navigation case final navigation?)
+                          LayoutId(
+                            id: _TopBarSlot.navigation,
+                            child: navigation,
+                          ),
+                        LayoutId(
+                          id: _TopBarSlot.search,
+                          child: RaftWorkspaceSearchTrigger(
+                            key: searchKey,
+                            focusNode: searchFocus,
+                            onPressed: onSearch,
+                          ),
+                        ),
+                        LayoutId(
+                          id: _TopBarSlot.trailing,
+                          child: Padding(
+                            padding: EdgeInsets.only(
+                              left: 8,
+                              right: trailingPadding,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              spacing: 4,
+                              children: trailing,
+                            ),
+                          ),
+                        ),
+                        if (decor case final decor?)
+                          LayoutId(
+                            id: _TopBarSlot.decor,
+                            child: IgnorePointer(child: decor),
+                          ),
+                      ],
                     ),
-                    children: [
-                      LayoutId(id: _TopBarSlot.leading, child: workspace),
-                      if (navigation case final navigation?)
-                        LayoutId(id: _TopBarSlot.navigation, child: navigation),
-                      LayoutId(
-                        id: _TopBarSlot.search,
-                        child: RaftWorkspaceSearchTrigger(
-                          key: searchKey,
-                          focusNode: searchFocus,
-                          onPressed: onSearch,
-                        ),
-                      ),
-                      LayoutId(
-                        id: _TopBarSlot.trailing,
-                        child: Padding(
-                          padding: EdgeInsets.only(
-                            left: 8,
-                            right: trailingPadding,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            spacing: 4,
-                            children: trailing,
-                          ),
-                        ),
-                      ),
-                    ],
                   ),
                 ),
               ],
@@ -154,7 +190,7 @@ class RaftWorkspaceTopBar extends StatelessWidget {
   }
 }
 
-enum _TopBarSlot { leading, navigation, search, trailing }
+enum _TopBarSlot { leading, navigation, search, trailing, decor }
 
 /// Keep search centred, allowing its width to shrink when window controls and
 /// working agents need more space. No fixed estimate of a translated label's width.
@@ -163,6 +199,7 @@ class _WorkspaceTopBarLayout extends MultiChildLayoutDelegate {
     required this.elasticSearch,
     required this.leadingPadding,
     required this.workspaceMinimumWidth,
+    required this.decorAllows,
   });
 
   /// The inner edge of either action region is 8px from the search field.
@@ -171,6 +208,7 @@ class _WorkspaceTopBarLayout extends MultiChildLayoutDelegate {
 
   final bool elasticSearch;
   final double leadingPadding, workspaceMinimumWidth;
+  final bool decorAllows;
 
   @override
   void performLayout(Size size) {
@@ -250,13 +288,34 @@ class _WorkspaceTopBarLayout extends MultiChildLayoutDelegate {
       _TopBarSlot.trailing,
       Offset(size.width - right.width, (size.height - right.height) / 2),
     );
+    if (decorAllows && hasChild(_TopBarSlot.decor)) {
+      final strip = layoutChild(
+        _TopBarSlot.decor,
+        const BoxConstraints(
+          maxWidth: RaftWorkspaceTopBar.decorStripWidth,
+          maxHeight: 48,
+        ),
+      );
+      final left = RaftWorkspaceTopBar.decorLeft(
+        actionsLeft: size.width - right.width + 8,
+        searchRight: searchLeft + search.width,
+        stripWidth: strip.width,
+      );
+      if (left != null) {
+        positionChild(
+          _TopBarSlot.decor,
+          Offset(left, (size.height - strip.height) / 2),
+        );
+      }
+    }
   }
 
   @override
   bool shouldRelayout(_WorkspaceTopBarLayout old) =>
       elasticSearch != old.elasticSearch ||
       leadingPadding != old.leadingPadding ||
-      workspaceMinimumWidth != old.workspaceMinimumWidth;
+      workspaceMinimumWidth != old.workspaceMinimumWidth ||
+      decorAllows != old.decorAllows;
 }
 
 /// SearchTrigger is a button drawn as a field; opening it uses the application's
