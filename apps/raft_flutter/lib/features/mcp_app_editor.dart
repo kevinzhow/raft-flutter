@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/managed_mcp_apps.dart';
+import '../data/mcp_account_model.dart';
+import '../data/mcp_account_model_read.dart';
 import '../data/mcp_agent_accounts.dart' show McpAccountKind;
 import '../data/workspace_controller.dart';
 import '../platform/file_selection.dart';
@@ -17,6 +21,7 @@ import 'integrations_views.dart'
 import 'management_support.dart';
 import 'mcp_app_connections.dart';
 import 'mcp_app_server.dart';
+import 'mcp_model_accounts_section.dart';
 
 class McpAppEditor extends StatefulWidget {
   const McpAppEditor({
@@ -40,6 +45,8 @@ class _McpAppEditorState extends ManagementState<McpAppEditor> {
   @override
   WorkspaceController get w => widget.controller;
   late final api = ManagedMcpAppsApi(w.client);
+  late final modelApi = McpAccountModelApi(w.client);
+  McpModelReadController<McpModelAccountsView>? _model;
   late final String scope;
   ManagedMcpApp? app;
   bool canEdit = false;
@@ -61,11 +68,34 @@ class _McpAppEditorState extends ManagementState<McpAppEditor> {
     super.initState();
     scope = authority;
     canEdit = w.can('manageIntegrations');
+    if (widget.appId case final id?) _startModel(id);
     startManagement();
+  }
+
+  /// Reads the MCP account model for [appId] while its Server flag is on
+  /// (Web `useMcpModelRead`), replacing the older connections section.
+  void _startModel(String appId) {
+    if (_model != null) {
+      unawaited(_model!.update(key: appId));
+      return;
+    }
+    _model = McpModelReadController<McpModelAccountsView>(
+      client: w.client,
+      serverId: w.server?.id ?? '',
+      key: appId,
+      fetcher: () => modelApi.fetchAccounts(appId),
+    )..addListener(_modelChanged);
+    unawaited(_model!.start());
+  }
+
+  void _modelChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _model?.removeListener(_modelChanged);
+    _model?.dispose();
     name.dispose();
     description.dispose();
     homepage.dispose();
@@ -107,6 +137,7 @@ class _McpAppEditorState extends ManagementState<McpAppEditor> {
     whenToUse.text = '${next.profile['whenToUse'] ?? ''}';
     category = next.profile['category'] as String?;
     server.reset(next);
+    _startModel(next.id);
   }
 
   Future<McpJson> mutate(
@@ -370,12 +401,50 @@ class _McpAppEditorState extends ManagementState<McpAppEditor> {
                 ),
           child: current == null
               ? saveFirst
-              : McpAppConnections(
-                  key: ValueKey(current.id),
-                  app: current,
-                  workspace: w,
-                  onReload: reloadConnections,
-                ),
+              : switch (_model?.read) {
+                  McpModelReadReady<McpModelAccountsView>(:final data) =>
+                    McpModelAccountsSection(
+                      key: ValueKey(('mcp-model-accounts', current.id)),
+                      workspace: w,
+                      api: modelApi,
+                      appId: current.id,
+                      appName: current.name,
+                      view: data,
+                      headerNames: current.headerNames,
+                      onReload: () async => _model?.reload(),
+                    ),
+                  McpModelReadError<McpModelAccountsView>() => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      RaftBanner(
+                        key: const ValueKey('mcp-model-load-failed'),
+                        description: raftText(
+                          context,
+                          "Couldn't load the accounts.",
+                        ),
+                        status: RaftBannerRecipeStatus.warning,
+                        size: RaftBannerRecipeSize.sm,
+                      ),
+                      const SizedBox(height: RaftSpace.x2),
+                      RaftButton(
+                        key: const ValueKey('mcp-model-load-retry'),
+                        label: raftText(context, 'Retry'),
+                        tone: RaftButtonRecipeVariant.outline,
+                        size: RaftButtonRecipeSize.md,
+                        onPressed: () => _model?.reload(),
+                      ),
+                    ],
+                  ),
+                  McpModelReadOff<McpModelAccountsView>() ||
+                  null => McpAppConnections(
+                    key: ValueKey(current.id),
+                    app: current,
+                    workspace: w,
+                    onReload: reloadConnections,
+                  ),
+                  McpModelReadLoading<McpModelAccountsView>() =>
+                    const SizedBox.shrink(),
+                },
         ),
         RaftAppEditorSection(
           id: 'agents',
