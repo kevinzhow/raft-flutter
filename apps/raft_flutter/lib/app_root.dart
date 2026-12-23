@@ -13,6 +13,7 @@ import 'platform/artifact_web_data.dart' show clearArtifactWebData;
 import 'platform/cache_hygiene.dart' show purgeAccountCaches;
 import 'platform/device_timezone.dart' show readDeviceTimezone;
 import 'data/device_preferences.dart';
+import 'data/server_theme_look.dart';
 import 'data/public_server_route.dart';
 import 'data/server_switch_uri.dart';
 import 'data/device_display_preferences.dart';
@@ -26,6 +27,7 @@ import 'data/shared_draft_attachment.dart';
 import 'data/incoming_share_targets.dart';
 import 'features/incoming_share_picker.dart';
 import 'features/incoming_share_review.dart';
+import 'features/app_root_inputs.dart';
 import 'features/app_root_router.dart';
 import 'features/app_root_public.dart';
 import 'features/app_viewport.dart';
@@ -1263,18 +1265,12 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     scheduleShares();
     final w = workspace;
     if (!mounted || w == null) return;
-    final rootInputs = (
-      identityHashCode(w),
-      client?.generation,
-      client?.user?.id,
-      accountNeedsOnboarding(client?.user),
-      showServerSelector,
-      serverSwitchLocation,
-      w.server?.id,
-      directoryLoading,
-      showServerSelector
-          ? (identityHashCode(w.servers), w.servers.length)
-          : null,
+    final rootInputs = workspaceRootInputsFor(
+      w: w,
+      client: client,
+      showServerSelector: showServerSelector,
+      serverSwitchLocation: serverSwitchLocation,
+      directoryLoading: directoryLoading,
     );
     final rootChanged = rootInputs != workspaceRootInputs;
     if (rootChanged) unawaited(shareSession.publish());
@@ -2198,7 +2194,8 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     return buildRaftApplication(
       router: appRouter,
       routeInformation: routeInformation,
-      appearance: appearance.value,
+      // Device mode + the current server's theme pack (Web per-server theme).
+      appearance: appearanceForServer(appearance.value, workspace?.server),
       locale: appearance.localeFor(client?.user),
       services: widget.services,
       ownsAppUpdate: widget.ownsAppUpdate,
