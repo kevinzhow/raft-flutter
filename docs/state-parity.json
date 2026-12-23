@@ -7264,6 +7264,18 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/theme_decor.dart#function:themeDecorStrip": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-THEME",
+        "reason": "Web themes.css frame decor strips: the theme's generated SVG asset at its Web size."
+      },
+      "packages/raft_ui/lib/src/workspace_top_bar.dart#method:_WorkspaceTopBarLayout.performLayout": {
+        "role": "entry_composition",
+        "familyRefs": ["workspace-shell"],
+        "owner": "WP-THEME",
+        "reason": "Web AppTopBar frame-decor-top: places the decor strip 16px left of the trailing actions when it fits."
+      },
       "apps/raft_flutter/lib/features/server_theme_section.dart#class:ServerThemeSection": {
         "role": "entry_composition",
         "familyRefs": ["card", "radio_group", "switch", "list_row", "banner"],

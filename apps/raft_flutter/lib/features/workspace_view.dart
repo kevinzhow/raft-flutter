@@ -19,6 +19,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'announcement_host.dart';
 import 'computers_rack/computers_rack_page.dart';
+import 'theme_decor.dart';
 import 'workspace_host_scope.dart';
 import 'stale_counts_notice.dart';
 import 'workspace_browser_header.dart';
@@ -2910,7 +2911,9 @@ class _WorkspaceViewState extends State<WorkspaceView>
         : DesktopNavigationPolicy.forSection(
             w.location.route == RaftRoute.settings ? 'settings' : w.section,
           ).railMode;
+    final decorId = serverThemeDecorId(w.server);
     final rail = RaftWorkspaceRail(
+      decor: decorId == null ? null : themeDecorStrip(decorId, 'rail'),
       phone: !wide,
       itemAreaKey: railItemArea,
       thinDivider: w.location.route == RaftRoute.activity,

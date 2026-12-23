@@ -9,6 +9,7 @@ import 'workspace_host_scope.dart';
 import 'workspace_history_controls.dart';
 import 'paused_notifications_indicator.dart';
 import 'system_notification_center.dart';
+import 'theme_decor.dart';
 import 'workspace_offline_notice.dart';
 
 /// Shared browser/native workspace header composition; the workspace supplies navigation actions and
@@ -37,7 +38,9 @@ class WorkspaceBrowserHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final native = DesktopTitleBarScope.maybeOf(context);
     final desktop = WorkspaceHostScope.nativeDesktopOf(context);
+    final decorId = serverThemeDecorId(controller.server);
     return RaftWorkspaceTopBar(
+      decor: decorId == null ? null : themeDecorStrip(decorId, 'top'),
       key: const ValueKey('workspace-top-bar'),
       searchKey: searchKey,
       searchFocus: searchFocus,
