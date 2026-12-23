@@ -7236,6 +7236,222 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/mcp_model_accounts_section.dart#class:McpModelAccountsSection": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner", "dialog", "switch"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAccountsSection (App detail \u203a \u8d26\u53f7 in the MCP account model)."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_accounts_section.dart#class:McpModelAccountsSectionState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner", "dialog", "switch"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAccountsSection (App detail \u203a \u8d26\u53f7 in the MCP account model)."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_accounts_section.dart#class:_Confirm": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAccountsSection (App detail \u203a \u8d26\u53f7 in the MCP account model)."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_accounts_section.dart#class:_ConfirmState": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAccountsSection (App detail \u203a \u8d26\u53f7 in the MCP account model)."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_accounts_section.dart#class:_GivenAgentRow": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAccountsSection (App detail \u203a \u8d26\u53f7 in the MCP account model)."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_accounts_section.dart#class:_MembersCanConnectRow": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "switch"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAccountsSection (App detail \u203a \u8d26\u53f7 in the MCP account model)."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_accounts_section.dart#class:_MembersCanConnectRowState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "switch"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAccountsSection (App detail \u203a \u8d26\u53f7 in the MCP account model)."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_accounts_section.dart#class:_RowActions": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "menu"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAccountsSection (App detail \u203a \u8d26\u53f7 in the MCP account model)."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_accounts_section.dart#class:_SharedNoneRow": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAccountsSection (App detail \u203a \u8d26\u53f7 in the MCP account model)."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_accounts_section.dart#class:_SignInWaiting": {
+        "role": "entry_composition",
+        "familyRefs": ["banner", "button"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAccountsSection (App detail \u203a \u8d26\u53f7 in the MCP account model)."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_accounts_section.dart#method:McpModelAccountsSection.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAccountsSection (App detail \u203a \u8d26\u53f7 in the MCP account model)."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_accounts_section.dart#method:McpModelAccountsSectionState._dialogBuilder": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAccountsSection (App detail \u203a \u8d26\u53f7 in the MCP account model)."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_accounts_section.dart#method:McpModelAccountsSectionState._personalRows": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner", "dialog", "switch"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAccountsSection (App detail \u203a \u8d26\u53f7 in the MCP account model)."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_accounts_section.dart#method:McpModelAccountsSectionState._sharedRows": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner", "dialog", "switch"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAccountsSection (App detail \u203a \u8d26\u53f7 in the MCP account model)."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_accounts_section.dart#method:McpModelAccountsSectionState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner", "dialog", "switch"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAccountsSection (App detail \u203a \u8d26\u53f7 in the MCP account model)."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_accounts_section.dart#method:_Confirm.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAccountsSection (App detail \u203a \u8d26\u53f7 in the MCP account model)."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_accounts_section.dart#method:_ConfirmState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAccountsSection (App detail \u203a \u8d26\u53f7 in the MCP account model)."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_accounts_section.dart#method:_GivenAgentRow.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAccountsSection (App detail \u203a \u8d26\u53f7 in the MCP account model)."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_accounts_section.dart#method:_MembersCanConnectRow.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAccountsSection (App detail \u203a \u8d26\u53f7 in the MCP account model)."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_accounts_section.dart#method:_MembersCanConnectRowState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "switch"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAccountsSection (App detail \u203a \u8d26\u53f7 in the MCP account model)."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_accounts_section.dart#method:_RowActions.build": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "menu"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAccountsSection (App detail \u203a \u8d26\u53f7 in the MCP account model)."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_accounts_section.dart#method:_SharedNoneRow.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAccountsSection (App detail \u203a \u8d26\u53f7 in the MCP account model)."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_accounts_section.dart#method:_SignInWaiting.build": {
+        "role": "entry_composition",
+        "familyRefs": ["banner", "button"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAccountsSection (App detail \u203a \u8d26\u53f7 in the MCP account model)."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_agent_choice_dialog.dart#class:McpModelAgentChoiceDialog": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "checkbox", "list_row", "button", "search", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAgentChoiceDialog: ticked Agents in a searchable checkbox list."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_agent_choice_dialog.dart#class:_McpModelAgentChoiceDialogState": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "checkbox", "list_row", "button", "search", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAgentChoiceDialog: ticked Agents in a searchable checkbox list."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_agent_choice_dialog.dart#method:McpModelAgentChoiceDialog.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAgentChoiceDialog: ticked Agents in a searchable checkbox list."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_agent_choice_dialog.dart#method:_McpModelAgentChoiceDialogState._row": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "checkbox", "list_row", "button", "search", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAgentChoiceDialog: ticked Agents in a searchable checkbox list."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_agent_choice_dialog.dart#method:_McpModelAgentChoiceDialogState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "checkbox", "list_row", "button", "search", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelAgentChoiceDialog: ticked Agents in a searchable checkbox list."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_connect_dialog.dart#class:McpModelConnectDialog": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "radio_group", "checkbox", "list_row", "button", "search", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelConnectDialog: whose account and which Agents; API key in place, OAuth through the Web handoff."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_connect_dialog.dart#class:_McpModelConnectDialogState": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "radio_group", "checkbox", "list_row", "button", "search", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelConnectDialog: whose account and which Agents; API key in place, OAuth through the Web handoff."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_connect_dialog.dart#method:McpModelConnectDialog.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelConnectDialog: whose account and which Agents; API key in place, OAuth through the Web handoff."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_connect_dialog.dart#method:_McpModelConnectDialogState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "radio_group", "checkbox", "list_row", "button", "search", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelConnectDialog: whose account and which Agents; API key in place, OAuth through the Web handoff."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_shared_change_dialog.dart#class:McpModelSharedChangeDialog": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelSharedChangeDialog: dry-run impact then confirm for make-default / remove."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_shared_change_dialog.dart#class:_McpModelSharedChangeDialogState": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelSharedChangeDialog: dry-run impact then confirm for make-default / remove."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_shared_change_dialog.dart#method:McpModelSharedChangeDialog.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelSharedChangeDialog: dry-run impact then confirm for make-default / remove."
+      },
+      "apps/raft_flutter/lib/features/mcp_model_shared_change_dialog.dart#method:_McpModelSharedChangeDialogState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web McpModelSharedChangeDialog: dry-run impact then confirm for make-default / remove."
+      },
       "apps/raft_flutter/lib/workspace/workspace_tab_strip.dart#class:WorkspaceTabStrip": {
         "role": "entry_composition",
         "familyRefs": [],
