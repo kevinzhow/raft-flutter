@@ -487,18 +487,23 @@ void main() {
       await tap(tester, find.text('Review Permissions'));
       await tap(tester, key('mcp-agent-commit'));
       expect(row, findsOneWidget);
-      expect(client.writes.map((write) => [write.$1, write.$2, write.$3]), [
+      expect(
+        client.writes
+            .where((write) => write.$2 != '/feature-flags/evaluate')
+            .map((write) => [write.$1, write.$2, write.$3]),
         [
-          'PUT',
-          assignment,
-          {'enabled': false},
+          [
+            'PUT',
+            assignment,
+            {'enabled': false},
+          ],
+          [
+            'PUT',
+            assignment,
+            {'enabled': true, 'connectionId': null},
+          ],
         ],
-        [
-          'PUT',
-          assignment,
-          {'enabled': true, 'connectionId': null},
-        ],
-      ]);
+      );
     } finally {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();

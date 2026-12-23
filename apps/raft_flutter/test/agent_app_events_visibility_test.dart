@@ -66,6 +66,10 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
+    // The Apps tab reads the account model's Server flag once its rows are
+    // up: let that request settle too.
+    await t.pump(const Duration(milliseconds: 50));
+    await t.pumpAndSettle();
     return a;
   }
 
