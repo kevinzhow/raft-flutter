@@ -28,10 +28,16 @@ class ImBridgeLinkDialog extends StatefulWidget {
     required this.onClose,
     required this.onChanged,
     this.onOpenConnection,
+    this.channelField,
   });
 
   final WorkspaceController controller;
-  final String channelId;
+
+  /// The channel whose IM bridge this dialog changes. Null until one is
+  /// chosen in [channelField] (Settings' "Connect a channel"): the dialog
+  /// then shows only the channel field, and the caller swaps in a dialog for
+  /// the chosen channel.
+  final String? channelId;
 
   /// "#design", for the title and the sentences.
   final String channelLabel;
@@ -45,6 +51,10 @@ class ImBridgeLinkDialog extends StatefulWidget {
   /// sub-page.
   final void Function(String provider, {String? section})? onOpenConnection;
 
+  /// The Raft channel picker (`ImBridgeChannelField`), above the dialog's
+  /// own choices. The caller redraws the dialog for the channel it answers.
+  final Widget? channelField;
+
   @override
   State<ImBridgeLinkDialog> createState() => _ImBridgeLinkDialogState();
 }
@@ -53,7 +63,7 @@ class _ImBridgeLinkDialogState extends State<ImBridgeLinkDialog> {
   ImBridgesApi get _api => ImBridgesApi(widget.controller.client);
 
   ImBridgeChannelState? _channel;
-  bool _loading = true, _failed = false, _stale = false;
+  bool _loading = false, _failed = false, _stale = false;
   bool _convLoading = false, _convFailed = false, _convAttention = false;
   List<ImBridgeConversation> _conversations = const [];
 
@@ -69,7 +79,10 @@ class _ImBridgeLinkDialogState extends State<ImBridgeLinkDialog> {
   @override
   void initState() {
     super.initState();
-    unawaited(_loadChannel());
+    if (widget.channelId != null) {
+      _loading = true;
+      unawaited(_loadChannel());
+    }
   }
 
   @override
@@ -106,9 +119,11 @@ class _ImBridgeLinkDialogState extends State<ImBridgeLinkDialog> {
   }
 
   Future<ImBridgeChannelState?> _readChannel({bool fresh = false}) async {
+    final channelId = widget.channelId;
+    if (channelId == null) return null;
     final mine = ++_started;
     try {
-      final next = await _api.channelState(widget.channelId);
+      final next = await _api.channelState(channelId);
       if (!mounted || mine != _started) return next;
       setState(() {
         _channel = next;
@@ -137,7 +152,8 @@ class _ImBridgeLinkDialogState extends State<ImBridgeLinkDialog> {
   Future<void> _loadConversations() async {
     final provider = _provider;
     final channel = _channel;
-    if (provider == null || channel == null) return;
+    final channelId = widget.channelId;
+    if (provider == null || channel == null || channelId == null) return;
     final mine = ++_convStarted;
     final canRead = provider.usable;
     if (!canRead) {
@@ -155,7 +171,7 @@ class _ImBridgeLinkDialogState extends State<ImBridgeLinkDialog> {
       _convAttention = false;
     });
     try {
-      final answer = await _api.conversations(widget.channelId, provider.id);
+      final answer = await _api.conversations(channelId, provider.id);
       if (!mounted || mine != _convStarted) return;
       setState(() {
         _conversations = answer.conversations;
@@ -282,6 +298,8 @@ class _ImBridgeLinkDialogState extends State<ImBridgeLinkDialog> {
     String? label,
     bool settleOnFailure = true,
   }) async {
+    final channelId = widget.channelId;
+    if (channelId == null) return;
     setState(() {
       _busy = 'save';
       _notice = null;
@@ -289,7 +307,7 @@ class _ImBridgeLinkDialogState extends State<ImBridgeLinkDialog> {
     });
     try {
       final answer = await _api.link(
-        widget.channelId,
+        channelId,
         provider: request.provider,
         conversationId: request.conversationId,
         replaces: seen == null
@@ -363,6 +381,8 @@ class _ImBridgeLinkDialogState extends State<ImBridgeLinkDialog> {
   }
 
   Future<void> _change(String kind, ImBridgeLink seen) async {
+    final channelId = widget.channelId;
+    if (channelId == null) return;
     setState(() {
       _busy = kind;
       _notice = null;
@@ -372,11 +392,11 @@ class _ImBridgeLinkDialogState extends State<ImBridgeLinkDialog> {
       final api = _api;
       switch (kind) {
         case 'pause':
-          await api.pause(widget.channelId, ref);
+          await api.pause(channelId, ref);
         case 'resume':
-          await api.resume(widget.channelId, ref);
+          await api.resume(channelId, ref);
         default:
-          await api.unlink(widget.channelId, ref);
+          await api.unlink(channelId, ref);
       }
       widget.onChanged(null);
       if (kind == 'disconnect') {
@@ -400,6 +420,7 @@ class _ImBridgeLinkDialogState extends State<ImBridgeLinkDialog> {
   Future<void> _submit() async {
     final provider = _provider, conversationId = _conversationId;
     if (provider == null || conversationId == null) return;
+    if (widget.channelId == null) return;
     final request = (provider: provider.id, conversationId: conversationId);
     final label = _conversationLabel ?? conversationId;
     final link = _channel?.link;
@@ -556,6 +577,7 @@ class _ImBridgeLinkDialogState extends State<ImBridgeLinkDialog> {
         link.remoteId == _conversationId;
     final canSubmit =
         !held &&
+        widget.channelId != null &&
         provider != null &&
         provider.usable &&
         _refusedFor != provider.id &&
@@ -572,8 +594,12 @@ class _ImBridgeLinkDialogState extends State<ImBridgeLinkDialog> {
         ? (link: link!, waitingReason: link.reason)
         : null;
 
-    Widget body;
-    if (_loading) {
+    Widget? body;
+    if (widget.channelId == null) {
+      // No channel chosen yet (Settings' "Connect a channel"): only the
+      // channel field above says what to do.
+      body = null;
+    } else if (_loading) {
       // ds-allow: a loading spinner centred in the dialog body's placeholder height
       body = const SizedBox(height: 160, child: Center(child: RaftSpinner()));
     } else if (_failed) {
@@ -769,7 +795,8 @@ class _ImBridgeLinkDialogState extends State<ImBridgeLinkDialog> {
           children: [
             Text(lead, style: t.scale(RaftTypeScale.footnote, color: t.muted)),
             ?banner,
-            body,
+            ?widget.channelField,
+            ?body,
             if (link != null &&
                 _saved == null &&
                 !readOnly &&
