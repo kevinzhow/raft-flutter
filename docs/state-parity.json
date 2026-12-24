@@ -7264,6 +7264,102 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/im_bridges_section.dart#class:ImBridgesSettingsSection": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges overview (ImBridgesOverviewPage.tsx)."
+      },
+      "apps/raft_flutter/lib/features/im_bridges_section.dart#class:_ImBridgesSettingsSectionState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges overview."
+      },
+      "apps/raft_flutter/lib/features/im_bridges_section.dart#class:_ConnectionRow": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button"],
+        "owner": "WP-APPS",
+        "reason": "Web ImBridgesOverviewPage ConnectionRow."
+      },
+      "apps/raft_flutter/lib/features/im_bridges_section.dart#class:_ConnectableRow": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button"],
+        "owner": "WP-APPS",
+        "reason": "Web ImBridgesOverviewPage ConnectableRow."
+      },
+      "apps/raft_flutter/lib/features/im_bridges_section.dart#class:_ConnectableRowState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button"],
+        "owner": "WP-APPS",
+        "reason": "Web ImBridgesOverviewPage ConnectableRow."
+      },
+      "apps/raft_flutter/lib/features/im_bridges_section.dart#class:_LinkRow": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row"],
+        "owner": "WP-APPS",
+        "reason": "Web ImBridgeLinkRow (list display)."
+      },
+      "apps/raft_flutter/lib/features/im_bridges_section.dart#class:ImBridgesConnectionPage": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeConnectionPage."
+      },
+      "apps/raft_flutter/lib/features/im_bridges_section.dart#class:_ImBridgesConnectionPageState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeConnectionPage."
+      },
+      "apps/raft_flutter/lib/features/im_bridges_section.dart#method:ImBridgesSettingsSection.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges overview."
+      },
+      "apps/raft_flutter/lib/features/im_bridges_section.dart#method:_ImBridgesSettingsSectionState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges overview."
+      },
+      "apps/raft_flutter/lib/features/im_bridges_section.dart#method:_ConnectionRow.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button"],
+        "owner": "WP-APPS",
+        "reason": "Web ImBridgesOverviewPage ConnectionRow."
+      },
+      "apps/raft_flutter/lib/features/im_bridges_section.dart#method:_ConnectableRow.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-APPS",
+        "reason": "Web ImBridgesOverviewPage ConnectableRow."
+      },
+      "apps/raft_flutter/lib/features/im_bridges_section.dart#method:_ConnectableRowState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button"],
+        "owner": "WP-APPS",
+        "reason": "Web ImBridgesOverviewPage ConnectableRow."
+      },
+      "apps/raft_flutter/lib/features/im_bridges_section.dart#method:_LinkRow.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row"],
+        "owner": "WP-APPS",
+        "reason": "Web ImBridgeLinkRow (list display)."
+      },
+      "apps/raft_flutter/lib/features/im_bridges_section.dart#method:ImBridgesConnectionPage.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeConnectionPage."
+      },
+      "apps/raft_flutter/lib/features/im_bridges_section.dart#method:_ImBridgesConnectionPageState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeConnectionPage."
+      },
       "apps/raft_flutter/lib/features/edit_agent_button.dart#class:EditAgentButton": {
         "role": "entry_composition",
         "familyRefs": ["button"],

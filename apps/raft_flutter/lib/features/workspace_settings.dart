@@ -35,7 +35,7 @@ import 'appearance_section.dart';
 import 'server_theme_section.dart';
 import 'composer_send_key_setting.dart';
 import 'billing_view.dart';
-import 'im_bridges_view.dart';
+import 'im_bridges_section.dart';
 import 'integrations_views.dart';
 import 'link_preview_switches.dart';
 import 'labs_view.dart';
@@ -264,7 +264,10 @@ class _WorkspaceSettingsState extends State<WorkspaceSettings> {
       onMobileDetailChanged: widget.onMobileDetailChanged,
       onMobileLocationChanged: widget.onMobileLocationChanged,
       subPage: settingsSubPageFor(widget.initialTab, widget.link.subPage),
-      subPageBody: (_) => deletionPage(w),
+      subPageBody: (_) => switch (widget.link.subPage) {
+        'slack' => ImBridgesConnectionPage(controller: w, provider: 'slack'),
+        _ => deletionPage(w),
+      },
       subPageQuery: widget.link.query,
       onSubPageOpen: (id, query) => openLocation(
         settingsSubPageLocation(
@@ -443,9 +446,8 @@ class _WorkspaceSettingsState extends State<WorkspaceSettings> {
               'im-bridges',
               'IM bridges',
               RaftGlyph.arrowLeftRight,
-              (_) => IMBridgesView(controller: w),
+              (_) => ImBridgesSettingsSection(controller: w),
               group: WorkspaceSettings.workspace,
-              scroll: false,
             ),
           if (guest || widget.initialTab == 'integrations')
             RaftSettingsDestination(

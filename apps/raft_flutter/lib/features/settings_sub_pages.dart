@@ -38,6 +38,12 @@ const List<SettingsSubPage> settingsSubPages = [
     parentTab: 'account',
     title: 'Delete account',
   ),
+  // Web v1.71.2 SettingsPanel: IM bridges › <provider> connection page.
+  SettingsSubPage(
+    id: 'im-bridges/slack',
+    parentTab: 'im-bridges',
+    title: 'Slack',
+  ),
 ];
 
 /// The registered page at `/settings/<tab>/<slug>`, or null (a path with no

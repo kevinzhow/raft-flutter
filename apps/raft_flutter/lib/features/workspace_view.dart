@@ -20,6 +20,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'announcement_host.dart';
 import 'computers_rack/computers_rack_page.dart';
 import 'theme_decor.dart';
+import '../data/im_bridge_surface_gate.dart';
 import 'workspace_host_scope.dart';
 import 'stale_counts_notice.dart';
 import 'workspace_browser_header.dart';
@@ -868,32 +869,27 @@ class _WorkspaceViewState extends State<WorkspaceView>
         final result = await w.client.post(
           '/feature-flags/evaluate',
           data: featureFlagEvaluateBody(
-            keys: [RaftFeatureFlags.slackBridge, RaftFeatureFlags.serverLabsUi],
+            keys: [
+              RaftFeatureFlags.slackBridge,
+              RaftFeatureFlags.feishuBridge,
+              RaftFeatureFlags.serverLabsUi,
+            ],
             serverId: w.server!.id,
           ),
         );
         if (!mounted || request != bridgeRequest) return;
-        final rows = result is Map
-            ? result['evaluations'] as List? ?? []
-            : const [];
-        final bridge = rows.whereType<Map>().any(
-          (f) =>
-              f['key'] == RaftFeatureFlags.slackBridge && f['enabled'] == true,
-        );
-        final labs = rows.whereType<Map>().any(
-          (f) =>
-              f['key'] == RaftFeatureFlags.serverLabsUi && f['enabled'] == true,
-        );
+        final flags = workspaceRailFlags(result, w.server?.string('role'));
         FeatureFlagMemory.write(memory, {
-          RaftFeatureFlags.slackBridge: bridge,
-          RaftFeatureFlags.serverLabsUi: labs,
+          RaftFeatureFlags.slackBridge: flags.slack,
+          RaftFeatureFlags.feishuBridge: flags.feishu,
+          RaftFeatureFlags.serverLabsUi: flags.labs,
         });
-        if (bridge == bridgeEnabled && labs == labsEnabled) {
+        if (flags.bridge == bridgeEnabled && flags.labs == labsEnabled) {
           return;
         }
         setState(() {
-          bridgeEnabled = bridge;
-          labsEnabled = labs;
+          bridgeEnabled = flags.bridge;
+          labsEnabled = flags.labs;
         });
       } catch (_) {
         /* Unresolved flags keep bridge navigation unavailable. */
