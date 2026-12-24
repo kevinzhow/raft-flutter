@@ -167,6 +167,10 @@ bool _passwordIncorrect(Object? body) =>
 Map<String, dynamic> _errorDetails(Map? body, int? status) {
   const keys = {
     'code',
+    // im_bridge_link_changed (409): `reason: connection_changed` says the
+    // changed conversation's connection changed, so its access is confirmed
+    // again before the link is changed (Web isImBridgeConnectionChanged).
+    'reason',
     'retryable',
     // Contract errors of the direct-upload routes: the wait the server asked
     // for (UPLOAD_OBJECT_NOT_FOUND, UPLOAD_VERIFICATION_IN_PROGRESS).
