@@ -7384,12 +7384,6 @@
         "owner": "WP-APPS",
         "reason": "Web ImBridgesOverviewPage ConnectableRow."
       },
-      "apps/raft_flutter/lib/features/im_bridges_section.dart#class:_LinkRow": {
-        "role": "entry_composition",
-        "familyRefs": ["list_row"],
-        "owner": "WP-APPS",
-        "reason": "Web ImBridgeLinkRow (list display)."
-      },
       "apps/raft_flutter/lib/features/im_bridges_section.dart#class:ImBridgesConnectionPage": {
         "role": "entry_composition",
         "familyRefs": ["list_row"],
@@ -7432,12 +7426,6 @@
         "owner": "WP-APPS",
         "reason": "Web ImBridgesOverviewPage ConnectableRow."
       },
-      "apps/raft_flutter/lib/features/im_bridges_section.dart#method:_LinkRow.build": {
-        "role": "entry_composition",
-        "familyRefs": ["list_row"],
-        "owner": "WP-APPS",
-        "reason": "Web ImBridgeLinkRow (list display)."
-      },
       "apps/raft_flutter/lib/features/im_bridges_section.dart#method:ImBridgesConnectionPage.createState": {
         "role": "entry_composition",
         "familyRefs": [],
@@ -7449,6 +7437,54 @@
         "familyRefs": ["list_row"],
         "owner": "WP-APPS",
         "reason": "Web v1.71.2 ImBridgeConnectionPage."
+      },
+      "apps/raft_flutter/lib/features/im_bridge_link_row.dart#class:ImBridgeLinkRow": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeLinkRow (Settings IM bridges linked channel row and menu)."
+      },
+      "apps/raft_flutter/lib/features/im_bridge_link_row.dart#class:_ImBridgeLinkRowState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeLinkRow (Settings IM bridges linked channel row and menu)."
+      },
+      "apps/raft_flutter/lib/features/im_bridge_link_row.dart#method:ImBridgeLinkRow.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeLinkRow (Settings IM bridges linked channel row and menu)."
+      },
+      "apps/raft_flutter/lib/features/im_bridge_link_row.dart#method:_ImBridgeLinkRowState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeLinkRow (Settings IM bridges linked channel row and menu)."
+      },
+      "apps/raft_flutter/lib/features/im_bridges_section.dart#class:_ImBridgeChannelField": {
+        "role": "entry_composition",
+        "familyRefs": ["select"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeChannelField (Settings 'Connect a channel' picker)."
+      },
+      "apps/raft_flutter/lib/features/im_bridges_section.dart#method:_ImBridgeChannelField.build": {
+        "role": "entry_composition",
+        "familyRefs": ["select"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeChannelField (Settings 'Connect a channel' picker)."
+      },
+      "apps/raft_flutter/lib/features/im_bridges_section.dart#method:_ImBridgesSettingsSectionState._askDisconnect": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "button"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges overview: the channel link dialog and Disconnect confirmation."
+      },
+      "apps/raft_flutter/lib/features/im_bridges_section.dart#method:_ImBridgesSettingsSectionState._openLinkDialog": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "button"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges overview: the channel link dialog and Disconnect confirmation."
       },
       "apps/raft_flutter/lib/features/edit_agent_button.dart#class:EditAgentButton": {
         "role": "entry_composition",
@@ -63233,6 +63269,24 @@
         ],
         "mountStatus": "source_reviewed",
         "reason": "Web v1.71.2 ImBridgeLinkDialog: confirmation dialogs and the linked toast."
+      },
+      "surface:apps/raft_flutter/lib/features/im_bridges_section.dart#method:_ImBridgesSettingsSectionState._askDisconnect": {
+        "owner": "WP-APPS",
+        "kind": "surface_factory_candidate",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/im_bridges_section.dart#method:_ImBridgesSettingsSectionState._askDisconnect"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Web v1.71.2 Settings IM bridges overview: the channel link dialog and Disconnect confirmation."
+      },
+      "surface:apps/raft_flutter/lib/features/im_bridges_section.dart#method:_ImBridgesSettingsSectionState._openLinkDialog": {
+        "owner": "WP-APPS",
+        "kind": "surface_factory_candidate",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/im_bridges_section.dart#method:_ImBridgesSettingsSectionState._openLinkDialog"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Web v1.71.2 Settings IM bridges overview: the channel link dialog and Disconnect confirmation."
       },
       "surface:apps/raft_flutter/lib/features/edit_agent_button.dart#function:editMemberAgentRuntime": {
         "owner": "WP-MEMBERS",

@@ -7,13 +7,19 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/im_bridge_providers.dart';
 import '../data/im_bridge_surface_gate.dart';
+import '../data/im_bridge_copy.dart';
+import '../data/im_bridge_link_display.dart';
 import '../data/im_bridges.dart';
 import '../data/workspace_controller.dart';
 import 'icu_message.dart';
+import 'im_bridge_link_changes.dart';
+import 'im_bridge_link_dialog.dart';
+import 'im_bridge_link_row.dart';
 import 'im_bridges_view.dart';
 import 'management_support.dart' show managementLaunch;
 import 'slack_bridge_contract.dart';
@@ -37,6 +43,10 @@ class ImBridgesSettingsSection extends StatefulWidget {
 class _ImBridgesSettingsSectionState extends State<ImBridgesSettingsSection> {
   WorkspaceController get w => widget.controller;
 
+  late final ImBridgeLinkChanges _changes = ImBridgeLinkChanges(
+    ImBridgesApi(w.client),
+  );
+
   ImBridgesSurfaceGate? _gate;
   ImBridgesOverview? _overview;
   List<ImBridgeLink> _links = const [];
@@ -46,7 +56,19 @@ class _ImBridgesSettingsSectionState extends State<ImBridgesSettingsSection> {
   @override
   void initState() {
     super.initState();
+    _changes.addListener(_changesChanged);
     unawaited(_readGate());
+  }
+
+  @override
+  void dispose() {
+    _changes.removeListener(_changesChanged);
+    _changes.dispose();
+    super.dispose();
+  }
+
+  void _changesChanged() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _readGate() async {
@@ -72,11 +94,11 @@ class _ImBridgesSettingsSectionState extends State<ImBridgesSettingsSection> {
 
   /// Reads the overview; a refresh keeps what is shown until the answer comes,
   /// and a failed refresh keeps the last good read marked stale.
-  Future<void> _reload() async {
+  Future<bool> _reload() async {
     final mine = ++_read;
     try {
       final next = await ImBridgesApi(w.client).overview();
-      if (!mounted || mine != _read) return;
+      if (!mounted || mine != _read) return false;
       final names = {for (final c in w.channels) c.id: c.name};
       final sorted = [...next.links]
         ..sort(
@@ -90,12 +112,14 @@ class _ImBridgesSettingsSectionState extends State<ImBridgesSettingsSection> {
         _failed = false;
         _stale = false;
       });
+      return true;
     } catch (_) {
-      if (!mounted || mine != _read) return;
+      if (!mounted || mine != _read) return false;
       setState(() {
         _failed = _overview == null;
         _stale = _overview != null;
       });
+      return false;
     }
   }
 
@@ -125,6 +149,154 @@ class _ImBridgesSettingsSectionState extends State<ImBridgesSettingsSection> {
       return true;
     } catch (_) {
       return false;
+    }
+  }
+
+  /// "#design", as every channel is named on screen; null when this
+  /// workspace doesn't know the channel.
+  String? _channelLabel(String? channelId) {
+    if (channelId == null) return null;
+    final channel = w.channels.where((c) => c.id == channelId).firstOrNull;
+    return channel == null ? null : '#${channel.name}';
+  }
+
+  /// Leaves for the provider's connection page; a provider whose page is not
+  /// ported yet has none.
+  void _openConnection(String provider, {String? section}) {
+    final page = imBridgeConnectionSubPage(provider, section: section);
+    if (page == null) return;
+    openSettingsSubPage(context, page);
+  }
+
+  Future<void> _refreshAfterLink() async {
+    await _reload();
+  }
+
+  /// The channel IM bridge dialog (Web `linking`): one channel's dialog, or
+  /// "Connect a channel" with the channel picker above it. Picking another
+  /// channel in the picker swaps in that channel's dialog.
+  Future<void> _openLinkDialog({
+    required String? channelId,
+    required bool choosable,
+  }) async {
+    final linkedChannelIds = {
+      for (final link in _overview?.links ?? const <ImBridgeLink>[])
+        link.raftChannelId,
+    };
+    final channels = [...w.channels]
+      ..sort((a, b) => '#${a.name}'.compareTo('#${b.name}'));
+    await showRaftDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        var chosen = channelId;
+        return StatefulBuilder(
+          builder: (context, setLocal) {
+            final label =
+                _channelLabel(chosen) ??
+                raftText(
+                  context,
+                  chosen == null ? 'a channel' : "A channel you can't see",
+                );
+            return ImBridgeLinkDialog(
+              key: ValueKey('im-bridge-dialog-${chosen ?? 'none'}'),
+              controller: w,
+              channelId: chosen,
+              channelLabel: label,
+              channelField: choosable
+                  ? _ImBridgeChannelField(
+                      channels: channels,
+                      linkedChannelIds: linkedChannelIds,
+                      value: chosen,
+                      onChanged: (id) => setLocal(() => chosen = id),
+                    )
+                  : null,
+              onClose: () => Navigator.of(dialogContext).pop(),
+              onChanged: (answer) {
+                if (answer != null) {
+                  _changes.remember(
+                    answer.link?.raftChannelId ?? chosen ?? '',
+                    answer,
+                  );
+                }
+                unawaited(_refreshAfterLink());
+              },
+              onOpenConnection: (provider, {section}) {
+                Navigator.of(dialogContext).pop();
+                _openConnection(provider, section: section);
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _askDisconnect(ImBridgeLink link) async {
+    final channel =
+        _channelLabel(link.raftChannelId) ??
+        raftText(context, "A channel you can't see");
+    final remote = imBridgeConversationLabel(
+      link.provider,
+      link.remoteName,
+      raftText(context, 'the channel'),
+    );
+    await showRaftDialog<bool>(
+      context: context,
+      builder: (_) => RaftConfirmDialog(
+        title: raftFormat(context, 'Disconnect {channel} from {remote}?', {
+          'channel': channel,
+          'remote': remote,
+        }),
+        message: raftText(
+          context,
+          'The two stop syncing; messages already synced stay.',
+        ),
+        confirmLabel: raftText(context, 'Disconnect'),
+        loadingLabel: raftText(context, 'Disconnecting…'),
+        confirmVariant: RaftButtonRecipeVariant.warning,
+        confirmKey: const ValueKey('im-bridge-disconnect-confirm'),
+        onConfirm: () async {
+          await _changes.run(
+            ImBridgeLinkChange.disconnect,
+            link,
+            onSettled: _reload,
+          );
+        },
+      ),
+    );
+  }
+
+  void _onLinkIntent(ImBridgeLinkRowIntent intent, ImBridgeLink link) {
+    switch (intent) {
+      case ImBridgeLinkRowIntent.openChannel:
+        final channel = w.channels
+            .where((c) => c.id == link.raftChannelId)
+            .firstOrNull;
+        if (channel != null) unawaited(w.selectChannel(channel));
+      case ImBridgeLinkRowIntent.openConnection:
+        _openConnection(link.provider);
+      case ImBridgeLinkRowIntent.disconnect:
+        unawaited(_askDisconnect(link));
+      case ImBridgeLinkRowIntent.change:
+        unawaited(
+          _openLinkDialog(channelId: link.raftChannelId, choosable: false),
+        );
+      case ImBridgeLinkRowIntent.pause:
+        unawaited(
+          _changes.run(ImBridgeLinkChange.pause, link, onSettled: _reload),
+        );
+      case ImBridgeLinkRowIntent.enable:
+        unawaited(
+          _changes.run(ImBridgeLinkChange.enable, link, onSettled: _reload),
+        );
+      case ImBridgeLinkRowIntent.retry:
+        unawaited(
+          _changes.run(ImBridgeLinkChange.retry, link, onSettled: _reload),
+        );
+      case ImBridgeLinkRowIntent.resume:
+        unawaited(
+          _changes.run(ImBridgeLinkChange.resume, link, onSettled: _reload),
+        );
     }
   }
 
@@ -167,9 +339,17 @@ class _ImBridgesSettingsSectionState extends State<ImBridgesSettingsSection> {
     ];
     final channelNames = {for (final c in w.channels) c.id: c.name};
     final links = [
-      for (final link in _links)
-        if (byId.containsKey(link.provider)) link,
+      for (final (i, link) in _links.indexed)
+        if (byId[link.provider] case final provider?)
+          (i: i, link: link, provider: provider),
     ];
+    final canConnectChannel = providers.any(
+      (p) =>
+          p.canManage &&
+          p.connection != null &&
+          p.connection!.state != 'setting_up',
+    );
+    final notice = _changes.notice;
     if (overview != null && !canManage && connected.isEmpty) {
       return RaftEmptyState(
         key: const ValueKey('im-bridges-member-empty'),
@@ -190,15 +370,31 @@ class _ImBridgesSettingsSectionState extends State<ImBridgesSettingsSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: RaftSpace.x6,
       children: [
+        if (notice != null && notice is! ImBridgeLinkUnreadNotice)
+          RaftBanner(
+            key: ValueKey(
+              'im-bridges-notice-${notice is ImBridgeLinkChangedNotice ? 'changed' : 'failed'}',
+            ),
+            status: notice is ImBridgeLinkChangedNotice
+                ? RaftBannerRecipeStatus.info
+                : RaftBannerRecipeStatus.warning,
+            size: RaftBannerRecipeSize.sm,
+            glyph: RaftGlyph.alertTriangle,
+            description: imBridgeNoticeText(context, notice),
+            onClose: _changes.dismiss,
+            closeLabel: raftText(context, 'Close'),
+          ),
         if (_stale)
           RaftBanner(
             key: const ValueKey('im-bridges-notice-unread'),
             status: RaftBannerRecipeStatus.warning,
             size: RaftBannerRecipeSize.sm,
             glyph: RaftGlyph.alertTriangle,
-            description: raftText(
+            description: imBridgeNoticeText(
               context,
-              "Couldn't load the latest state of IM bridges.",
+              notice is ImBridgeLinkUnreadNotice
+                  ? notice
+                  : const ImBridgeLinkUnreadNotice(changed: false),
             ),
             actions: [
               RaftButton(
@@ -256,7 +452,7 @@ class _ImBridgesSettingsSectionState extends State<ImBridgesSettingsSection> {
               ),
           ],
         ),
-        if (links.isNotEmpty)
+        if (links.isNotEmpty || canConnectChannel)
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: RaftSpace.x3,
@@ -265,19 +461,49 @@ class _ImBridgesSettingsSectionState extends State<ImBridgesSettingsSection> {
                 label: raftText(context, 'Connected channels'),
                 glyph: RaftGlyph.messageSquare,
                 bottom: 0,
+                action: canConnectChannel
+                    ? RaftTextLink(
+                        key: const ValueKey('im-bridges-connect-channel'),
+                        label: raftText(context, 'Connect a channel'),
+                        variant: RaftTextLinkVariant.strong,
+                        onPressed: () => unawaited(
+                          _openLinkDialog(channelId: null, choosable: true),
+                        ),
+                      )
+                    : null,
               ),
-              RaftListRowGroup(
-                key: const ValueKey('im-bridges-links'),
-                children: [
-                  for (final link in links)
-                    _LinkRow(
-                      key: ValueKey('im-bridge-link-${link.bindingId}'),
-                      link: link,
-                      channelId: link.raftChannelId,
-                      channelName: channelNames[link.raftChannelId],
-                    ),
-                ],
-              ),
+              if (links.isEmpty)
+                Text(
+                  raftText(context, 'No channels are connected yet.'),
+                  key: const ValueKey('im-bridges-links-empty'),
+                  style: t.scale(RaftTypeScale.footnote, color: t.muted),
+                )
+              else
+                RaftListRowGroup(
+                  key: const ValueKey('im-bridges-links'),
+                  children: [
+                    for (final row in links)
+                      ImBridgeLinkRow(
+                        key: ValueKey('im-bridge-link-${row.link.bindingId}'),
+                        link: withImBridgeWaitingAnswer(
+                          row.link,
+                          _changes.waiting[row.link.raftChannelId],
+                        ),
+                        channelLabel:
+                            channelNames[row.link.raftChannelId] == null
+                            ? null
+                            : '#${channelNames[row.link.raftChannelId]}',
+                        pausable: row.provider.capabilities.pausable,
+                        canManage: row.provider.canManage,
+                        busy:
+                            _stale ||
+                            _changes.busy.contains(row.link.raftChannelId),
+                        canChange: true,
+                        onIntent: _onLinkIntent,
+                        topRule: row.i > 0,
+                      ),
+                  ],
+                ),
             ],
           ),
       ],
@@ -523,56 +749,46 @@ class _ConnectableRowState extends State<_ConnectableRow> {
   }
 }
 
-class _LinkRow extends StatelessWidget {
-  const _LinkRow({
-    super.key,
-    required this.link,
-    required this.channelId,
-    required this.channelName,
+/// Settings' "Connect a channel" (Web `ImBridgeChannelField`): the Raft
+/// channel above the channel's own IM bridge dialog. Only this server's
+/// regular channels that are not archived and not linked yet; the server
+/// checks again on save.
+class _ImBridgeChannelField extends StatelessWidget {
+  const _ImBridgeChannelField({
+    required this.channels,
+    required this.linkedChannelIds,
+    required this.value,
+    required this.onChanged,
   });
 
-  final ImBridgeLink link;
-  final String channelId;
-  final String? channelName;
+  final List<RaftChannel> channels;
+  final Set<String> linkedChannelIds;
+  final String? value;
+  final ValueChanged<String> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final provider = _providerName(link.provider);
-    final channel = channelName == null
-        ? raftText(context, "A channel you can't see")
-        : '#$channelName';
-    final remote = link.remoteName == null
-        ? provider
-        : raftFormat(context, '{provider} · {remote}', {
-            'provider': provider,
-            'remote': link.provider == 'slack'
-                ? '#${link.remoteName}'
-                : link.remoteName!,
-          });
-    final status = switch (link.status) {
-      'pending' => raftText(context, 'Waiting to enable'),
-      'paused' => raftText(context, 'Sync paused'),
-      'stuck' => raftText(context, 'Sync blocked'),
-      _ => null,
-    };
-    return RaftListRow(
-      variant: RaftListRowVariant.plain,
-      interactive: false,
-      semanticLabel: '$channel, $remote',
-      children: [
-        Expanded(
-          child: RaftListRowBody(
-            children: [RaftListRowTitle(channel), RaftListRowSubtitle(remote)],
-          ),
-        ),
-        if (status != null)
-          RaftBadge(
-            label: status,
-            variant: link.status == 'paused'
-                ? RaftBadgeRecipeVariant.muted
-                : RaftBadgeRecipeVariant.warning,
-          ),
-      ],
+    final items = [
+      for (final channel in channels)
+        if ((channel.type == 'channel' || channel.type == 'private') &&
+            !channel.archived &&
+            !linkedChannelIds.contains(channel.id))
+          (value: channel.id, label: '#${channel.name}'),
+    ];
+    return RaftField(
+      label: 'Raft channel',
+      child: RaftSelectField<String>(
+        key: const ValueKey('im-bridge-dialog-raft-channel'),
+        value: value,
+        placeholder: raftText(context, 'Choose a channel'),
+        items: [
+          for (final item in items)
+            RaftSelectItem(value: item.value, label: item.label),
+        ],
+        onChanged: (next) {
+          if (next != null) onChanged(next);
+        },
+      ),
     );
   }
 }
