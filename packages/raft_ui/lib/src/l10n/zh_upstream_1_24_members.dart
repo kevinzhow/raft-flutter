@@ -1,4 +1,5 @@
 const Map<String, String> zhCatalogUpstream124Members = {
+  "Edit agent": "编辑 Agent",
   "By email": "邮箱邀请",
   "By link": "邀请链接",
   "Update link": "更新链接",

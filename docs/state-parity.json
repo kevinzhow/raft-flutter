@@ -7264,6 +7264,54 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/edit_agent_button.dart#class:EditAgentButton": {
+        "role": "entry_composition",
+        "familyRefs": ["button"],
+        "owner": "WP-MEMBERS",
+        "reason": "Web v1.71.2 EditAgentButton: ghost icon-md pencil opening the Edit runtime config dialog."
+      },
+      "apps/raft_flutter/lib/features/edit_agent_button.dart#class:MemberEditOverlay": {
+        "role": "entry_composition",
+        "familyRefs": ["button"],
+        "owner": "WP-MEMBERS",
+        "reason": "Web group/edit: Edit agent over a Member row or tile while hovered or focused, always by touch."
+      },
+      "apps/raft_flutter/lib/features/edit_agent_button.dart#class:_MemberEditOverlayState": {
+        "role": "entry_composition",
+        "familyRefs": ["button"],
+        "owner": "WP-MEMBERS",
+        "reason": "Web group/edit: Edit agent over a Member row or tile while hovered or focused, always by touch."
+      },
+      "apps/raft_flutter/lib/features/edit_agent_button.dart#function:canEditAgentRuntimeConfig": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-MEMBERS",
+        "reason": "Web canEditAgentRuntimeConfig (agentVisibility.ts)."
+      },
+      "apps/raft_flutter/lib/features/edit_agent_button.dart#function:editMemberAgentRuntime": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "button"],
+        "owner": "WP-MEMBERS",
+        "reason": "Web useMemberActions Edit agent: fresh read, Edit runtime config dialog and its switch confirmation."
+      },
+      "apps/raft_flutter/lib/features/edit_agent_button.dart#method:EditAgentButton.build": {
+        "role": "entry_composition",
+        "familyRefs": ["button"],
+        "owner": "WP-MEMBERS",
+        "reason": "Web v1.71.2 EditAgentButton."
+      },
+      "apps/raft_flutter/lib/features/edit_agent_button.dart#method:MemberEditOverlay.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-MEMBERS",
+        "reason": "Web group/edit visibility."
+      },
+      "apps/raft_flutter/lib/features/edit_agent_button.dart#method:_MemberEditOverlayState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["button"],
+        "owner": "WP-MEMBERS",
+        "reason": "Web group/edit visibility."
+      },
       "apps/raft_flutter/lib/features/theme_decor.dart#function:themeDecorStrip": {
         "role": "entry_composition",
         "familyRefs": [],
@@ -62973,6 +63021,15 @@
       }
     },
     "entries": {
+      "surface:apps/raft_flutter/lib/features/edit_agent_button.dart#function:editMemberAgentRuntime": {
+        "owner": "WP-MEMBERS",
+        "kind": "surface_factory_candidate",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/edit_agent_button.dart#function:editMemberAgentRuntime"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Web useMemberActions Edit agent opens the AgentRuntimeConfigEditor dialog (showAgentRuntimeEditor) and its runtime-switch confirmation; current matched-state mounting and visual acceptance remain pending."
+      },
       "workspace.tabs-shell.drag": {
         "kind": "route_or_panel_candidate",
         "mountStatus": "source_reviewed",

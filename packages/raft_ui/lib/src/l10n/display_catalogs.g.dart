@@ -1836,6 +1836,7 @@ const displayCatalog = <String, List<String?>>{
   "Edit Role": ["Editar rol", "Editar função", "Изменить роль", "역할 편집", "役割を編集", "編輯角色"],
   "Edit Runtime Config": ["Editar configuración del runtime", "Editar configuração do runtime", "Изменить конфигурацию среды выполнения", "런타임 설정 편집", "ランタイム設定を編集", "編輯執行環境設定"],
   "Edit Section": ["Editar sección", "Editar seção", "Изменить раздел", "섹션 편집", "セクションを編集", "編輯區段"],
+  "Edit agent": ["Editar agente", "Editar agente", "Изменить агента", "에이전트 편집", "エージェントを編集", "編輯 Agent"],
   "Edit agents of {name}": ["Editar agentes de {name}", "Editar agentes de {name}", "Выбрать агентов: {name}", "{name}의 에이전트 편집", "{name} のエージェントを編集", "編輯 {name} 的 Agent"],
   "Edit agents": ["Editar agentes", "Editar agentes", "Выбрать агентов", "에이전트 편집", "エージェントを編集", "編輯 Agent"],
   "Edit app": ["Editar app", "Editar app", "Изменить приложение", "앱 편집", "アプリを編集", "編輯應用程式"],

@@ -12,8 +12,9 @@ import 'fleet_views.dart';
 /// Web Sidebar context menu of a Members row, opened by a right click or a
 /// long press:
 /// - a person: Message;
-/// - an agent: Message, and for a managed agent the viewer may control,
-///   a divider, Start or Stop (by whether it is online) and Restart / Reset.
+/// - an agent: Message, then for a viewer who may edit it Edit agent…, and
+///   for a managed agent the viewer may control: Start or Stop (by whether it
+///   is online) and Restart / Reset.
 ///
 /// [onMessage] opens the conversation (the row's double click). [onClosed]
 /// runs when the menu goes away, so the row can drop its pressed fill.
@@ -25,6 +26,7 @@ Future<void> openMemberRowMenu(
   required Map<String, dynamic> value,
   required Future<void> Function(DesktopContentTarget)? onMessage,
   VoidCallback? onClosed,
+  VoidCallback? onEdit,
 }) {
   final agent = target.kind == DesktopContentKind.agent;
   final access = agentRuntimePermissions(
@@ -73,8 +75,21 @@ Future<void> openMemberRowMenu(
               );
             },
           ),
-          if (controls.start || controls.stop || controls.restartReset)
+          if (onEdit != null ||
+              controls.start ||
+              controls.stop ||
+              controls.restartReset)
             const RaftSidebarMenuDivider(),
+          if (onEdit != null)
+            RaftSidebarMenuItem(
+              itemKey: const ValueKey('member-menu-edit'),
+              label: raftText(menuContext, 'Edit agent'),
+              glyph: RaftGlyph.pencil,
+              onPressed: () {
+                close();
+                onEdit();
+              },
+            ),
           if (controls.start || controls.stop)
             RaftSidebarMenuItem(
               itemKey: const ValueKey('member-menu-runtime'),

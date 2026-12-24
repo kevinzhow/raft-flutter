@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'desktop_navigation_policy.dart';
+import 'edit_agent_button.dart' show MemberEditOverlay, memberActionsTrackWidth;
 import 'sender_avatar_projection.dart';
 
 enum MembersEntryLayout { list, table, cards }
@@ -167,6 +168,9 @@ class MembersAgentColumns extends StatelessWidget {
               for (final (index, _) in labels.indexed)
                 if (index == 0 || expanded)
                   SizedBox(width: _columnWidths[index], child: cell(index)),
+              // Web COL_ACTIONS: the 32px Edit agent track on every row and
+              // heading line, so the columns line up.
+              const SizedBox(width: memberActionsTrackWidth),
             ],
           );
         },
@@ -194,6 +198,7 @@ class MemberDirectoryEntry extends StatelessWidget {
     this.computerDot,
     this.statusTitle,
     this.runtimeLine = false,
+    this.editAction,
   });
 
   final MembersEntryLayout layout;
@@ -209,6 +214,10 @@ class MemberDirectoryEntry extends StatelessWidget {
 
   /// [MembersAgentColumns.statusTitle].
   final String? statusTitle;
+
+  /// Edit agent for an agent the viewer may edit (Web EditAgentButton): drawn
+  /// over the row's or tile's trailing corner, beside its button.
+  final Widget? editAction;
 
   @override
   Widget build(BuildContext context) {
@@ -235,7 +244,7 @@ class MemberDirectoryEntry extends StatelessWidget {
                 '#$channel',
               _ => description,
             };
-      return RaftNavItem(
+      final row = RaftNavItem(
         label: entry.name,
         labelSuffix: self ? raftText(context, '(you)') : null,
         tag: role == null
@@ -259,6 +268,17 @@ class MemberDirectoryEntry extends StatelessWidget {
         description: subtitle == '' ? null : subtitle,
         descriptionMono: runtimeLine,
         wrap: subtitle?.isNotEmpty == true,
+      );
+      if (editAction == null) return row;
+      // Web MemberPhoneRow: Edit agent at the row's bottom-right corner.
+      return MemberEditOverlay(
+        button: editAction!,
+        alignment: Alignment.bottomRight,
+        padding: const EdgeInsets.only(
+          right: RaftSpace.x3,
+          bottom: RaftSpace.x1,
+        ),
+        child: row,
       );
     }
     final label = raftFormat(context, "Open {name}'s profile", {
@@ -315,13 +335,19 @@ class MemberDirectoryEntry extends StatelessWidget {
               ),
               if (description != null)
                 if (layout == MembersEntryLayout.cards)
-                  RaftCssText(
-                    description,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: tokens.scale(
-                      RaftTypeScale.footnote,
-                      color: tokens.ui.foreground,
+                  Padding(
+                    // ds-allow: Web MemberTile keeps the card's second line clear of Edit agent (pr-8)
+                    padding: EdgeInsets.only(
+                      right: editAction == null ? 0 : memberActionsTrackWidth,
+                    ),
+                    child: RaftCssText(
+                      description,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: tokens.scale(
+                        RaftTypeScale.footnote,
+                        color: tokens.ui.foreground,
+                      ),
                     ),
                   )
                 else
@@ -374,7 +400,7 @@ class MemberDirectoryEntry extends StatelessWidget {
             ],
           );
     final touch = RaftInteraction.of(context).touch;
-    return GestureDetector(
+    final entrySurface = GestureDetector(
       onSecondaryTapDown: !touch && onMenu != null
           ? (event) => onMenu!(event.globalPosition)
           : null,
@@ -382,6 +408,28 @@ class MemberDirectoryEntry extends StatelessWidget {
           ? (event) => onMenu!(event.globalPosition)
           : null,
       child: RaftMouseDoubleClick(onDoubleClick: onMessage, child: surface),
+    );
+    if (editAction == null) return entrySurface;
+    if (layout == MembersEntryLayout.cards) {
+      // Web MemberTile: Edit agent over the tile's bottom-right corner, at
+      // bottom-2 (touch: 2px), below the corner tag.
+      return MemberEditOverlay(
+        button: editAction!,
+        alignment: Alignment.bottomRight,
+        padding: EdgeInsets.only(
+          right: RaftSpace.x2,
+          bottom: touch ? RaftSpace.half : RaftSpace.x2,
+        ),
+        child: entrySurface,
+      );
+    }
+    // Web MembersAgentList: over the row's trailing actions track, 16px from
+    // the right, vertically centred.
+    return MemberEditOverlay(
+      button: editAction!,
+      alignment: Alignment.centerRight,
+      padding: const EdgeInsets.only(right: RaftSpace.x4),
+      child: entrySurface,
     );
   }
 }
