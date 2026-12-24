@@ -20,6 +20,7 @@ import 'create_external_agent_dialog.dart';
 import 'managed_agent_launcher.dart';
 import 'member_row_menu.dart';
 import 'member_profile_rules.dart';
+import 'edit_agent_button.dart';
 import 'members_page.dart';
 import 'members_page_entries.dart';
 import 'pushed_server_page.dart';
@@ -203,12 +204,34 @@ class _DesktopDirectoryViewState extends State<DesktopDirectoryView> {
   ) {
     final captured = authority;
     setState(() => _menuTarget = target);
+    final canEdit =
+        target.kind == DesktopContentKind.agent &&
+        canEditAgentRuntimeConfig(
+          value,
+          currentUserId: w.client.user?.id,
+          currentServerId: w.server?.id,
+          editAgents: w.can('editAgents'),
+        );
     return openMemberRowMenu(
       context,
       at: at,
       w: w,
       target: target,
       value: value,
+      onEdit: !canEdit
+          ? null
+          : () {
+              if (!mounted || captured != authority) return;
+              unawaited(
+                editMemberAgentRuntime(
+                  context,
+                  controller: w,
+                  agent: value,
+                  authorized: () => mounted && captured == authority,
+                  onSaved: () => reload(WorkspaceEntityKind.agents),
+                ),
+              );
+            },
       onClosed: () {
         if (mounted && identical(_menuTarget, target)) {
           setState(() => _menuTarget = null);
@@ -254,6 +277,14 @@ class _DesktopDirectoryViewState extends State<DesktopDirectoryView> {
         );
     final runtime = value['runtime'] as String?;
     final model = value['model'] as String?;
+    final canEditAgent =
+        agent &&
+        canEditAgentRuntimeConfig(
+          value,
+          currentUserId: w.client.user?.id,
+          currentServerId: w.server?.id,
+          editAgents: w.can('editAgents'),
+        );
     final display = agent
         ? agentRowAmbientDisplay(value, viewerServerId: w.server?.id)
         : null;
@@ -283,6 +314,15 @@ class _DesktopDirectoryViewState extends State<DesktopDirectoryView> {
       menuOpen: _menuTarget?.kind == kind && _menuTarget?.id == id,
       onMenu: mayMessage ? (at) => openMenu(at, target, value) : null,
       runtimeLine: runtimeLine,
+      editAction: !canEditAgent
+          ? null
+          : EditAgentButton(
+              controller: w,
+              agent: value,
+              name: name,
+              authorized: () => mounted && sourceAuthority == authority,
+              onSaved: () => reload(WorkspaceEntityKind.agents),
+            ),
       statusDot: agent ? RaftStatusDot(activity: tone) : null,
       statusTitle: workersBusy
           ? agentDisplayText(
