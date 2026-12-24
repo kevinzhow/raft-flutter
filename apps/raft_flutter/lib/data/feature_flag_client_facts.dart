@@ -165,6 +165,9 @@ abstract final class RaftFeatureFlags {
 
   static const claudeLimitReset = 'claude_limit_reset_v2';
   static const slackBridge = 'slack_bridge_v0';
+
+  /// Web v1.71.2 featureFlags.ts:428 (Feishu bridge; never for guests).
+  static const feishuBridge = 'feishu_bridge_v0';
   static const serverLabsUi = 'server_labs_ui_v0';
   static const publicServer = 'public_server_v0';
   static const raftbenchOverview = 'raftbench_overview_v0';
