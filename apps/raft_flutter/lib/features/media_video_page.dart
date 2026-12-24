@@ -679,7 +679,9 @@ class _MediaVideoPageState extends State<MediaVideoPage> {
       return RaftVideoViewer(
         filename: widget.filename,
         video: picture(stage.player),
-        videoSize: value.videoSize,
+        // The declared size until the player knows the real one, so the frame
+        // and its controls do not start at the stage width and shrink on Play.
+        videoSize: value.videoSize ?? widget.declaredSize,
         playing: value.playing,
         buffering: value.buffering || (stage.opening && stage.playRequested),
         position: value.position,

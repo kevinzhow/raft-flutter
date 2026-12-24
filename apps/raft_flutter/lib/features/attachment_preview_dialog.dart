@@ -18,6 +18,7 @@ import '../platform/media_failure.dart';
 import '../platform/linux_dependencies.dart';
 import 'linux_dependency_notice.dart';
 import 'media_failure_text.dart';
+import 'media_items.dart';
 import '../platform/attachment_files.dart';
 import '../platform/local_document.dart';
 import '../platform/attachment_http.dart';
@@ -388,6 +389,22 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
       held?.release();
     }
     retry();
+  }
+
+  /// The video's size from the message or the card's stored read, used until
+  /// the player knows the real one, so the frame and its controls do not
+  /// start at the stage width and shrink when the picture arrives.
+  Size? get declaredVideoSize {
+    final declared = MediaItem.video(widget.metadata).pixelSize;
+    if (declared != null) return declared;
+    final shape = widget
+        .controller
+        .attachmentMedia
+        .playerSessions
+        .shapes[attachmentMediaKey(widget.metadata)];
+    return shape == null
+        ? null
+        : Size(shape.width.toDouble(), shape.height.toDouble());
   }
 
   Future<void> load({String? localAgain}) async {
@@ -1328,7 +1345,7 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
                   RaftVideoViewer(
                     filename: '${widget.metadata['filename'] ?? ''}',
                     video: videoSurface(player!),
-                    videoSize: playback.videoSize,
+                    videoSize: playback.videoSize ?? declaredVideoSize,
                     playing: playback.playing,
                     buffering: playback.buffering,
                     position: playback.position,

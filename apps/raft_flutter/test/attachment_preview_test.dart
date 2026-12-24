@@ -307,4 +307,50 @@ void main() {
       });
     },
   );
+  testWidgets(
+    'a video frame takes the declared shape before the player knows its size',
+    (tester) async {
+      // A squarish window, far from the video's 16:9: the frame (and the
+      // controls inside it) must not start at the stage width and shrink.
+      tester.view.physicalSize = const Size(1100, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final player = _Player();
+      final client = _Client()
+        ..answer = {'url': 'https://example.invalid/signed'};
+      final w = WorkspaceController(client);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          home: AttachmentPreviewDialog(
+            controller: w,
+            metadata: const {
+              'id': 'v',
+              'filename': 'clip.mp4',
+              'mimeType': 'video/mp4',
+              'width': 1280,
+              'height': 720,
+            },
+            authorized: () => true,
+            onClose: () {},
+            onDownload: () async {},
+            playerFactory: () => player,
+          ),
+        ),
+      );
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(player.playback.videoSize, isNull);
+      final frame = tester.getSize(find.byKey(const Key('video-viewer-frame')));
+      expect(
+        frame.width / frame.height,
+        moreOrLessEquals(1280 / 720, epsilon: 0.02),
+      );
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      w.dispose();
+      await client.dispose();
+    },
+  );
 }

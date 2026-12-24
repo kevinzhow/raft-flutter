@@ -97,12 +97,18 @@ class _Player implements AttachmentPlayer {
   }
 }
 
-Map<String, dynamic> _video(int n, {int size = 2 * 1024 * 1024}) => {
+Map<String, dynamic> _video(
+  int n, {
+  int size = 2 * 1024 * 1024,
+  Size? pixels,
+}) => {
   'id': 'v$n',
   'channelId': 'c1',
   'filename': 'clip-$n.mp4',
   'mimeType': 'video/mp4',
   'sizeBytes': size,
+  if (pixels != null) 'width': pixels.width,
+  if (pixels != null) 'height': pixels.height,
 };
 
 Map<String, dynamic> _image(int n) => {
@@ -146,6 +152,7 @@ Future<_Rig> _mount(
   bool page = true,
   Size size = const Size(390, 844),
   bool hdr = false,
+  Size? videoPixels,
   void Function(_Player player, int n)? prepare,
   bool unmountOnTeardown = true,
 }) async {
@@ -155,7 +162,9 @@ Future<_Rig> _mount(
   final (w, api) = (await tester.runAsync(() => fixture('owner')))!;
   final items = [
     for (var i = 0; i < kinds.length; i++)
-      kinds[i] == 'v' ? MediaItem.video(_video(i)) : MediaItem.image(_image(i)),
+      kinds[i] == 'v'
+          ? MediaItem.video(_video(i, pixels: videoPixels))
+          : MediaItem.image(_image(i)),
   ];
   final urlReads = <String>[];
   for (final item in items) {
@@ -283,6 +292,33 @@ void main() {
       expect(rig.made, hasLength(1));
       expect(rig.made.single.calls, ['open@0', 'toggle']);
       expect(rig.made.single.playing, isTrue);
+    });
+  });
+
+  group('layout', () {
+    scenario('desktop: the frame and its controls take the declared video '
+        'shape before the player knows it, so they do not shrink on Play', (
+      tester,
+    ) async {
+      await _mount(
+        tester,
+        kinds: 'v',
+        page: false,
+        // A squarish window, far from the video's 16:9.
+        size: const Size(1100, 1000),
+        videoPixels: const Size(1280, 720),
+      );
+      final frame = find.byKey(const Key('video-viewer-frame'));
+      final before = tester.getSize(frame);
+      expect(
+        before.width / before.height,
+        moreOrLessEquals(1280 / 720, epsilon: 0.02),
+        reason: 'not the whole stage while the player is not ready',
+      );
+      await _rest(tester, 300);
+      await tester.tap(find.byKey(const Key('inline-video-play')));
+      await _rest(tester, 50);
+      expect(tester.getSize(frame), before);
     });
   });
 
