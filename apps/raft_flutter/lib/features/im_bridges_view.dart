@@ -9,8 +9,16 @@ import 'slack_bridge_recovery.dart';
 import '../data/feature_flag_client_facts.dart';
 
 class IMBridgesView extends StatefulWidget {
-  const IMBridgesView({super.key, required this.controller});
+  const IMBridgesView({
+    super.key,
+    required this.controller,
+    this.embedded = false,
+  });
   final WorkspaceController controller;
+
+  /// Inside the provider's connection page (the page draws its own head and
+  /// scroll): no page ListView and no old tab heading.
+  final bool embedded;
   @override
   State<IMBridgesView> createState() => _IMBridgesState();
 }
@@ -730,6 +738,25 @@ class _IMBridgesState extends ManagementState<IMBridgesView> {
               'reason': event['reason'],
           }),
         ),
+      );
+    }
+    if (widget.embedded) {
+      if (failedLoad) {
+        return RaftBanner(
+          status: RaftBannerRecipeStatus.warning,
+          size: RaftBannerRecipeSize.lg,
+          glyph: RaftGlyph.alertTriangle,
+          title: 'Raft for Slack',
+          description:
+              'The Slack bridge operation failed. No setup state was assumed.',
+        );
+      }
+      if (loading && p == null) {
+        return const RaftSkeleton(height: 48);
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [?wizard],
       );
     }
     final desktop =

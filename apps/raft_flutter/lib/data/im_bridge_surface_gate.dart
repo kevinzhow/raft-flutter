@@ -81,3 +81,27 @@ Future<ImBridgesSurfaceGate> evaluateImBridgesSurfaceGate(
 
 /// The providers the IM bridges page lists, in display order.
 List<String> get imBridgeSurfaceProviderIds => List.unmodifiable(_providers);
+
+/// The workspace shell's Settings rail flags from a `/feature-flags/evaluate`
+/// answer: Slack's flag, Feishu's, Labs, and whether Settings › IM bridges
+/// shows (Web `useIMBridgesSurfaceGate`: Slack or Feishu, never a guest).
+({bool slack, bool feishu, bool labs, bool bridge}) workspaceRailFlags(
+  Object? result,
+  String? role,
+) {
+  final rows = result is Map && result['evaluations'] is List
+      ? result['evaluations'] as List
+      : const [];
+  bool flag(String key) =>
+      rows.whereType<Map>().any((f) => f['key'] == key && f['enabled'] == true);
+  final slack = flag(RaftFeatureFlags.slackBridge);
+  final feishu = flag(RaftFeatureFlags.feishuBridge);
+  return (
+    slack: slack,
+    feishu: feishu,
+    labs: flag(RaftFeatureFlags.serverLabsUi),
+    bridge:
+        slack ||
+        feishuBridgeGate((resolved: true, enabled: feishu), role).enabled,
+  );
+}
