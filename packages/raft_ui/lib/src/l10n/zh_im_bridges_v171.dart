@@ -183,4 +183,11 @@ const Map<String, String> zhCatalogImBridgesV171 = <String, String>{
       "有一个已配对的 Slack 频道没法同步。请确认这个频道还在，Raft 应用也还在里面。",
   "Raft needs new Slack permissions.": "Raft 需要新的 Slack 权限。",
   "The connection check didn't pass.": "连接检查没通过。",
+  "Connect {providers} in Settings › IM bridges first.":
+      "请先在「设置 › IM 桥接」中连接{providers}。",
+  "channel or group": "频道或群聊",
+  "Change the {noun} for {channel}": "更改 {channel} 的{noun}",
+  "Messages here appear in the {noun} you choose, and theirs appear here.":
+      "这里的消息会出现在你选择的{noun}里，那边的消息会出现在这里。",
+  "Slack or Feishu": "Slack 或飞书",
 };

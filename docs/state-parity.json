@@ -7264,6 +7264,96 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/channel_im_bridge_row.dart#class:ChannelImBridgeRow": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ChannelImBridgeRow (channel settings IM bridge row)."
+      },
+      "apps/raft_flutter/lib/features/channel_im_bridge_row.dart#class:_ChannelImBridgeRowState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ChannelImBridgeRow (channel settings IM bridge row)."
+      },
+      "apps/raft_flutter/lib/features/channel_im_bridge_row.dart#method:ChannelImBridgeRow.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ChannelImBridgeRow (channel settings IM bridge row)."
+      },
+      "apps/raft_flutter/lib/features/channel_im_bridge_row.dart#method:_ChannelImBridgeRowState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ChannelImBridgeRow (channel settings IM bridge row)."
+      },
+      "apps/raft_flutter/lib/features/im_bridge_link_dialog.dart#class:ImBridgeLinkDialog": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "list_row", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeLinkDialog and ImBridgeConversationPicker."
+      },
+      "apps/raft_flutter/lib/features/im_bridge_link_dialog.dart#class:_ImBridgeLinkDialogState": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "list_row", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeLinkDialog and ImBridgeConversationPicker."
+      },
+      "apps/raft_flutter/lib/features/im_bridge_link_dialog.dart#class:_SavedBanner": {
+        "role": "entry_composition",
+        "familyRefs": ["banner", "button"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeLinkDialog and ImBridgeConversationPicker."
+      },
+      "apps/raft_flutter/lib/features/im_bridge_link_dialog.dart#method:ImBridgeLinkDialog.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeLinkDialog and ImBridgeConversationPicker."
+      },
+      "apps/raft_flutter/lib/features/im_bridge_link_dialog.dart#method:_ImBridgeLinkDialogState._askDisconnect": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeLinkDialog and ImBridgeConversationPicker."
+      },
+      "apps/raft_flutter/lib/features/im_bridge_link_dialog.dart#method:_ImBridgeLinkDialogState._submit": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeLinkDialog and ImBridgeConversationPicker."
+      },
+      "apps/raft_flutter/lib/features/im_bridge_link_dialog.dart#method:_ImBridgeLinkDialogState._toastLinked": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeLinkDialog and ImBridgeConversationPicker."
+      },
+      "apps/raft_flutter/lib/features/im_bridge_link_dialog.dart#method:_ImBridgeLinkDialogState._conversationArea": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeLinkDialog and ImBridgeConversationPicker."
+      },
+      "apps/raft_flutter/lib/features/im_bridge_link_dialog.dart#method:_ImBridgeLinkDialogState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "list_row", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeLinkDialog and ImBridgeConversationPicker."
+      },
+      "apps/raft_flutter/lib/features/im_bridge_link_dialog.dart#method:_SavedBanner.build": {
+        "role": "entry_composition",
+        "familyRefs": ["banner", "button"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeLinkDialog and ImBridgeConversationPicker."
+      },
+      "apps/raft_flutter/lib/features/im_bridge_link_dialog.dart#local-function:CLASS:_ImBridgeLinkDialogState/METHOD:build/FUNCTION:noticeBanner": {
+        "role": "entry_composition",
+        "familyRefs": ["banner", "button"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeLinkDialog and ImBridgeConversationPicker."
+      },
       "apps/raft_flutter/lib/features/im_bridges_section.dart#class:ImBridgesSettingsSection": {
         "role": "entry_composition",
         "familyRefs": ["list_row", "button", "banner"],
@@ -63117,6 +63207,33 @@
       }
     },
     "entries": {
+      "surface:apps/raft_flutter/lib/features/im_bridge_link_dialog.dart#method:_ImBridgeLinkDialogState._askDisconnect": {
+        "owner": "WP-APPS",
+        "kind": "surface_factory_candidate",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/im_bridge_link_dialog.dart#method:_ImBridgeLinkDialogState._askDisconnect"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Web v1.71.2 ImBridgeLinkDialog: confirmation dialogs and the linked toast."
+      },
+      "surface:apps/raft_flutter/lib/features/im_bridge_link_dialog.dart#method:_ImBridgeLinkDialogState._submit": {
+        "owner": "WP-APPS",
+        "kind": "surface_factory_candidate",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/im_bridge_link_dialog.dart#method:_ImBridgeLinkDialogState._submit"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Web v1.71.2 ImBridgeLinkDialog: confirmation dialogs and the linked toast."
+      },
+      "surface:apps/raft_flutter/lib/features/im_bridge_link_dialog.dart#method:_ImBridgeLinkDialogState._toastLinked": {
+        "owner": "WP-APPS",
+        "kind": "surface_factory_candidate",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/im_bridge_link_dialog.dart#method:_ImBridgeLinkDialogState._toastLinked"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Web v1.71.2 ImBridgeLinkDialog: confirmation dialogs and the linked toast."
+      },
       "surface:apps/raft_flutter/lib/features/edit_agent_button.dart#function:editMemberAgentRuntime": {
         "owner": "WP-MEMBERS",
         "kind": "surface_factory_candidate",

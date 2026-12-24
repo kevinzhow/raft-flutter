@@ -4,7 +4,10 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/feature_flag_client_facts.dart';
 import 'package:raft_flutter/features/channel_settings.dart';
+import 'package:raft_flutter/features/management_support.dart'
+    show pageIdentity, rememberServerFlag;
 import 'package:raft_flutter/features/create_channel_dialog.dart';
 import 'package:raft_flutter/features/slack_channel_pairing.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -413,6 +416,7 @@ void main() {
       bool flag = true,
       Bridge? bridge,
       Map<String, dynamic>? row,
+      Map<String, dynamic>? imBridge,
     }) async {
       final made = await boot(t, flag: flag, bridge: bridge, row: row);
       final (w, api, b) = made;
@@ -420,6 +424,42 @@ void main() {
       t.view.physicalSize = const Size(1280, 2600);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
+      api.routes['GET /channels/c1/im-bridge'] = (_) =>
+          imBridge ??
+          {
+            'channelId': 'c1',
+            'canManage': true,
+            'link': null,
+            'providers': [
+              {
+                'id': 'slack',
+                'displayName': 'Slack',
+                'usable': true,
+                'unusableReason': null,
+                'attentionReason': null,
+                'accountName': 'Acme',
+                'conversationsPath': '/channels/c1/im-bridge/conversations',
+                'capabilities': {
+                  'pausable': false,
+                  'deliveriesList': false,
+                  'reauthorize': true,
+                  'replaceCredentials': false,
+                  'files': {'toIm': true, 'fromIm': true},
+                  'reactions': {'toIm': true, 'fromIm': true},
+                  'edits': {'toIm': false, 'fromIm': true},
+                  'deletes': {'toIm': false, 'fromIm': false},
+                  'threads': {'toIm': true, 'fromIm': true},
+                  'mentions': {'toIm': true, 'fromIm': true},
+                },
+              },
+            ],
+          };
+      rememberServerFlag(
+        w,
+        RaftFeatureFlags.slackBridge,
+        flag,
+        pageIdentity(w),
+      );
       final channel = (w.channels as List<RaftChannel>).first;
       await t.pumpWidget(
         MaterialApp(
@@ -446,41 +486,24 @@ void main() {
 
     Finder field() => find.byKey(const ValueKey('channel-slack-bridge-field'));
 
-    testWidgets('the field appears only while the bridge is ready', (t) async {
-      await open(t);
-      expect(field(), findsOneWidget);
-      expect(find.text('Connect to Slack'), findsOneWidget);
-      expect(
-        find.text(
-          'Optionally pair this Raft channel with one available Slack channel.',
-        ),
-        findsOneWidget,
-      );
-    });
+    testWidgets(
+      'channel settings shows the unified IM bridge row, not the old Slack field',
+      (t) async {
+        await open(t);
+        expect(field(), findsNothing);
+        expect(
+          find.byKey(const ValueKey('channel-settings-im-bridge')),
+          findsOneWidget,
+        );
+        expect(find.text('Not connected'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('channel-settings-im-bridge-open')),
+          findsOneWidget,
+        );
+      },
+    );
 
-    testWidgets('flag off, bridge not ready or no management right: no field', (
-      t,
-    ) async {
-      await open(t, flag: false);
-      expect(field(), findsNothing);
-      await t.pumpWidget(const SizedBox());
-      await open(t, bridge: Bridge(stage: 'oauth'));
-      expect(field(), findsNothing);
-      await t.pumpWidget(const SizedBox());
-      await open(
-        t,
-        row: {
-          'id': 'c1',
-          'name': 'work',
-          'type': 'channel',
-          'joined': true,
-          'channelCapabilities': {'addChannelMembers': true},
-        },
-      );
-      expect(field(), findsNothing);
-    });
-
-    testWidgets('an archived channel never shows it', (t) async {
+    testWidgets('an archived channel never shows the IM bridge row', (t) async {
       await open(
         t,
         row: {
@@ -496,76 +519,9 @@ void main() {
         },
       );
       expect(field(), findsNothing);
-    });
-
-    testWidgets(
-      'picking a Slack channel enables Save, which applies it after the channel',
-      (t) async {
-        final (_, api, bridge) = await open(t);
-        expect(
-          t
-              .widget<RaftSettingsRecipeButton>(
-                find.byKey(const ValueKey('channel-settings-save-inline')),
-              )
-              .onPressed,
-          isNull,
-        );
-        await t.tap(find.byKey(const ValueKey('channel-slack-bridge-select')));
-        await t.pumpAndSettle();
-        await t.tap(find.text('#launch').last);
-        await t.pumpAndSettle();
-        final save = find.byKey(const ValueKey('channel-settings-save-inline'));
-        expect(t.widget<RaftSettingsRecipeButton>(save).onPressed, isNotNull);
-        bridge.calls.clear();
-        await t.ensureVisible(save);
-        await t.tap(save);
-        await t.pumpAndSettle(const Duration(milliseconds: 100));
-        expect(bridge.calls, [
-          'GET',
-          'PUT {pairs: [{raftChannelId: c1, slackChannelId: s-pub}]}',
-          'preflight',
-          'enable',
-        ]);
-        // Only the Slack pairing changed: the channel itself is not patched.
-        expect(api.calls.where((c) => c.method == 'PATCH'), isEmpty);
-        expect(bridge.pairs.single['slackChannelId'], 's-pub');
-      },
-    );
-
-    testWidgets(
-      'a failed bridge says the channel was saved and keeps the draft',
-      (t) async {
-        final (_, _, bridge) = await open(t);
-        bridge.preflightPasses = false;
-        await t.tap(find.byKey(const ValueKey('channel-slack-bridge-select')));
-        await t.pumpAndSettle();
-        await t.tap(find.text('#launch').last);
-        await t.pumpAndSettle();
-        final save = find.byKey(const ValueKey('channel-settings-save-inline'));
-        await t.ensureVisible(save);
-        await t.tap(save);
-        await t.pumpAndSettle(const Duration(milliseconds: 100));
-        expect(
-          find.text(
-            'The channel was saved, but its Slack bridge was not enabled. Retry to finish the bridge setup.',
-          ),
-          findsOneWidget,
-        );
-        expect(t.widget<RaftSettingsRecipeButton>(save).onPressed, isNotNull);
-      },
-    );
-
-    testWidgets('an unsaved pairing guards closing the drawer', (t) async {
-      await open(t);
-      await t.tap(find.byKey(const ValueKey('channel-slack-bridge-select')));
-      await t.pumpAndSettle();
-      await t.tap(find.text('#launch').last);
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const ValueKey('channel-overflow-scrim')));
-      await t.pumpAndSettle();
       expect(
-        find.byKey(const ValueKey('channel-overflow-unsaved-prompt')),
-        findsOneWidget,
+        find.byKey(const ValueKey('channel-settings-im-bridge')),
+        findsNothing,
       );
     });
   });

@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/feature_flag_client_facts.dart';
 import 'package:raft_flutter/features/channel_settings.dart';
+import 'package:raft_flutter/features/management_support.dart'
+    show pageIdentity, rememberServerFlag;
 import 'package:raft_ui/raft_ui.dart';
 
 import 'message_presentation_test.dart' show fixture;
-import 'slack_channel_pairing_test.dart' show Bridge;
 
 void main() {
   testWidgets(
-    'Details connects Slack independently and offers cross-visibility choices',
+    'Details shows the unified IM bridge row instead of the old Slack pairing',
     (t) async {
       final (w, api) = (await t.runAsync(() => fixture('owner')))!;
       addTearDown(w.dispose);
@@ -22,10 +24,16 @@ void main() {
       });
       w.channel = channel;
       w.channels = [channel];
-      final bridge = Bridge();
+      rememberServerFlag(
+        w,
+        RaftFeatureFlags.slackBridge,
+        true,
+        pageIdentity(w),
+      );
       api.routes['POST /feature-flags/evaluate'] = (_) => {
         'evaluations': [
           {'key': 'slack_bridge_v0', 'enabled': true},
+          {'key': 'feishu_bridge_v0', 'enabled': false},
         ],
       };
       api.routes['GET /channels/c1/members'] = (_) => {
@@ -38,19 +46,34 @@ void main() {
       api.routes['GET /channels/c1/notification-settings'] = (_) => {
         'activityMuted': false,
       };
-      api.routes['GET /slack-bridge/provisioning'] = (_) => bridge.snapshot();
-      api.routes['PUT /slack-bridge/provisioning/channel-pairs'] = (request) {
-        final pair = (request.data['pairs'] as List).single as Map;
-        bridge.pairs.add({
-          ...Map<String, dynamic>.from(pair),
-          'bindingEpoch': 8,
-        });
-        return bridge.snapshot();
+      api.routes['GET /channels/c1/im-bridge'] = (_) => {
+        'channelId': 'c1',
+        'canManage': true,
+        'link': null,
+        'providers': [
+          {
+            'id': 'slack',
+            'displayName': 'Slack',
+            'usable': true,
+            'unusableReason': null,
+            'attentionReason': null,
+            'accountName': 'Acme',
+            'conversationsPath': '/channels/c1/im-bridge/conversations',
+            'capabilities': {
+              'pausable': false,
+              'deliveriesList': false,
+              'reauthorize': true,
+              'replaceCredentials': false,
+              'files': {'toIm': true, 'fromIm': true},
+              'reactions': {'toIm': true, 'fromIm': true},
+              'edits': {'toIm': false, 'fromIm': true},
+              'deletes': {'toIm': false, 'fromIm': false},
+              'threads': {'toIm': true, 'fromIm': true},
+              'mentions': {'toIm': true, 'fromIm': true},
+            },
+          },
+        ],
       };
-      api.routes['POST /slack-bridge/provisioning/preflight'] = (_) =>
-          bridge.snapshot(preflight: true);
-      api.routes['POST /slack-bridge/provisioning/enable'] = (_) =>
-          bridge.snapshot(preflight: true);
       await t.pumpWidget(
         MaterialApp(
           theme: raftTheme(),
@@ -67,30 +90,12 @@ void main() {
       );
       await t.pumpAndSettle();
       Finder key(String value) => find.byKey(ValueKey(value));
-      final open = key('channel-settings-slack-open');
-      expect(open, findsOneWidget);
+      // The old Slack pairing row was retired from channel settings (Web
+      // v1.71.2 EditChannelDialog uses ChannelImBridgeRow).
+      expect(key('channel-settings-slack-open'), findsNothing);
+      expect(key('channel-settings-im-bridge'), findsOneWidget);
       expect(find.text('Not connected'), findsOneWidget);
-      await t.ensureVisible(open);
-      await t.tap(open);
-      await t.pumpAndSettle();
-      expect(find.text('Connect #work to Slack'), findsOneWidget);
-      final at = api.calls.length;
-      await t.tap(key('channel-slack-bridge-select'));
-      await t.pumpAndSettle();
-      await t.tap(find.text('#secret — private in Slack'));
-      await t.pumpAndSettle();
-      expect(api.calls, hasLength(at));
-      await t.tap(key('channel-settings-slack-confirm'));
-      await t.pumpAndSettle();
-      expect(api.calls.skip(at).map((r) => [r.method, r.path]), [
-        ['GET', '/slack-bridge/provisioning'],
-        ['PUT', '/slack-bridge/provisioning/channel-pairs'],
-        ['POST', '/slack-bridge/provisioning/preflight'],
-        ['POST', '/slack-bridge/provisioning/enable'],
-      ]);
-      expect(bridge.pairs.single['slackChannelId'], 's-priv');
-      expect(find.text('#secret · Synced'), findsOneWidget);
-      expect(find.byKey(const Key('channel-settings-name')), findsNothing);
+      expect(key('channel-settings-im-bridge-open'), findsOneWidget);
       await t.pumpWidget(const SizedBox.shrink());
     },
   );

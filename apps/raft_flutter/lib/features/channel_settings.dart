@@ -13,7 +13,7 @@ import '../data/channel_conversion_observations.dart';
 import '../data/workspace_controller.dart';
 import 'channel_announcement_settings.dart';
 import 'channel_conversion_section.dart';
-import 'channel_details_slack.dart';
+import 'channel_im_bridge_row.dart';
 import 'channel_form_fields.dart';
 import 'channel_joint_section.dart';
 import 'channel_joint_section_actions.dart'
@@ -1974,11 +1974,14 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     final stripShown = !dm && !hidesMembers;
     final info = canEdit && !dm;
 
+    final imBridgeEligible =
+        !archived &&
+        (c.type == 'channel' || private) &&
+        w.server?.string('role') != 'guest';
     final channelRows = [if (guestSection) visitorVisibleRow(c)];
     final otherServers = _channelRevoked
         ? null
         : privateChannelConnectRow(context, w, c, disabled: saving);
-    final showSlack = canEdit && !archived && (c.type == 'channel' || private);
     final preferenceGroup = widget.details
         ? raftDetailsSettingsGroup(
             context,
@@ -2035,17 +2038,20 @@ class _ChannelSettingsState extends State<ChannelSettings> {
                         onCancel: resetDraft,
                         onSave: saveChanges,
                       ),
-                    if (!widget.details && showSlack)
-                      SlackChannelPairingField(
-                        pairing: slack,
-                        privacy: private ? 'private' : 'public',
-                        enabled: !saving,
+                    if (!widget.details && imBridgeEligible)
+                      ChannelImBridgeRow(
+                        controller: w,
+                        channelId: c.id,
+                        channelLabel: '#${c.name}',
+                        canManageHint: canEditChannel,
+                        disabled: saving,
+                        onCloseParent: guardedClose,
                       ),
                     if (widget.details &&
                         (showVisibility ||
                             channelRows.isNotEmpty ||
                             otherServers != null ||
-                            showSlack && slack.available))
+                            imBridgeEligible))
                       raftDetailsSettingsGroup(
                         context,
                         'Channel settings',
@@ -2058,11 +2064,14 @@ class _ChannelSettingsState extends State<ChannelSettings> {
                               row,
                               busy: busy || guestBusy || saving,
                             ),
-                          if (showSlack && slack.available)
-                            ChannelDetailsSlack(
-                              channel: c,
-                              pairing: slack,
-                              enabled: !saving,
+                          if (imBridgeEligible)
+                            ChannelImBridgeRow(
+                              controller: w,
+                              channelId: c.id,
+                              channelLabel: '#${c.name}',
+                              canManageHint: canEditChannel,
+                              disabled: saving,
+                              onCloseParent: guardedClose,
                             ),
                           ?otherServers,
                         ],
