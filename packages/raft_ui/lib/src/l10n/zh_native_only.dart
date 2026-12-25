@@ -38,8 +38,6 @@ const Map<String, String> zhCatalogNativeOnly = <String, String>{
   // PROPOSED wording, to be confirmed by the owner.
   "While Raft is connected, new DMs, direct mentions and replies in followed threads show a system notification.":
       "Raft 连接时，会对新私信、直接提及和已关注消息串的回复弹出系统通知。",
-  "To receive notifications in the background, turn off battery optimization for Raft.":
-      "要在后台接收通知，请为 Raft 关闭电池优化。",
   "Open Battery Settings": "打开电池设置",
   "Close Profile": "关闭资料",
   "Profile could not be loaded.": "无法加载资料。",

@@ -90,10 +90,38 @@ class RaftSystemBarSurface extends StatelessWidget {
   }
 }
 
-class _RaftSystemBarsState extends State<RaftSystemBars> {
+class _RaftSystemBarsState extends State<RaftSystemBars>
+    with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _applyMode();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Android with "stay online" keeps this isolate while its window is gone;
+  /// the next window starts with the platform's own mode.
+  bool _windowGone = false;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.detached &&
+        defaultTargetPlatform == TargetPlatform.android) {
+      _windowGone = true;
+    }
+    if (state == AppLifecycleState.resumed && _windowGone) {
+      _windowGone = false;
+      _applyMode();
+    }
+  }
+
+  void _applyMode() {
     if (!kIsWeb &&
         (defaultTargetPlatform == TargetPlatform.android ||
             defaultTargetPlatform == TargetPlatform.iOS)) {

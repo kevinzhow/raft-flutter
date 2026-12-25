@@ -719,9 +719,11 @@ void main() {
       await settle(t);
       expect(find.text('Phone notifications'), findsOneWidget);
       expect(find.text('Not enabled'), findsOneWidget);
+      // Stay online is off (stay_online_test.dart covers it on).
+      expect(find.byKey(const ValueKey('stay-online-hint')), findsOneWidget);
       expect(
         find.byKey(const ValueKey('battery-optimization-notice')),
-        findsOneWidget,
+        findsNothing,
       );
       await t.tap(find.byKey(const ValueKey('phone-notifications-enable')));
       await settle(t);

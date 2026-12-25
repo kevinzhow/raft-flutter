@@ -6,7 +6,6 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 /// Runtime-permission facts Dart cannot read through the plugins it already
@@ -14,8 +13,7 @@ import io.flutter.plugin.common.MethodChannel
 /// show the dialog again; [shouldShowRequestPermissionRationale] does, once the
 /// permission has been asked for before (false after "don't ask again"). Only
 /// the two permissions the app itself requests are answered.
-class NativePermissionBridge(private val activity: Activity, engine: FlutterEngine) {
-    private val channel = MethodChannel(engine.dartExecutor.binaryMessenger, "app.raft/permissions")
+class NativePermissionBridge(private val activity: Activity, channel: MethodChannel) {
     private val known = setOf("android.permission.POST_NOTIFICATIONS", "android.permission.ACCESS_LOCAL_NETWORK")
 
     init {

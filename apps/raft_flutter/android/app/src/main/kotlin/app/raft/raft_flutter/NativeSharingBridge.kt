@@ -79,10 +79,10 @@ class NativeSharingBridge(private val activity: Activity, engine: FlutterEngine,
                             }
                             if (count <= 0) { code = "empty"; throw IllegalStateException("empty") }
                             report(true)
-                            activity.runOnUiThread { if (!disposed) result.success(count) }
+                            activity.runOnUiThread { result.success(count) }
                         } catch (_: Exception) {
                             destination?.delete()
-                            activity.runOnUiThread { if (!disposed) result.error(code, "The shared file could not be copied.", null) }
+                            activity.runOnUiThread { result.error(code, "The shared file could not be copied.", null) }
                         }
                     }
                 }
@@ -112,7 +112,7 @@ class NativeSharingBridge(private val activity: Activity, engine: FlutterEngine,
                             }
                             mapOf("uri" to raw, "filename" to name, "sizeBytes" to size, "mimeType" to mimeType)
                         }
-                        activity.runOnUiThread { if (!disposed) result.success(files) }
+                        activity.runOnUiThread { result.success(files) }
                     }
                 }
                 "share" -> {
@@ -146,9 +146,13 @@ class NativeSharingBridge(private val activity: Activity, engine: FlutterEngine,
         }
         io.execute { cleanExpired() }
     }
-    fun dispose() {
+    /** [finishWork]: Dart outlives this Activity and still waits for the copies
+     * already asked for, so let them end instead of dropping them. */
+    fun dispose(finishWork: Boolean) {
         disposed = true
-        io.shutdownNow()
+        pending?.success(null)
+        pending = null
+        if (finishWork) io.shutdown() else io.shutdownNow()
         channel.setMethodCallHandler(null)
     }
     fun onActivityResult(code:Int):Boolean {

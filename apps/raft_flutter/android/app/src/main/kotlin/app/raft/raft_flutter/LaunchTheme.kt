@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Context
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
-import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 /**
@@ -95,8 +94,8 @@ internal object LaunchTheme {
         }
     }
 
-    fun register(activity: Activity, engine: FlutterEngine) {
-        MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
+    fun register(activity: Activity, channel: MethodChannel) {
+        channel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "set" -> {
                     store(activity, call.argument<String>("mode"), call.argument<String>("light"))

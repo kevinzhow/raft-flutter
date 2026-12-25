@@ -1,9 +1,11 @@
 package app.raft.raft_flutter
 
-import android.app.Activity
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
+import android.os.Handler
+import android.os.Looper
 import android.os.ParcelFileDescriptor
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -13,7 +15,8 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /** Uploaded PDFs are local raster input, never a WebView/script origin. */
-class NativePdfPreviewBridge(private val activity: Activity, engine: FlutterEngine) {
+class NativePdfPreviewBridge(private val context: Context, engine: FlutterEngine) {
+    private val main = Handler(Looper.getMainLooper())
     init {
         MethodChannel(engine.dartExecutor.binaryMessenger, "app.raft/pdf-preview")
             .setMethodCallHandler { call, result ->
@@ -27,7 +30,7 @@ class NativePdfPreviewBridge(private val activity: Activity, engine: FlutterEngi
                     // Private downloads of this app only: the per-open temp folder
                     // and the persistent attachment cache (both under cacheDir).
                     roots = listOf("raft-previews", "raft-attachments").map {
-                        File(activity.cacheDir, it).canonicalPath + File.separator
+                        File(context.cacheDir, it).canonicalPath + File.separator
                     }
                     file = path?.let { File(it).canonicalFile }
                 } catch (_: Exception) {
@@ -53,13 +56,13 @@ class NativePdfPreviewBridge(private val activity: Activity, engine: FlutterEngi
                                     bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
                                     val bytes = output.toByteArray()
                                     val pageCount = renderer.pageCount
-                                    activity.runOnUiThread { result.success(mapOf("bytes" to bytes, "pageCount" to pageCount)) }
+                                    main.post { result.success(mapOf("bytes" to bytes, "pageCount" to pageCount)) }
                                 } finally { bitmap.recycle() }
                             }
                         }
                         }
                     } catch (_: Exception) {
-                        activity.runOnUiThread { result.error("pdf_failed", "The PDF could not be opened.", null) }
+                        main.post { result.error("pdf_failed", "The PDF could not be opened.", null) }
                     }
                 }.start()
             }

@@ -3913,6 +3913,15 @@
         },
         {
           "state": "error",
+          "variant": "Android: disconnected in the background (switch off), or still battery optimized (switch on)",
+          "web": "no",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "intentional",
+          "justification": "Android only: a browser tab has no foreground service or battery optimization. Off, the phone card points at \"Stay online in the background\"; on, that row offers the battery settings as a fallback. Covered by stay_online_test."
+        },
+        {
+          "state": "error",
           "variant": "account settings save failed or changed on another device (409)",
           "web": "yes",
           "flutter": "yes",
@@ -45323,6 +45332,12 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "WP-NOTIF (Web v1.24 notification settings / levels): resolved builder; real-entry/family/state mapping remains unreviewed."
+      },
+      "apps/raft_flutter/lib/features/notification_settings_view.dart#method:_NotificationSettingsState.stayOnlineRow": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "Android-only row (stay online in the background) without a Web counterpart: resolved builder; real-entry/family/state mapping remains unreviewed."
       },
       "apps/raft_flutter/lib/features/notification_settings_view.dart#method:_NotificationSettingsState.testBanner": {
         "role": "unresolved",

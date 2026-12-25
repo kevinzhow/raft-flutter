@@ -43,6 +43,7 @@ import 'macos_dock_unread.dart';
 import 'notification_reconciler.dart';
 import 'native_passkey_step_up.dart' show isNativePasskeyStepUpCallback;
 import 'native_sharing.dart';
+import 'stay_online.dart';
 import 'windows_tray.dart';
 
 /// Binds platform links and notification clicks to the currently signed-in
@@ -55,9 +56,11 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     this.onIncomingShare,
     MacOSDockUnread? dockUnread,
     WindowsTray? tray,
+    StayOnline? stayOnline,
     this.appLinks = RaftAppLinks.enabled,
     this.ownsSystemIntegration = true,
   }) : _providedTray = tray,
+       stayOnline = stayOnline ?? StayOnline.instance,
        _providedDockUnread = dockUnread,
        notifications =
            notifications ??
@@ -70,6 +73,9 @@ class NativeContentCoordinator with WidgetsBindingObserver {
   final bool appLinks;
   final bool ownsSystemIntegration;
   final MacOSDockUnread? _providedDockUnread;
+
+  /// Android: keeps the live socket receiving after the app leaves the screen.
+  final StayOnline stayOnline;
   final WindowsTray? _providedTray;
   late final tray =
       _providedTray ?? WindowsTray(platform: notifications.platform);
@@ -167,6 +173,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     };
     await tray.initialize(notifications.localize);
     if (_closed) return;
+    unawaited((stayOnline..localize = (s) => notifications.localize(s)).init());
     dockUnread.bind(_workspace);
     reconciler.bind(_workspace);
     notifications.onTap = _tap;
@@ -249,6 +256,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     if (!ownsSystemIntegration) return;
     final previous = dockUnread.counts.notificationAccount;
     dockUnread.bindAccount(client);
+    stayOnline.bindAccount(client);
     if (previous != null && previous != dockUnread.counts.notificationAccount) {
       unawaited(notifications.bindAuthenticatedWorkspace(null));
     }
@@ -278,6 +286,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     if (ownsSystemIntegration) {
       dockUnread.bind(workspace);
       reconciler.bind(workspace);
+      stayOnline.bindServer(workspace != null);
     }
     workspace?.addListener(_changed);
     _events = workspace?.client.events.listen(_event);
@@ -1171,6 +1180,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     }
     reconciler.dispose();
     if (ownsSystemIntegration) {
+      stayOnline.bindAccount(null);
       await dockUnread.dispose();
       await tray.dispose();
     }

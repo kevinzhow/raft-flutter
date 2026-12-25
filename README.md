@@ -57,7 +57,7 @@ Status in one paragraph: the Linux and Android full-app functional flows passed 
 
 Platform boundaries worth knowing:
 
-- iOS refreshes unread Activity periodically (BGAppRefresh) and shows local notifications. Android has no background fetch: background notifications rely on the live socket, so Settings → Notifications asks the person to exempt Raft from battery optimization. FCM, APNs and UnifiedPush are not registered, and the server's desktop message push is not wired up. See [background inbox](docs/background-inbox.md).
+- iOS refreshes unread Activity periodically (BGAppRefresh) and shows local notifications. Android has no background fetch: background notifications rely on the live socket, which Settings → Notifications → "Stay online in the background" keeps alive with a foreground service (off by default). FCM, APNs and UnifiedPush are not registered, and the server's desktop message push is not wired up. See [background inbox](docs/background-inbox.md).
 - In-app PDF preview: Android uses `PdfRenderer`, Linux uses the system `poppler-utils`; macOS falls back to download. Native sharing is Android only.
 - Independent native workspace windows are not implemented.
 - Windows notifications use the official Windows App SDK and the `raft-notification:` protocol. This machine needed the explicit administrator protocol-registration step; see [Windows setup and evidence](docs/windows-notifications.md). Receiving new remote messages after fully exiting the app is not implemented.

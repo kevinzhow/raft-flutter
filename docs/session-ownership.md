@@ -19,6 +19,7 @@ The old design was a mutex: the first engine registered a port under a process-w
 | Who | Rule | Enforced by |
 |---|---|---|
 | Foreground (UI engine) | Takes the session at startup, logout and login with `claim()`: synchronous, idempotent, replaces whatever is registered (live guest or dead isolate). Never waits, never throws. | `NativeSessionOwner.claim` |
+| Foreground without a screen (Android "stay online") | The same engine and the same owner: it outlives its Activity (`background-inbox.md`), and the next Activity takes it over. Nothing is claimed again. | `RaftEngine` |
 | Foreground requests and sockets | Display, cached reads, authorized requests and the socket never wait for a guest. They use the credentials in memory. | `RaftClient._request` and `connect` have no ownership await |
 | Foreground credential rotation | The only step that waits: until the guests registered at claim time confirmed they stopped (1 s cap; a dead guest never answers). Then it reloads the latest stored record and continues from its persisted refresh attempt. A guest that already rotated is adopted, not rotated again. | `RaftClient.refresh`, `_reloadOwnedCredentials`; `guestSettleTimeout` |
 | Guest (background worker) | Registers only if nobody is registered. A live foreground polls on its behalf; a live guest makes it skip the wake. It never takes from a foreground. | `NativeSessionOwner.probe` / `registerGuest` |

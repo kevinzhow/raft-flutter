@@ -4,9 +4,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import android.app.Activity
-import android.app.ActivityManager
-import android.webkit.CookieManager
-import android.webkit.WebStorage
+import android.content.Context
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -22,22 +20,68 @@ import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
 
 class MainActivity : FlutterActivity() {
-    private var shareReceiverReady = false
+    private lateinit var engine: RaftEngine
+    // This Activity took over an engine that outlived another one.
+    private var reattached = false
+    // Channels whose handlers use this Activity: cleared when it lets go of the
+    // engine, so a kept engine neither holds nor calls a destroyed Activity.
+    private val activityChannels = mutableListOf<MethodChannel>()
     private val earlyShares = ArrayDeque<Intent>()
     private var sharing: NativeSharingBridge? = null
     private var imageClipboard: NativeImageClipboardBridge? = null
     private var clipboardAttachments: NativeClipboardAttachmentsBridge? = null
     private var dictationCapture: NativeDictationCaptureBridge? = null
 
+    override fun provideFlutterEngine(context: Context): FlutterEngine {
+        val kept = RaftEngine.kept()
+        reattached = kept != null
+        engine = kept ?: RaftEngine.create(
+            this, flutterShellArgs.toArray(), dartEntrypointFunctionName, initialRoute, dartEntrypointArgs)
+        return engine.flutter
+    }
+
+    // Asked when this Activity is destroyed, or when a new one takes over.
+    override fun shouldDestroyEngineWithHost() = !StayOnlineService.running
+
+    // A kept engine still has its state; nothing saved may be pushed over it.
+    override fun shouldRestoreAndSaveState() = !reattached && super.shouldRestoreAndSaveState()
+
+    // Dart sends this only when it changes. A new window starts without it.
+    override fun setFrameworkHandlesBack(frameworkHandlesBack: Boolean) {
+        super.setFrameworkHandlesBack(frameworkHandlesBack)
+        if (::engine.isInitialized) engine.frameworkHandlesBack = frameworkHandlesBack
+    }
+
+    private fun activityChannel(flutterEngine: FlutterEngine, name: String) =
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, name).also { activityChannels.add(it) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The system rebuilds a destroyed Activity with the intent that first
+        // opened it. A kept engine has already received that share.
+        if (savedInstanceState != null && RaftEngine.kept() != null) consumeShare(intent)
         prepareSharedUris(intent)
         super.onCreate(savedInstanceState)
+        if (reattached) {
+            setFrameworkHandlesBack(engine.frameworkHandlesBack)
+            engine.gestureExclusion?.let(::excludeGestures)
+            if (savedInstanceState == null) redeliverNotificationTap()
+        }
         // Flutter switches to NormalTheme before first paint. Give the window
         // the stored theme's canvas for that startup interval, and persist the
         // splash theme (stored appearance + enabled icon) for the next launch.
         window.setBackgroundDrawable(LaunchTheme.background(this))
         LaunchTheme.apply(this)
         consumeShare(intent)
+    }
+
+    // The notification plugin reads the intent that opened the Activity only
+    // once, when Dart starts. With a kept engine Dart is long running, so hand
+    // it over as a new intent. Shares and links need no help: their plugins
+    // send the opening intent of every Activity they are attached to.
+    private fun redeliverNotificationTap() {
+        if (intent.action != "SELECT_NOTIFICATION") return
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        super.onNewIntent(intent)
     }
 
     // receive_intent forwards extras, but not ClipData. Normalize URI references
@@ -74,7 +118,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun shareReceiverAttached() {
-        shareReceiverReady = true
+        engine.shareReceiverReady = true
         while (earlyShares.isNotEmpty()) dispatchNewIntent(earlyShares.removeFirst())
     }
 
@@ -83,15 +127,15 @@ class MainActivity : FlutterActivity() {
         setIntent(intent)
         consumeShare(intent)
     }
-    private var systemProxy: NativeProxyBridge? = null
-    private var artifactDownloads: ArtifactDownloadBridge? = null
     private var saveResult: MethodChannel.Result? = null
     private var trackedSave = false
-    private val artifactSaveTargets = ArtifactSaveTargets()
-    private val artifactDocumentCleanup = ArtifactDocumentCleanup(artifactSaveTargets) { uri ->
-        // ACTION_CREATE_DOCUMENT returns a DocumentsProvider URI. Its generic
-        // ContentResolver.delete is unsupported; use the document contract.
-        DocumentsContract.deleteDocument(contentResolver, Uri.parse(uri))
+    private val artifactSaveTargets get() = engine.saveTargets
+    private val artifactDocumentCleanup by lazy {
+        ArtifactDocumentCleanup(artifactSaveTargets) { uri ->
+            // ACTION_CREATE_DOCUMENT returns a DocumentsProvider URI. Its generic
+            // ContentResolver.delete is unsupported; use the document contract.
+            DocumentsContract.deleteDocument(contentResolver, Uri.parse(uri))
+        }
     }
     private val saveRequest = 45071
     private val localNetworkRequest = 45072
@@ -101,70 +145,18 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.raft/device-memory")
-            .setMethodCallHandler { call, result ->
-                if (call.method == "availableStorageBytes") {
-                    val path = call.argument<String>("path")
-                    try {
-                        if (path.isNullOrBlank()) result.error("invalid_path", "A storage path is required.", null)
-                        else result.success(android.os.StatFs(path).availableBytes)
-                    } catch (_: Exception) {
-                        result.error("storage_unavailable", "Available storage could not be read.", null)
-                    }
-                } else if (call.method != "snapshot") {
-                    result.notImplemented()
-                } else {
-                    val manager = getSystemService(ACTIVITY_SERVICE) as ActivityManager
-                    val memory = ActivityManager.MemoryInfo()
-                    manager.getMemoryInfo(memory)
-                    result.success(mapOf("totalBytes" to memory.totalMem, "lowRam" to manager.isLowRamDevice))
-                }
-            }
+        engine.attached = true
         sharing = NativeSharingBridge(this, flutterEngine, ::shareReceiverAttached)
         imageClipboard = NativeImageClipboardBridge(this, flutterEngine)
         clipboardAttachments = NativeClipboardAttachmentsBridge(this, flutterEngine)
-        systemProxy = NativeProxyBridge(this, flutterEngine)
-        NativeBatteryBridge(this, flutterEngine)
-        NativePermissionBridge(this, flutterEngine)
+        NativePermissionBridge(this, activityChannel(flutterEngine, "app.raft/permissions"))
         dictationCapture = NativeDictationCaptureBridge(this, flutterEngine)
-        LaunchTheme.register(this, flutterEngine)
-        NativePdfPreviewBridge(this, flutterEngine)
-        NativeVideoFrameBridge(flutterEngine)
-        artifactDownloads = ArtifactDownloadBridge(flutterEngine)
-        // Uploaded HTML previews run in an Android WebView. Its documents are
-        // hostile input, so the process-wide cookie jar and web storage belong
-        // to the preview while it is open: never send or keep cookies, drop
-        // storage. The artifact browser is the one other WebView; it switches
-        // cookies back on when it opens (`enableCookies`).
-        // Mirrors the Web sandbox (opaque origin, no cookie/storage access).
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.raft/html-preview-privacy")
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "lockDown" -> {
-                        val cookies = CookieManager.getInstance()
-                        cookies.setAcceptCookie(false)
-                        cookies.removeAllCookies { WebStorage.getInstance().deleteAllData(); result.success(null) }
-                        cookies.flush()
-                    }
-                    // The in-app artifact browser needs its session cookie: it
-                    // switches back on what lockDown switched off.
-                    "enableCookies" -> {
-                        CookieManager.getInstance().setAcceptCookie(true)
-                        result.success(null)
-                    }
-                    "purge" -> {
-                        val cookies = CookieManager.getInstance()
-                        cookies.removeAllCookies { WebStorage.getInstance().deleteAllData(); result.success(null) }
-                        cookies.flush()
-                    }
-                    else -> result.notImplemented()
-                }
-            }
+        LaunchTheme.register(this, activityChannel(flutterEngine, LaunchTheme.CHANNEL))
         // System back-gesture exclusion for a rail on the window's right edge.
         // Rects are Flutter logical pixels in window coordinates; Android
         // honours at most 200 dp of exclusion per edge, so clip to that here
         // too. API 29+, a no-op below.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.raft/gesture-exclusion")
+        activityChannel(flutterEngine, "app.raft/gesture-exclusion")
             .setMethodCallHandler { call, result ->
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
                     result.success(false)
@@ -172,35 +164,24 @@ class MainActivity : FlutterActivity() {
                 }
                 when (call.method) {
                     "set" -> {
-                        val ratio = (call.argument<Double>("ratio") ?: 1.0).toFloat()
-                        val raw = call.argument<List<List<Double>>>("rects") ?: emptyList()
-                        var budget = (200 * resources.displayMetrics.density).toInt()
-                        val rects = ArrayList<android.graphics.Rect>()
-                        for (r in raw) {
-                            if (r.size != 4 || budget <= 0) continue
-                            val rect = android.graphics.Rect(
-                                (r[0] * ratio).toInt(), (r[1] * ratio).toInt(),
-                                (r[2] * ratio).toInt(), (r[3] * ratio).toInt(),
-                            )
-                            if (rect.height() > budget) rect.bottom = rect.top + budget
-                            budget -= rect.height()
-                            rects.add(rect)
-                        }
-                        window.decorView.systemGestureExclusionRects = rects
+                        val rects = mapOf("ratio" to call.argument<Double>("ratio"), "rects" to call.argument<Any>("rects"))
+                        engine.gestureExclusion = rects
+                        excludeGestures(rects)
                         result.success(true)
                     }
                     "clear" -> {
+                        engine.gestureExclusion = null
                         window.decorView.systemGestureExclusionRects = emptyList()
                         result.success(true)
                     }
                     else -> result.notImplemented()
                 }
             }
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.raft/ime")
+        activityChannel(flutterEngine, "app.raft/ime")
             .setMethodCallHandler { call, result ->
                 if (call.method == "visible") result.success(imeVisible()) else result.notImplemented()
             }
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.raft/local-network")
+        activityChannel(flutterEngine, "app.raft/local-network")
             .setMethodCallHandler { call, result ->
                 if (call.method != "ensure") {
                     result.notImplemented()
@@ -216,7 +197,7 @@ class MainActivity : FlutterActivity() {
                     }
                 }
             }
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.raft/attachment-files")
+        activityChannel(flutterEngine, "app.raft/attachment-files")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "chooseSave" -> {
@@ -356,6 +337,26 @@ class MainActivity : FlutterActivity() {
             }
     }
 
+    private fun excludeGestures(request: Map<String, Any?>) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        val ratio = (request["ratio"] as? Double ?: 1.0).toFloat()
+        @Suppress("UNCHECKED_CAST")
+        val raw = request["rects"] as? List<List<Double>> ?: emptyList()
+        var budget = (200 * resources.displayMetrics.density).toInt()
+        val rects = ArrayList<android.graphics.Rect>()
+        for (r in raw) {
+            if (r.size != 4 || budget <= 0) continue
+            val rect = android.graphics.Rect(
+                (r[0] * ratio).toInt(), (r[1] * ratio).toInt(),
+                (r[2] * ratio).toInt(), (r[3] * ratio).toInt(),
+            )
+            if (rect.height() > budget) rect.bottom = rect.top + budget
+            budget -= rect.height()
+            rects.add(rect)
+        }
+        window.decorView.systemGestureExclusionRects = rects
+    }
+
     // The IME closes with the window when the app is backgrounded. Back in the
     // foreground the system runs an IME animation that changes nothing, and at its
     // end Flutter's ImeSyncDeferringInsetsCallback re-dispatches the WindowInsets it
@@ -414,7 +415,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onNewIntent(intent: Intent) {
         prepareSharedUris(intent)
-        if (!shareReceiverReady && intent.action in listOf(Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE)) {
+        if (!engine.shareReceiverReady && intent.action in listOf(Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE)) {
             earlyShares.addLast(intent)
             return
         }
@@ -497,6 +498,9 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    /** This Activity lets go of the engine: it is destroyed, or another Activity
+     * took the engine over. Dart may live on, so every call still waiting for
+     * this Activity gets an answer. */
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         dictationCapture?.dispose()
         dictationCapture = null
@@ -504,17 +508,27 @@ class MainActivity : FlutterActivity() {
         imageClipboard = null
         clipboardAttachments?.dispose()
         clipboardAttachments = null
-        artifactDownloads?.dispose()
-        artifactDownloads = null
+        sharing?.dispose(finishWork = !shouldDestroyEngineWithHost())
+        sharing = null
+        localNetworkResults.forEach { it.success(false) }
+        localNetworkResults.clear()
+        saveResult?.success(null)
+        saveResult = null
+        galleryPending?.second?.error("permission", "Photo library access was declined.", null)
+        galleryPending = null
+        activityChannels.forEach { it.setMethodCallHandler(null) }
+        activityChannels.clear()
+        // FlutterView never clears these two itself (Flutter 3.47): the engine
+        // would keep the destroyed Activity's view. The next view sets its own.
+        flutterEngine.scribeChannel.setScribeMethodHandler(null)
+        flutterEngine.dartExecutor.binaryMessenger.setMessageHandler("flutter/keyboard", null)
+        engine.attached = false
+        if (shouldDestroyEngineWithHost()) engine.dispose()
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
     override fun onDestroy() {
         earlyShares.clear()
-        sharing?.dispose()
-        systemProxy?.dispose()
-        localNetworkResults.forEach { it.success(false) }
-        localNetworkResults.clear()
         super.onDestroy()
     }
 

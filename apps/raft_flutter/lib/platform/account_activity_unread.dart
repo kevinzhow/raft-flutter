@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 
 import '../data/activity_attention.dart';
@@ -134,7 +135,9 @@ class AccountActivityUnread extends ChangeNotifier {
     );
     next.http.interceptors.add(_reads!);
     // ignore: raft_lints/avoid_unreviewed_idle_work -- Account icon counts must reconcile while hidden; this timer requests no frames and is retired with the authenticated account.
-    _periodic = Timer.periodic(refreshInterval, (_) => unawaited(refresh()));
+    _periodic = Timer.periodic(refreshInterval, (_) {
+      if (!_backgroundPhone) unawaited(refresh());
+    });
     if (refreshNow) unawaited(refresh());
   }
 
@@ -185,6 +188,17 @@ class AccountActivityUnread extends ChangeNotifier {
     }
     notifyListeners();
   }
+
+  /// Android out of sight, which runs on only while it stays online in the
+  /// background. Every arrival and read already comes over the socket and
+  /// refreshes the counts, so a poll would only wake the radio.
+  static bool get _backgroundPhone =>
+      defaultTargetPlatform == TargetPlatform.android &&
+      const {
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.detached,
+      }.contains(WidgetsBinding.instance.lifecycleState);
 
   void _foregroundChanged() {
     if (_workspace?.foreground == true) unawaited(refresh());

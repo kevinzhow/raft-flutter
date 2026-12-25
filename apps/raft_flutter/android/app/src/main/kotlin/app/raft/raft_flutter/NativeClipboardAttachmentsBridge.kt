@@ -22,7 +22,9 @@ import java.util.concurrent.Executors
  */
 class NativeClipboardAttachmentsBridge(private val activity: Activity, engine: FlutterEngine) {
     private val channel = MethodChannel(engine.dartExecutor.binaryMessenger, "app.raft/clipboard-attachments")
-    private val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    // The application's manager: the system holds on to a clip listener's manager
+    // for a while after it is removed, and with it the context it came from.
+    private val clipboard = activity.applicationContext.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     private val io = Executors.newSingleThreadExecutor()
     private var disposed = false
     private var last: Boolean? = null
@@ -67,7 +69,7 @@ class NativeClipboardAttachmentsBridge(private val activity: Activity, engine: F
         if (uris.isEmpty()) return result.success(emptyList<Any>())
         io.execute {
             val files = uris.mapNotNull(::entry)
-            activity.runOnUiThread { if (!disposed) result.success(files) }
+            activity.runOnUiThread { result.success(files) }
         }
     }
 

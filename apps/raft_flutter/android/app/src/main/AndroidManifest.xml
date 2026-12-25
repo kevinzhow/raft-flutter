@@ -3,6 +3,9 @@
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- "Stay online in the background" (StayOnlineService), off by default. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <!-- Saving an image into the public Pictures folder before Android 10. -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
@@ -154,6 +157,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+        <service android:name=".StayOnlineService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Chat client without a push service. When the person turns on 'Stay online in the background', keeps the live connection to their Raft server open so that new messages notify them at once. A persistent notification shows the connection state and turns it off." />
+        </service>
         <provider
             android:name=".ClipboardFileProvider"
             android:authorities="${applicationId}.shared-files"

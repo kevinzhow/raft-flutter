@@ -137,6 +137,7 @@ void _enableLeakTracking() {
       // Process-wide singletons (static `shared` / `instance` / `platform`).
       'RaftFocusVisible',
       'NativeAppIcon',
+      'StayOnline',
       'AppUpdater',
       'InviteRequests',
       'MacosVoiceOver',

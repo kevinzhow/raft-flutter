@@ -22,6 +22,7 @@ import '../data/workspace_controller.dart';
 import '../platform/battery_optimization.dart';
 import '../platform/desktop_server_notifications.dart';
 import '../platform/native_notifications.dart';
+import '../platform/stay_online.dart';
 import 'notification_settings_cards.dart';
 import 'settings_anchor.dart';
 import 'windows_tray_settings.dart';
@@ -32,6 +33,7 @@ class NotificationSettingsView extends StatefulWidget {
     required this.service,
     this.controller,
     this.battery,
+    this.stayOnline,
     this.now = DateTime.now,
     this.timeZone,
     this.runDesktopTest,
@@ -40,6 +42,9 @@ class NotificationSettingsView extends StatefulWidget {
 
   /// Android battery optimisation; the default reads the real device.
   final BatteryOptimization? battery;
+
+  /// Android "Stay online in the background"; the default is the app's own.
+  final StayOnline? stayOnline;
   final WorkspaceController? controller;
   final DateTime Function() now;
   final Future<String?> Function()? timeZone;
@@ -56,6 +61,7 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
     with WidgetsBindingObserver {
   WorkspaceController? get w => widget.controller;
   late BatteryOptimization battery = widget.battery ?? BatteryOptimization();
+  StayOnline get stayOnline => widget.stayOnline ?? StayOnline.instance;
   NotificationSettingsStore? store;
 
   /// Android only: null until known, false while the app is battery optimised.
@@ -72,9 +78,7 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
       widget.service.platform == TargetPlatform.android ||
       widget.service.platform == TargetPlatform.iOS;
 
-  bool get showBatteryNotice =>
-      widget.service.platform == TargetPlatform.android &&
-      batteryExempt == false;
+  bool get android => widget.service.platform == TargetPlatform.android;
 
   Future<void> refreshBattery() async {
     if (widget.service.platform != TargetPlatform.android) return;
@@ -97,6 +101,7 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
     WidgetsBinding.instance.addObserver(this);
     unawaited(refreshBattery());
     widget.service.addListener(serviceChanged);
+    stayOnline.addListener(serviceChanged);
     bindStore();
   }
 
@@ -118,6 +123,10 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
     if (old.battery != widget.battery) {
       battery = widget.battery ?? BatteryOptimization();
     }
+    if (old.stayOnline != widget.stayOnline) {
+      (old.stayOnline ?? StayOnline.instance).removeListener(serviceChanged);
+      stayOnline.addListener(serviceChanged);
+    }
     if (old.service != widget.service) {
       old.service.removeListener(serviceChanged);
       widget.service.addListener(serviceChanged);
@@ -134,6 +143,7 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
     ++batteryTicket;
     WidgetsBinding.instance.removeObserver(this);
     widget.service.removeListener(serviceChanged);
+    stayOnline.removeListener(serviceChanged);
     super.dispose();
   }
 
@@ -173,6 +183,15 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
         service.permissionPromptSkipped &&
         service.canOpenSettings) {
       await service.openSettings();
+    }
+  }
+
+  /// The service runs whether or not the permission is granted; without it
+  /// Android just shows no notification, neither messages nor the status.
+  Future<void> setStayOnline(bool on) async {
+    await stayOnline.setEnabled(on);
+    if (on && !widget.service.permitted) {
+      await widget.service.requestEnable(true);
     }
   }
 
@@ -375,20 +394,12 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
                   : phoneHint(platform),
               wrap: true,
             ),
-            if (showBatteryNotice)
-              RaftBanner(
-                key: const ValueKey('battery-optimization-notice'),
-                status: RaftBannerRecipeStatus.warning,
+            if (android && !stayOnline.enabled)
+              const RaftBanner(
+                key: ValueKey('stay-online-hint'),
+                status: RaftBannerRecipeStatus.info,
                 size: RaftBannerRecipeSize.sm,
-                description: 'To receive notifications in the background, turn off battery optimization for Raft.',
-                actions: [
-                  RaftButton(
-                    label: 'Open Battery Settings',
-                    tone: RaftButtonRecipeVariant.outline,
-                    size: RaftButtonRecipeSize.sm,
-                    onPressed: () => unawaited(battery.openSettings()),
-                  ),
-                ],
+                description: 'Android disconnects Raft soon after you leave it. To get messages then, turn on “Stay online in the background”.',
               ),
             if (problem != null)
               RaftBanner(
@@ -441,9 +452,44 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
             ),
           ],
         ),
+        if (android) stayOnlineRow(context),
       ],
     );
   }
+
+  RaftSettingsRowSpec stayOnlineRow(BuildContext context) =>
+      RaftSettingsRowSpec(
+        key: const ValueKey('stay-online'),
+        title: StayOnline.title,
+        description: 'Get messages right away, even while the screen is locked. A silent notification stays in the notification shade.',
+        wrapNarrow: false,
+        control: RaftSwitch(
+          key: const ValueKey('stay-online-switch'),
+          value: stayOnline.enabled,
+          semanticLabel: raftText(context, StayOnline.title),
+          onChanged: nativeBusy
+              ? null
+              : (on) => unawaited(nativeAction(() => setStayOnline(on))),
+        ),
+        body: [
+          if (stayOnline.enabled && batteryExempt == false)
+            RaftBanner(
+              key: const ValueKey('battery-optimization-notice'),
+              status: RaftBannerRecipeStatus.info,
+              size: RaftBannerRecipeSize.sm,
+              description:
+                  'If it still disconnects, set Raft to “Unrestricted”.',
+              actions: [
+                RaftButton(
+                  label: 'Open Battery Settings',
+                  tone: RaftButtonRecipeVariant.outline,
+                  size: RaftButtonRecipeSize.sm,
+                  onPressed: () => unawaited(battery.openSettings()),
+                ),
+              ],
+            ),
+        ],
+      );
 
   @override
   Widget build(BuildContext context) {
