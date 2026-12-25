@@ -82,6 +82,29 @@ void main() {
     expect(await tapNear(t, 'close', const Offset(-60, 0)), ['row']);
   });
 
+  testWidgets('text of the row under the finger stays with the row', (t) async {
+    await pump(
+      t,
+      GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => taps.add('row'),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            control('author', size: 20),
+            const Text('first line of the message'),
+            const SizedBox(width: 300),
+          ],
+        ),
+      ),
+    );
+    // 16 px below the middle of the name, inside its 48 px area.
+    expect(await tapNear(t, 'author', const Offset(0, 16)), ['row']);
+    expect(await tapNear(t, 'author', const Offset(0, -16)), ['author']);
+    expect(await tapNear(t, 'author', const Offset(20, 0)), ['author']);
+  });
+
   testWidgets('between two controls the nearer one wins; boxes are kept', (
     t,
   ) async {
