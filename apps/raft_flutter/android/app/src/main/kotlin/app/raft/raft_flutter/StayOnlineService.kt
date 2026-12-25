@@ -1,5 +1,7 @@
 package app.raft.raft_flutter
 
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -47,6 +49,7 @@ class StayOnlineService : Service() {
                 if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0,
             )
             running = true
+            mark(this, System.currentTimeMillis())
         } catch (_: RuntimeException) {
             // The app left the screen before the service came up (Android 12+
             // refuses it then). Dart asks again the next time the app is seen.
@@ -57,6 +60,7 @@ class StayOnlineService : Service() {
 
     override fun onDestroy() {
         running = false
+        mark(this, 0)
         super.onDestroy()
     }
 
@@ -64,11 +68,40 @@ class StayOnlineService : Service() {
         private const val CHANNEL = "raft_stay_online_v1"
         private const val NOTIFICATION = 0x52414654
         private const val TURN_OFF = "app.raft.raft_flutter.STAY_ONLINE_OFF"
+        private const val SINCE = "since"
         private var content: Content? = null
 
         /** Whether the foreground service is up; main thread only. */
         var running = false
             private set
+
+        /** Whether something ended the previous process while the service ran:
+         * makers' phone managers force-stop an app swiped from recents, service
+         * or not. Android's own record says so (Android 11+); an app update is
+         * not a stop. Read once, before the service starts again. */
+        fun stoppedBySystem(context: Context): Boolean = stopped ?: run {
+            val since = store(context).getLong(SINCE, 0)
+            var last: ApplicationExitInfo? = null
+            if (since > 0 && Build.VERSION.SDK_INT >= 30) {
+                val manager = ContextCompat.getSystemService(context, ActivityManager::class.java)
+                last = manager?.getHistoricalProcessExitReasons(context.packageName, 0, 1)?.firstOrNull()
+            }
+            val result = last != null && Build.VERSION.SDK_INT >= 30 && last.timestamp >= since &&
+                last.reason in ENDED && last.description?.contains("installPackage") != true
+            stopped = result
+            result
+        }
+        private var stopped: Boolean? = null
+        private val ENDED = setOf(
+            ApplicationExitInfo.REASON_USER_REQUESTED,
+            ApplicationExitInfo.REASON_SIGNALED,
+            ApplicationExitInfo.REASON_OTHER,
+        )
+
+        /** When the running service started; 0 once it ended in good order. */
+        private fun mark(context: Context, since: Long) = store(context).edit().putLong(SINCE, since).apply()
+        private fun store(context: Context) =
+            context.getSharedPreferences("raft_stay_online", Context.MODE_PRIVATE)
 
         /** The person used "Turn off" on the notification. */
         var onTurnOff: (() -> Unit)? = null

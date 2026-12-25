@@ -1394,6 +1394,7 @@ const _sharedEnglishFallbacks = <String>{
   "The new version couldn't be moved into place. Your current version is unchanged. Download the update from the release page.",
   "The next page is Stripe Checkout, where the payment amount is shown before you pay.",
   "The personal dictionary is turned off for now. You can still remove saved terms.",
+  "The phone closed Raft while it was in the background. Allow Raft to run in the background in the phone’s settings or its phone manager app.",
   "The provider connection could not be created.",
   "The provider connection could not be updated.",
   "The provider refused: {reason}",

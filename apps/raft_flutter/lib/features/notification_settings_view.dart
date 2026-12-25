@@ -472,6 +472,13 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
               : (on) => unawaited(nativeAction(() => setStayOnline(on))),
         ),
         body: [
+          if (stayOnline.enabled && stayOnline.stoppedBySystem)
+            const RaftBanner(
+              key: ValueKey('stay-online-stopped'),
+              status: RaftBannerRecipeStatus.warning,
+              size: RaftBannerRecipeSize.sm,
+              description: 'The phone closed Raft while it was in the background. Allow Raft to run in the background in the phone’s settings or its phone manager app.',
+            ),
           if (stayOnline.enabled && batteryExempt == false)
             RaftBanner(
               key: const ValueKey('battery-optimization-notice'),

@@ -91,6 +91,7 @@ class _Battery extends BatteryOptimization {
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
   late List<MethodCall> calls;
+  late bool stopped;
   List<String> sent() => [
     for (final call in calls)
       call.method == 'stop'
@@ -114,9 +115,11 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     DevicePreferences.reset();
     calls = [];
+    stopped = false;
     binding.defaultBinaryMessenger.setMockMethodCallHandler(_channel, (
       call,
     ) async {
+      if (call.method == 'stoppedBySystem') return stopped;
       calls.add(call);
       return true;
     });
@@ -358,8 +361,24 @@ void main() {
       expect(notice, findsNothing);
     });
 
+    final closed = find.byKey(const ValueKey('stay-online-stopped'));
+
+    testWidgets('says so when the phone closed Raft last time', (t) async {
+      stopped = true;
+      await pump(t, enabled: true, exempt: true, locale: const Locale('zh'));
+      expect(closed, findsOneWidget);
+      expect(
+        find.text('上次在后台时，手机把 Raft 关掉了。请在手机设置或手机管家里，允许 Raft 后台运行。'),
+        findsOneWidget,
+      );
+      await t.tap(toggle);
+      await t.pumpAndSettle();
+      expect(closed, findsNothing, reason: 'nothing to keep online');
+    });
+
     testWidgets('on and not optimised: no notice at all', (t) async {
       await pump(t, enabled: true, exempt: true);
+      expect(closed, findsNothing);
       expect(t.widget<RaftSwitch>(toggle).value, isTrue);
       expect(hint, findsNothing);
       expect(notice, findsNothing);

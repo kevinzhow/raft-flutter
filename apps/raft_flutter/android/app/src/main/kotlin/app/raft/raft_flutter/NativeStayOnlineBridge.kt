@@ -11,6 +11,7 @@ internal class NativeStayOnlineBridge(private val context: Context, engine: Flut
     private val turnOff = { channel.invokeMethod("turnedOff", null) }
 
     init {
+        val stopped = StayOnlineService.stoppedBySystem(context)
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "start" -> result.success(StayOnlineService.start(context, content(call)))
@@ -22,6 +23,7 @@ internal class NativeStayOnlineBridge(private val context: Context, engine: Flut
                     StayOnlineService.stop(context)
                     result.success(null)
                 }
+                "stoppedBySystem" -> result.success(stopped)
                 else -> result.notImplemented()
             }
         }

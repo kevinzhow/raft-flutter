@@ -49,6 +49,11 @@ class StayOnline extends ChangeNotifier with WidgetsBindingObserver {
   bool _enabled = false;
   bool get enabled => _enabled;
 
+  /// The phone ended Raft while it stayed online (its own app manager, not a
+  /// crash or an update); it will again unless the person allows Raft there.
+  bool _stoppedBySystem = false;
+  bool get stoppedBySystem => _stoppedBySystem;
+
   /// Words of the notification in the app's display language.
   String Function(String source) localize = (source) => source;
 
@@ -73,6 +78,15 @@ class StayOnline extends ChangeNotifier with WidgetsBindingObserver {
     _enabled = preferences?.getBool(preferenceKey) ?? false;
     notifyListeners();
     sync();
+    try {
+      _stoppedBySystem =
+          await _channel.invokeMethod<bool>('stoppedBySystem') ?? false;
+    } on PlatformException {
+      return;
+    } on MissingPluginException {
+      return;
+    }
+    if (_stoppedBySystem) notifyListeners();
   }
 
   /// Stores the choice, then starts or stops the service. Throws, with nothing
