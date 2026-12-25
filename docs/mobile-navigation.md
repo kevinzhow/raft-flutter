@@ -22,7 +22,7 @@
 - 侧栏模式下仅手机的 “Computers” 快捷行隐藏（底栏固定为 Home、Activity、Tasks、Search，无自定义，与 Web 一致）；Activity、Computers 是侧栏的根页面。
 - 内容区在 `_MobileKeyboardLayout` 里让出侧栏；内容与侧栏各占固定的 `LayoutId` 槽，切换位置不重建页面栈，滚动位置、草稿、当前页保留。侧栏延伸到起始边的系统 inset（刘海 / 侧导航栏）下，按钮自身避让；键盘只缩内容区。
 - 首页列表的胶囊预留在侧栏模式下取消；实时活动条改为贴内容区底部。
-- 触摸目标 ≥ 48 dp（侧栏按钮在手机上使用满宽，不套桌面的内边距）。
+- 触摸目标 ≥ 48 dp（侧栏按钮在手机上使用满宽，不套桌面的内边距）。全应用规则：导航器上方只有一个 `RaftTapSlopHost`（`app_viewport.dart`），把落在小控件旁边的触摸交给触控区覆盖该点的最近控件；手指正下方的控件和行内文字优先，控件所在的行让位。共用按钮自带触控区，自写的小 `GestureDetector` 用 `RaftTapTarget` 包一层。语义矩形不能证明手指点得中：用 `tapTargetFindings`（`tool/testing/tap_target_audit.dart`，按命中测试实测）检查。
 - 折叠屏：只读取 `MediaQuery.displayFeatures`。铰链 / 半开折叠若落在侧栏条带（起始边 72 dp）内则保留底栏；中间的竖直铰链不影响侧栏（始终在起始侧）。尚无桌面姿态（tabletop）或跨铰链布局。
 
 ## 当前修正：移除页面快照（2026-10-11）
