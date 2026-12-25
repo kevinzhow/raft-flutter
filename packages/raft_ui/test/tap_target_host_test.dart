@@ -151,6 +151,50 @@ void main() {
     expect(await tapNear(t, 'x', const Offset(0, 20)), ['x']);
   });
 
+  testWidgets('a touch past the end of a list never picks its last item', (
+    t,
+  ) async {
+    await pump(
+      t,
+      SizedBox(
+        width: 200,
+        height: 60,
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            control('first', size: 30),
+            for (var i = 0; i < 9; i++) control('$i', size: 30),
+          ],
+        ),
+      ),
+    );
+    final top = t.getTopLeft(find.byType(ListView));
+    await t.tapAt(top + const Offset(100, -4));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(taps, isEmpty);
+    await t.tapAt(top + const Offset(100, 4));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(taps, ['first']);
+  });
+
+  testWidgets('a chip row that scrolls sideways reaches above and below', (
+    t,
+  ) async {
+    await pump(
+      t,
+      SizedBox(
+        width: 200,
+        height: 24,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [control('chip', size: 24)]),
+        ),
+      ),
+    );
+    expect(await tapNear(t, 'chip', const Offset(0, -20)), ['chip']);
+    expect(await tapNear(t, 'chip', const Offset(0, 20)), ['chip']);
+  });
+
   testWidgets('a dialog keeps its barrier: no touch reaches past it', (
     t,
   ) async {
