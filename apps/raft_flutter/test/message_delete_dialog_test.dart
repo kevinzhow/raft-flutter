@@ -144,7 +144,7 @@ void main() {
       final rect = t.getRect(
         find.ancestor(of: body, matching: find.byType(RaftMessageRow)),
       );
-      await t.longPressAt(Offset(rect.left + 2, rect.center.dy));
+      await t.longPressAt(Offset(rect.right - 4, rect.center.dy));
     } else {
       await t.tapAt(
         t.getCenter(body),

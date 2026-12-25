@@ -254,7 +254,7 @@ void main() {
     final rect = t.getRect(
       find.ancestor(of: body, matching: find.byType(RaftMessageRow)).first,
     );
-    await t.longPressAt(Offset(rect.left + 2, rect.center.dy));
+    await t.longPressAt(Offset(rect.right - 4, rect.center.dy));
     await t.pumpAndSettle();
   }
 
@@ -761,7 +761,7 @@ void main() {
         final rect = t.getRect(
           find.ancestor(of: body, matching: find.byType(RaftMessageRow)).first,
         );
-        await t.longPressAt(Offset(rect.left + 2, rect.center.dy));
+        await t.longPressAt(Offset(rect.right - 4, rect.center.dy));
       }
       await frames(t, 20);
       await t.tap(menuEdit());

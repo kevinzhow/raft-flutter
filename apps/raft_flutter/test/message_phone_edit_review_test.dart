@@ -157,7 +157,7 @@ void main() {
     final rect = t.getRect(
       find.ancestor(of: body, matching: find.byType(RaftMessageRow)).first,
     );
-    await t.longPressAt(Offset(rect.left + 2, rect.center.dy));
+    await t.longPressAt(Offset(rect.right - 4, rect.center.dy));
     await frames(t, 20);
     await t.tap(menuEdit());
     await frames(t, 20);
@@ -287,7 +287,7 @@ void main() {
       await t.pumpAndSettle();
 
       final rect = t.getRect(find.byType(RaftMessageRow).first);
-      await t.longPressAt(Offset(rect.left + 2, rect.center.dy));
+      await t.longPressAt(Offset(rect.right - 4, rect.center.dy));
       await t.pumpAndSettle();
       await t.tap(menuEdit());
       await t.pumpAndSettle();
@@ -414,7 +414,7 @@ void main() {
       );
 
       final rect = t.getRect(find.byType(RaftMessageRow).first);
-      await t.longPressAt(Offset(rect.left + 2, rect.top + 20));
+      await t.longPressAt(Offset(rect.right - 4, rect.top + 20));
       await t.pumpAndSettle();
       await t.tap(menuEdit());
       await t.pumpAndSettle();
@@ -499,7 +499,7 @@ void main() {
     await t.pumpAndSettle();
 
     final rect = t.getRect(find.byType(RaftMessageRow).first);
-    await t.longPressAt(Offset(rect.left + 2, rect.center.dy));
+    await t.longPressAt(Offset(rect.right - 4, rect.center.dy));
     await t.pumpAndSettle();
     await t.tap(menuEdit());
     await t.pumpAndSettle();

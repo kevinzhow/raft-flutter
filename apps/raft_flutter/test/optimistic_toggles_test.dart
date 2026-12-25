@@ -408,7 +408,7 @@ void main() {
     await _mount(t, w);
     expect(SavedCountStore.of(w).isSaved('m1'), isTrue);
     final rect = t.getRect(find.byType(RaftMessageRow));
-    await t.longPressAt(Offset(rect.left + 2, rect.center.dy));
+    await t.longPressAt(Offset(rect.right - 4, rect.center.dy));
     await t.pumpAndSettle();
     expect(find.text('Remove from Saved'), findsOneWidget);
     expect(find.text('Save'), findsNothing);
