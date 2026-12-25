@@ -549,15 +549,17 @@ Widget raftProfileExpandAction({
       enabled: true,
       onActivate: onPressed,
       iconBuilder: (_, size) => RaftIcon(glyph, size: size),
-      child: RaftButton(
-        glyph: glyph,
-        uiSize: RaftButtonSize.iconMd,
-        uiVariant: RaftButtonVariant.ghost,
-        tooltip: label,
-        onPressed: onPressed,
-        layoutTouchTarget: true,
-        expandTouchTarget: false,
-        semanticContainer: false,
+      child: RaftTapTarget(
+        child: RaftButton(
+          glyph: glyph,
+          uiSize: RaftButtonSize.iconMd,
+          uiVariant: RaftButtonVariant.ghost,
+          tooltip: label,
+          onPressed: onPressed,
+          layoutTouchTarget: true,
+          expandTouchTarget: false,
+          semanticContainer: false,
+        ),
       ),
     ),
   );
