@@ -11,7 +11,8 @@ enum TapStop {
   /// The row or card the control sits in takes the touch instead.
   parent,
 
-  /// Another control is next to it and takes its own share.
+  /// Another control, or the text of the row around it, is next to it and takes
+  /// its own share.
   neighbour,
 
   /// The screen or the visible part of a scrolling area ends there.
@@ -109,6 +110,12 @@ List<TapTarget> measureTapTargets(int viewId, Size screen) {
     return other;
   }
 
+  bool onText(Offset p) {
+    final result = HitTestResult();
+    WidgetsBinding.instance.hitTestInView(result, p, viewId);
+    return result.path.any((entry) => entry.target is TextSpan);
+  }
+
   final out = <TapTarget>[];
   for (final MapEntry(key: ro, value: element) in owners.entries) {
     final box = ro as RenderBox;
@@ -164,7 +171,7 @@ List<TapTarget> measureTapTargets(int viewId, Size screen) {
         if (identical(hit, ro)) continue;
         stops[d] = hit == null
             ? TapStop.dead
-            : isAncestor(hit, ro)
+            : isAncestor(hit, ro) && !onText(p)
             ? TapStop.parent
             : TapStop.neighbour;
         return i;

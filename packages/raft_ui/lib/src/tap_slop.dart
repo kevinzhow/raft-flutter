@@ -146,8 +146,9 @@ class RenderTapSlopBackground extends RenderProxyBox {
 /// in. Without a host each parent rejects a touch outside its own box before
 /// the control sees it, while the semantics tree still reports the full area.
 ///
-/// Who wins, in order: what is visibly under the finger; the nearest control
-/// whose touch area covers the point; the row or card around that control.
+/// Who wins, in order: what is visibly under the finger, including the text of
+/// a row that takes touches itself; the nearest control whose touch area covers
+/// the point; the row or card around that control.
 class RaftTapSlopHost extends SingleChildRenderObjectWidget {
   const RaftTapSlopHost({super.key, this.enabled = true, super.child});
 
@@ -187,7 +188,13 @@ class RenderTapSlopHost extends RenderProxyBox {
       final direct = BoxHitTestResult();
       super.hitTest(direct, position: position);
       final controls = _directControls(direct);
-      if (controls != null) {
+      // Text under the finger belongs to its row: a long press on the first
+      // line of a message is for the message, not for the name above it.
+      final onRowText =
+          controls != null &&
+          !controls.every(_coversHost) &&
+          direct.path.any((entry) => entry.target is TextSpan);
+      if (controls != null && !onRowText) {
         for (final (area, inside) in _areasAt(position)) {
           // A control beside the area keeps its own visible box. The row or
           // card around the area gives way to it.
@@ -293,6 +300,17 @@ class RenderTapSlopHost extends RenderProxyBox {
       ancestor = ancestor.parent;
     }
     return false;
+  }
+
+  /// A listener as large as the whole app is not a row.
+  bool _coversHost(RenderObject target) {
+    if (target is! RenderBox) return false;
+    final rect = MatrixUtils.transformRect(
+      target.getTransformTo(this),
+      Offset.zero & target.size,
+    ).inflate(1);
+    return rect.contains(Offset.zero) &&
+        rect.contains(size.bottomRight(Offset.zero));
   }
 
   /// The invisible barrier behind every page: blank page space ends there, and
