@@ -261,7 +261,8 @@ void main() {
       final rect = t.getRect(
         find.ancestor(of: body, matching: find.byType(RaftMessageRow)).first,
       );
-      await t.longPressAt(Offset(rect.left + 2, rect.center.dy));
+      // The free end of the row: the space around the avatar is the avatar's.
+      await t.longPressAt(Offset(rect.right - 4, rect.center.dy));
     } else {
       await t.tapAt(
         t.getCenter(body),
