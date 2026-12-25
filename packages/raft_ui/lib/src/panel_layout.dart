@@ -6,6 +6,7 @@
 // Geometry and colour come from the generated raft-ui recipes (panelHeader,
 // panelAction, tabs) and, for classes written directly in Web JSX, from the
 // Tailwind classes cited next to each value (packages/web/src paths).
+import 'tap_slop.dart' show RaftTapTarget;
 import 'interaction.dart';
 import 'hover_region.dart';
 
@@ -189,10 +190,12 @@ class _RaftInlineIconButtonState extends State<RaftInlineIconButton> {
           cursor: SystemMouseCursors.click,
           onEnter: (_) => setState(() => hovered = true),
           onExit: (_) => setState(() => hovered = false),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: widget.onPressed,
-            child: RaftIcon(widget.glyph, size: widget.size, color: color),
+          child: RaftTapTarget(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: widget.onPressed,
+              child: RaftIcon(widget.glyph, size: widget.size, color: color),
+            ),
           ),
         ),
       ),

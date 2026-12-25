@@ -18,7 +18,7 @@ import 'raft/ui_tokens.dart';
 import 'panel_layout.dart' show RaftCssText, raftCssBaseline;
 import 'space.dart';
 import 'surface_background_scope.dart';
-import 'tap_slop.dart' show raftTapSlopVisualBoundsOnly;
+import 'tap_slop.dart' show RenderTapArea, raftTapSlopVisualBoundsOnly;
 import '../recipes.dart';
 import 'text_scaling.dart' show RaftScaled;
 import 'theme.dart';
@@ -931,7 +931,7 @@ class RaftTouchTargetExpander extends SingleChildRenderObjectWidget {
   ) => renderObject.minSize = minSize;
 }
 
-class _RenderTouchTargetExpander extends RenderProxyBox {
+class _RenderTouchTargetExpander extends RenderProxyBox with RenderTapArea {
   _RenderTouchTargetExpander(this._minSize);
   Size _minSize;
   set minSize(Size value) {
@@ -967,6 +967,9 @@ class _RenderTouchTargetExpander extends RenderProxyBox {
     }
     return false;
   }
+
+  @override
+  Rect get tapArea => _target;
 
   @override
   Rect get semanticBounds => _target;

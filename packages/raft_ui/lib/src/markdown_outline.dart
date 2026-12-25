@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:unorm_dart/unorm_dart.dart' as unorm;
 
+import 'tap_slop.dart' show RaftTapTarget;
 import 'markdown_cjk_emphasis.dart';
 import 'markdown_math.dart';
 
@@ -230,16 +231,18 @@ class RaftMarkdownOutlineNav extends StatelessWidget {
                   message: item.title,
                   child: Semantics(
                     link: true,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => onSelect(item),
-                      child: MouseRegion(
-                        cursor: SystemMouseCursors.click,
-                        child: Text(
-                          item.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: style,
+                    child: RaftTapTarget(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => onSelect(item),
+                        child: MouseRegion(
+                          cursor: SystemMouseCursors.click,
+                          child: Text(
+                            item.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: style,
+                          ),
                         ),
                       ),
                     ),

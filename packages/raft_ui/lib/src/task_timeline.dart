@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'tap_slop.dart' show RaftTapTarget;
 import 'design_primitives.dart';
 import 'icons.dart';
 import 'panel_layout.dart' show RaftCssText;
@@ -288,20 +289,22 @@ class _RaftTimelineTextState extends State<RaftTimelineText> {
         overflow: long && !open ? TextOverflow.ellipsis : TextOverflow.clip,
       );
       if (!long) return text;
-      return GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => setState(() => open = !open),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(child: text),
-            const SizedBox(width: 4),
-            RaftIcon(
-              open ? RaftGlyph.chevronDown : RaftGlyph.chevronRight,
-              size: 12,
-              color: widget.style.color,
-            ),
-          ],
+      return RaftTapTarget(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => setState(() => open = !open),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(child: text),
+              const SizedBox(width: 4),
+              RaftIcon(
+                open ? RaftGlyph.chevronDown : RaftGlyph.chevronRight,
+                size: 12,
+                color: widget.style.color,
+              ),
+            ],
+          ),
         ),
       );
     },

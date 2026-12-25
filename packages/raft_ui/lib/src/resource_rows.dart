@@ -1,3 +1,4 @@
+import 'tap_slop.dart' show RaftTapTarget;
 import 'hover_region.dart';
 import 'control_typography.dart';
 import 'recipe_surface.dart';
@@ -177,18 +178,20 @@ class _RaftSavedToggleState extends State<RaftSavedToggle> {
         cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => hovered = true),
         onExit: (_) => setState(() => hovered = false),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.onPressed,
-          child: Transform.translate(
-            offset: base.translate ?? Offset.zero,
-            child: Container(
-              padding: base.padding,
-              decoration: base.decoration(rt).copyWith(color: pressedFill),
-              child: RaftIcon(
-                RaftGlyph.bookmarkMinus,
-                size: svg?.width ?? 14,
-                color: t.colors['accent-strong']!,
+        child: RaftTapTarget(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onPressed,
+            child: Transform.translate(
+              offset: base.translate ?? Offset.zero,
+              child: Container(
+                padding: base.padding,
+                decoration: base.decoration(rt).copyWith(color: pressedFill),
+                child: RaftIcon(
+                  RaftGlyph.bookmarkMinus,
+                  size: svg?.width ?? 14,
+                  color: t.colors['accent-strong']!,
+                ),
               ),
             ),
           ),

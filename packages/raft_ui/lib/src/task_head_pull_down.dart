@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
+import 'tap_slop.dart' show RaftTapTarget;
 import 'components.dart' show RaftAvatar, RaftAvatarKind;
 import 'flex_shrink_row.dart';
 import 'icons.dart';
@@ -144,94 +145,99 @@ class RaftTaskBarSummary extends StatelessWidget {
       expanded: open,
       child: Focus(
         focusNode: focusNode,
-        child: GestureDetector(
-          key: const ValueKey('task-modal-bar-summary'),
-          behavior: HitTestBehavior.opaque,
-          onTap: onToggle,
-          child: RaftFlexShrinkRow(
-            gap: RaftSpace.x1_5,
-            truncating: true,
-            // The label, status and chevron are `shrink-0`; the title
-            // `shrink-[100]`; the assignee `min-w-0`.
-            fixed: {0, 2, name == null ? 3 : 4},
-            shrink: const {1: 100},
-            children: [
-              Text(
-                label,
-                key: const ValueKey('task-modal-bar-label'),
-                maxLines: 1,
-                style: t.scale(RaftTypeScale.subhead, weight: FontWeight.w700),
-              ),
-              RaftTooltip(
-                message: title,
-                onlyWhenTruncated: true,
-                excludeFromSemantics: true,
-                child: Text(
-                  title,
-                  key: const ValueKey('task-modal-bar-title'),
+        child: RaftTapTarget(
+          child: GestureDetector(
+            key: const ValueKey('task-modal-bar-summary'),
+            behavior: HitTestBehavior.opaque,
+            onTap: onToggle,
+            child: RaftFlexShrinkRow(
+              gap: RaftSpace.x1_5,
+              truncating: true,
+              // The label, status and chevron are `shrink-0`; the title
+              // `shrink-[100]`; the assignee `min-w-0`.
+              fixed: {0, 2, name == null ? 3 : 4},
+              shrink: const {1: 100},
+              children: [
+                Text(
+                  label,
+                  key: const ValueKey('task-modal-bar-label'),
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: titleStyle,
+                  style: t.scale(
+                    RaftTypeScale.subhead,
+                    weight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              RaftTaskStatus(
-                key: const ValueKey('task-modal-bar-status'),
-                status: status,
-              ),
-              if (name != null)
-                // The avatar, named for screen readers; the name beside it
-                // only where the bar has room for it whole (Web `@[22rem]`).
-                RaftFlexShrinkRow(
-                  gap: RaftSpace.x1,
-                  truncating: true,
-                  fixed: const {0},
-                  children: [
-                    Semantics(
-                      label: name,
-                      child: SizedBox.square(
-                        dimension: RaftSpace.x4,
-                        child: ExcludeSemantics(
-                          child: RaftAvatar(
-                            name: name,
-                            kind: assigneeIsAgent
-                                ? RaftAvatarKind.agent
-                                : RaftAvatarKind.human,
-                            mountedContext:
-                                RaftMountedAvatarContext.compactList,
-                            content: RaftMountedAvatarFallback(
-                              avatarContext:
+                RaftTooltip(
+                  message: title,
+                  onlyWhenTruncated: true,
+                  excludeFromSemantics: true,
+                  child: Text(
+                    title,
+                    key: const ValueKey('task-modal-bar-title'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: titleStyle,
+                  ),
+                ),
+                RaftTaskStatus(
+                  key: const ValueKey('task-modal-bar-status'),
+                  status: status,
+                ),
+                if (name != null)
+                  // The avatar, named for screen readers; the name beside it
+                  // only where the bar has room for it whole (Web `@[22rem]`).
+                  RaftFlexShrinkRow(
+                    gap: RaftSpace.x1,
+                    truncating: true,
+                    fixed: const {0},
+                    children: [
+                      Semantics(
+                        label: name,
+                        child: SizedBox.square(
+                          dimension: RaftSpace.x4,
+                          child: ExcludeSemantics(
+                            child: RaftAvatar(
+                              name: name,
+                              kind: assigneeIsAgent
+                                  ? RaftAvatarKind.agent
+                                  : RaftAvatarKind.human,
+                              mountedContext:
                                   RaftMountedAvatarContext.compactList,
-                              identity: assigneeIsAgent
-                                  ? RaftMountedAvatarIdentity.agent
-                                  : RaftMountedAvatarIdentity.human,
+                              content: RaftMountedAvatarFallback(
+                                avatarContext:
+                                    RaftMountedAvatarContext.compactList,
+                                identity: assigneeIsAgent
+                                    ? RaftMountedAvatarIdentity.agent
+                                    : RaftMountedAvatarIdentity.human,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    if (barWidth >= 352)
-                      Text(
-                        name,
-                        key: const ValueKey('task-modal-bar-assignee-name'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.scale(
-                          RaftTypeScale.callout,
-                          color: t.ui.foregroundMuted,
+                      if (barWidth >= 352)
+                        Text(
+                          name,
+                          key: const ValueKey('task-modal-bar-assignee-name'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.scale(
+                            RaftTypeScale.callout,
+                            color: t.ui.foregroundMuted,
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
+                AnimatedRotation(
+                  turns: open ? .5 : 0,
+                  duration: const Duration(milliseconds: 220),
+                  child: RaftIcon(
+                    RaftGlyph.chevronDown,
+                    size: 14,
+                    color: t.ui.foregroundMuted,
+                  ),
                 ),
-              AnimatedRotation(
-                turns: open ? .5 : 0,
-                duration: const Duration(milliseconds: 220),
-                child: RaftIcon(
-                  RaftGlyph.chevronDown,
-                  size: 14,
-                  color: t.ui.foregroundMuted,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

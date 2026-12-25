@@ -70,12 +70,14 @@ class _TurnOutputState extends State<TurnOutput> {
                 ),
               );
               if (!cut && !expanded) return text;
-              return GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => setState(() => expanded = !expanded),
-                child: MouseRegion(
-                  cursor: SystemMouseCursors.click,
-                  child: text,
+              return RaftTapTarget(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() => expanded = !expanded),
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: text,
+                  ),
                 ),
               );
             },

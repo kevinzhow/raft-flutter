@@ -8,6 +8,7 @@ import 'package:raft_flutter/features/workspace_view.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../../../tool/testing/hittest_audit.dart';
+import '../../../tool/testing/tap_target_audit.dart';
 import 'message_context_transition_test.dart' show row;
 import 'mounted_message_navigation_test.dart' show pageFixture, pageFrames;
 import 'support/app_services_fixture.dart';
@@ -294,6 +295,8 @@ void main() {
       reason: 'must probe controls',
     );
     expect(report.findings, isEmpty, reason: report.formatFailure());
+    // On a phone each control must also be large enough for a finger.
+    if (touch) expect(tapTargetFindings(tester, surface: surface), isEmpty);
   }
 
   testWidgets('audit: desktop channel timeline (1280x900, scrolled)', (
@@ -546,6 +549,27 @@ void main() {
     );
     await runAudit(tester, 'mobile-activity-390', touch: true);
     await finish(tester);
+  });
+
+  testWidgets('audit: other phone pages (390x844, Android)', (tester) async {
+    for (final route in [
+      RaftRoute.search,
+      RaftRoute.saved,
+      RaftRoute.drafts,
+      RaftRoute.members,
+      RaftRoute.computers,
+      RaftRoute.apps,
+    ]) {
+      await mountSurface(
+        tester,
+        size: const Size(390, 844),
+        platform: TargetPlatform.android,
+        route: route,
+        entityId: null,
+      );
+      await runAudit(tester, 'mobile-${route.name}-390', touch: true);
+      await finish(tester);
+    }
   });
 
   testWidgets('audit: narrow desktop channel (600x800, scrolled)', (

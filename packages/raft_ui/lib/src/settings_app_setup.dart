@@ -4,6 +4,7 @@
 // notice shown before an install, and the per-installation setup panel. The
 // app owns the request, the URL validation and the wire contract; the layout
 // and the copy live here.
+import 'tap_slop.dart' show RaftTapTarget;
 import 'raft/checkbox.dart' show RaftCheckbox;
 
 import 'package:flutter/material.dart';
@@ -57,20 +58,22 @@ class RaftAppSetupFields extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onRequiredChanged(!required),
-                child: Text(
-                  raftText(
-                    context,
-                    'Requires configuration after installation',
-                  ),
-                  style: RaftTypography.body(
-                    t,
-                    size: 14,
-                    line: 20,
-                    weight: FontWeight.w600,
-                    color: t.strong,
+              child: RaftTapTarget(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onRequiredChanged(!required),
+                  child: Text(
+                    raftText(
+                      context,
+                      'Requires configuration after installation',
+                    ),
+                    style: RaftTypography.body(
+                      t,
+                      size: 14,
+                      line: 20,
+                      weight: FontWeight.w600,
+                      color: t.strong,
+                    ),
                   ),
                 ),
               ),

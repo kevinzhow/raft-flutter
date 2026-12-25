@@ -3,6 +3,7 @@
 // rail, full screen, open, download, seek rail), the click / hover / tap
 // behaviour around it, and the thin rails. No Material Slider.
 // (test/media_controls_guard_test.dart)
+import 'tap_slop.dart' show RaftTapTarget;
 import 'interaction.dart';
 import 'hover_region.dart';
 
@@ -810,21 +811,23 @@ class _ControlButton extends StatelessWidget {
     onTap: onTap,
     child: RaftHoverRegion(
       cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          onInteract?.call();
-          onTap?.call();
-        },
-        child: SizedBox(
-          width: box,
-          height: box,
-          child: Center(
-            child: RaftIcon(
-              glyph,
-              size: 16,
-              color: Colors.white,
-              filled: filled,
+      child: RaftTapTarget(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            onInteract?.call();
+            onTap?.call();
+          },
+          child: SizedBox(
+            width: box,
+            height: box,
+            child: Center(
+              child: RaftIcon(
+                glyph,
+                size: 16,
+                color: Colors.white,
+                filled: filled,
+              ),
             ),
           ),
         ),

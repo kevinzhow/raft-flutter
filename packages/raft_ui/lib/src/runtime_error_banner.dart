@@ -14,6 +14,7 @@
 // Presentation only: the app owns the text, the copy and the jumps.
 import 'package:flutter/material.dart';
 
+import 'tap_slop.dart' show RaftTapTarget;
 import 'design_primitives.dart' show RaftTypography;
 import 'icons.dart';
 import 'localization.dart';
@@ -155,16 +156,18 @@ class RaftRuntimeErrorBanner extends StatelessWidget {
             onPressed: onCopy,
           ),
         if (onViewLogs != null)
-          GestureDetector(
-            key: const ValueKey('runtime-error-view-logs'),
-            behavior: HitTestBehavior.opaque,
-            onTap: onViewLogs,
-            child: Semantics(
-              button: true,
-              child: RaftCssText(
-                raftText(context, 'View logs'),
-                maxLines: 1,
-                style: link,
+          RaftTapTarget(
+            child: GestureDetector(
+              key: const ValueKey('runtime-error-view-logs'),
+              behavior: HitTestBehavior.opaque,
+              onTap: onViewLogs,
+              child: Semantics(
+                button: true,
+                child: RaftCssText(
+                  raftText(context, 'View logs'),
+                  maxLines: 1,
+                  style: link,
+                ),
               ),
             ),
           ),

@@ -2,13 +2,16 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/painting.dart' show imageCache;
 import 'package:flutter/rendering.dart'
     show ViewConfiguration, debugDisableShadows;
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart' show Widget;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:leak_tracker_flutter_testing/leak_tracker_flutter_testing.dart';
-import 'package:raft_ui/raft_ui.dart' show RaftHotImages, RaftImageBytes;
+import 'package:raft_ui/raft_ui.dart'
+    show RaftHotImages, RaftImageBytes, RaftInteraction, RaftTapSlopHost;
 
 import '../../../tool/testing/impact_probe.dart';
 import '../../../tool/testing/matrix_leaks.dart';
@@ -73,6 +76,15 @@ class RaftTestBinding extends AutomatedTestWidgetsFlutterBinding {
   }
 
   static bool _visibleShadows = false;
+
+  /// Touches go through the same single host as in the app (app_viewport.dart).
+  @override
+  Widget wrapWithDefaultView(Widget rootWidget) => super.wrapWithDefaultView(
+    RaftTapSlopHost(
+      enabled: RaftInteraction.platformIsTouch(defaultTargetPlatform),
+      child: rootWidget,
+    ),
+  );
 
   @override
   bool get disableShadows => !_visibleShadows;

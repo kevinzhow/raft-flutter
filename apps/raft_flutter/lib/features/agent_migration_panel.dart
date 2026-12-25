@@ -382,22 +382,24 @@ class _TechnicalDetailsState extends State<_TechnicalDetails> {
           Semantics(
             button: true,
             expanded: open,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => setState(() => open = !open),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  RaftIcon(
-                    open ? RaftGlyph.chevronDown : RaftGlyph.chevronRight,
-                    size: 12,
-                  ),
-                  const SizedBox(width: RaftSpace.x1),
-                  Text(
-                    raftText(context, 'Technical Details'),
-                    style: _bold(t, widget.style),
-                  ),
-                ],
+            child: RaftTapTarget(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => setState(() => open = !open),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    RaftIcon(
+                      open ? RaftGlyph.chevronDown : RaftGlyph.chevronRight,
+                      size: 12,
+                    ),
+                    const SizedBox(width: RaftSpace.x1),
+                    Text(
+                      raftText(context, 'Technical Details'),
+                      style: _bold(t, widget.style),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

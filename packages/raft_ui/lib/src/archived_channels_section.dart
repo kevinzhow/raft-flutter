@@ -1,6 +1,7 @@
 // Web components/settings/ArchivedChannelsSection.tsx (Settings > Server): the
 // archived channels the member may restore. Presentation only: the app owns
 // the channel list, the capability check and the unarchive request.
+import 'tap_slop.dart' show RaftTapTarget;
 import 'card.dart' show RaftCard;
 
 import 'package:flutter/material.dart';
@@ -166,14 +167,16 @@ class RaftArchivedChannelsSection extends StatelessWidget {
                 button: true,
                 label: raftFormat(context, 'Open {name}', {'name': row.name}),
                 excludeSemantics: true,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onOpen(row.id),
-                  child: RaftUnderlinedText(
-                    raftFormat(context, '#{name}', {'name': row.name}),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.scale(RaftTypeScale.subhead),
+                child: RaftTapTarget(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onOpen(row.id),
+                    child: RaftUnderlinedText(
+                      raftFormat(context, '#{name}', {'name': row.name}),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.scale(RaftTypeScale.subhead),
+                    ),
                   ),
                 ),
               ),

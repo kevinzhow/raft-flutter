@@ -1315,11 +1315,13 @@ class _RaftInputGroupState extends State<RaftInputGroup>
     if (widget.snapLikeBlink && widget.enabled) {
       // The editable column owns the full height between the addons.
       fieldColumn = TextFieldTapRegion(
-        child: GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          excludeFromSemantics: true,
-          onTap: focus.requestFocus,
-          child: fieldColumn,
+        child: RaftTapTarget(
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            excludeFromSemantics: true,
+            onTap: focus.requestFocus,
+            child: fieldColumn,
+          ),
         ),
       );
     }

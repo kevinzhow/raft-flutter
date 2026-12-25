@@ -1,6 +1,7 @@
 // Small Web-parity parts of the list pages (Search home, SelectionPopover,
 // Tasks loading, Search load more) so the product pages compose them instead of
 // restyling Material widgets.
+import 'tap_slop.dart' show RaftTapTarget;
 import 'hover_region.dart';
 
 import 'package:flutter/material.dart';
@@ -76,18 +77,20 @@ class RaftSearchHomeAction extends StatelessWidget {
       button: true,
       label: raftText(context, label),
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onPressed,
-        child: RaftHoverRegion(
-          cursor: SystemMouseCursors.click,
-          child: Text(
-            raftText(context, label),
-            style: TextStyle(
-              fontSize: 11,
-              height: 16.5 / 11,
-              fontWeight: FontWeight.w700,
-              color: t.muted,
+      child: RaftTapTarget(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onPressed,
+          child: RaftHoverRegion(
+            cursor: SystemMouseCursors.click,
+            child: Text(
+              raftText(context, label),
+              style: TextStyle(
+                fontSize: 11,
+                height: 16.5 / 11,
+                fontWeight: FontWeight.w700,
+                color: t.muted,
+              ),
             ),
           ),
         ),
@@ -126,10 +129,12 @@ class RaftSelectionPopoverHeader extends StatelessWidget {
         children: [
           Expanded(child: Text(title, style: style)),
           if (onClear != null)
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onClear,
-              child: Text(raftText(context, 'Clear'), style: style),
+            RaftTapTarget(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onClear,
+                child: Text(raftText(context, 'Clear'), style: style),
+              ),
             ),
         ],
       ),

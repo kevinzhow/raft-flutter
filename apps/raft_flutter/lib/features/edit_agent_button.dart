@@ -54,25 +54,27 @@ class EditAgentButton extends StatelessWidget {
   final Future<void> Function()? onSaved;
 
   @override
-  Widget build(BuildContext context) => RaftButton(
-    key: ValueKey('member-edit-${agent['id']}'),
-    onPressed: () => unawaited(
-      editMemberAgentRuntime(
-        context,
-        controller: controller,
-        agent: agent,
-        authorized: authorized,
-        onSaved: onSaved,
+  Widget build(BuildContext context) => RaftTapTarget(
+    child: RaftButton(
+      key: ValueKey('member-edit-${agent['id']}'),
+      onPressed: () => unawaited(
+        editMemberAgentRuntime(
+          context,
+          controller: controller,
+          agent: agent,
+          authorized: authorized,
+          onSaved: onSaved,
+        ),
       ),
+      tooltip: raftText(context, 'Edit agent'),
+      semanticLabel: raftFormat(context, 'Edit {name}', {'name': name}),
+      uiVariant: RaftButtonVariant.ghost,
+      uiSize: RaftButtonSize.iconMd,
+      layoutTouchTarget: true,
+      expandTouchTarget: false,
+      semanticContainer: false,
+      child: const RaftIcon(RaftGlyph.pencil, size: 16),
     ),
-    tooltip: raftText(context, 'Edit agent'),
-    semanticLabel: raftFormat(context, 'Edit {name}', {'name': name}),
-    uiVariant: RaftButtonVariant.ghost,
-    uiSize: RaftButtonSize.iconMd,
-    layoutTouchTarget: true,
-    expandTouchTarget: false,
-    semanticContainer: false,
-    child: const RaftIcon(RaftGlyph.pencil, size: 16),
   );
 }
 
