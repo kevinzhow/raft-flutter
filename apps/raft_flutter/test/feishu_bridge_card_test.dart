@@ -400,7 +400,10 @@ void main() {
       findsOneWidget,
     );
     expect(find.text("Some files didn't reach Feishu"), findsOneWidget);
-    expect(adapter.requests.last.$2, '$_path/outbound-notes');
+    expect(
+      adapter.requests.any((r) => r.$2 == '$_path/outbound-notes'),
+      isTrue,
+    );
   });
 
   testWidgets('Disconnect asks first, then posts and says so', (tester) async {

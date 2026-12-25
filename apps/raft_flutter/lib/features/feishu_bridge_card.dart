@@ -16,6 +16,8 @@ import '../data/feishu_bridge_provisioning.dart';
 import '../data/feishu_bridge_setup.dart';
 import '../data/workspace_controller.dart';
 import 'feishu_bridge_card_steps.dart';
+import 'feishu_bridge_deliveries.dart';
+import 'feishu_bridge_pairs.dart';
 import 'icu_message.dart';
 import 'feishu_bridge_status.dart';
 
@@ -38,10 +40,14 @@ class FeishuBridgeCard extends StatefulWidget {
     required this.canManage,
     this.healthReason,
     this.onShownChange,
+    this.channels = const [],
   });
 
   final WorkspaceController controller;
   final bool canManage;
+
+  /// The server's Raft channels a pair can use (public and private).
+  final List<FeishuBridgeRaftChannel> channels;
 
   /// Told whenever the connection the card shows changes (set up,
   /// reconnected, replaced, disconnected), as an opaque key: a page that
@@ -99,6 +105,20 @@ class _FeishuBridgeCardState extends State<FeishuBridgeCard>
   // ignore: raft_lints/avoid_imperative_notice_state -- One boolean code, cleared by banner Close or the next manager view; no sentence is stored.
   bool _demotedNotice = false;
 
+  /// What the last change said about each pair (an enable's result, a refused
+  /// resume), under its row.
+  // ignore: raft_lints/avoid_imperative_notice_state -- Notice codes cleared by the next read or change; sentences are looked up when drawn.
+  Map<String, String> _pairNotes = const {};
+
+  /// Pairs an enable found in an external group, at the epoch it saw: kept
+  /// across later changes and reads until that pair is observed again.
+  Map<String, int> _externalAt = const {};
+
+  /// Until when preflight and enable wait after their own 429; credential
+  /// forms stay usable.
+  ({DateTime until, int minutes})? _pairChecksBlocked;
+  Timer? _pairBlockedTimer;
+
   /// Until when credential forms wait after a 429 (the server's Retry-After).
   DateTime? _blockedUntil;
   Timer? _blockedTimer, _pollTimer;
@@ -140,6 +160,7 @@ class _FeishuBridgeCardState extends State<FeishuBridgeCard>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _blockedTimer?.cancel();
+    _pairBlockedTimer?.cancel();
     _pollTimer?.cancel();
     super.dispose();
   }
@@ -194,6 +215,7 @@ class _FeishuBridgeCardState extends State<FeishuBridgeCard>
     _shownKey = key;
     setState(() {
       _response = value;
+      _pairNotes = const {};
       if (other) {
         _missingScopes = const [];
         _unsentFiles = 0;
@@ -318,8 +340,9 @@ class _FeishuBridgeCardState extends State<FeishuBridgeCard>
   /// Runs one change: the latest one started is the only answer shown; a
   /// stale form or refused authority reads the state again.
   Future<bool> _mutate(
-    Future<FeishuBridgeProvisioningResponse> Function() run,
-  ) async {
+    Future<FeishuBridgeProvisioningResponse> Function() run, {
+    bool Function(Object cause)? explain,
+  }) async {
     final mine = ++_latestChange;
     _readGeneration += 1;
     _changesOut += 1;
@@ -327,6 +350,7 @@ class _FeishuBridgeCardState extends State<FeishuBridgeCard>
     setState(() {
       _busy = true;
       _error = null;
+      _pairNotes = const {};
     });
     var readAgain = false;
     var done = false;
@@ -336,8 +360,12 @@ class _FeishuBridgeCardState extends State<FeishuBridgeCard>
       done = true;
     } catch (cause) {
       final retryAfter = feishuBridgeRetryAfterSeconds(cause);
-      if (retryAfter != null &&
-          feishuBridgeRefusalCode(cause) != 'feishu_pair_check_rate_limited') {
+      if (explain?.call(cause) ?? false) {
+        // Said where it belongs.
+      } else if (retryAfter != null &&
+          feishuBridgeRefusalCode(cause) == 'feishu_pair_check_rate_limited') {
+        _blockPairChecks(Duration(seconds: retryAfter));
+      } else if (retryAfter != null) {
         final minutes = math.max(1, (retryAfter / 60).ceil());
         setState(
           () => _error = (
@@ -390,6 +418,87 @@ class _FeishuBridgeCardState extends State<FeishuBridgeCard>
     _blockedTimer = Timer(wait, () {
       if (mounted) setState(() => _blockedUntil = null);
     });
+  }
+
+  /// Preflight and enable wait out their own 429; the credential forms stay
+  /// usable.
+  void _blockPairChecks(Duration wait) {
+    _pairBlockedTimer?.cancel();
+    final minutes = math.max(1, (wait.inSeconds / 60).ceil());
+    setState(
+      () => _pairChecksBlocked = (
+        until: DateTime.now().add(wait),
+        minutes: minutes,
+      ),
+    );
+    _pairBlockedTimer = Timer(wait, () {
+      if (mounted) setState(() => _pairChecksBlocked = null);
+    });
+  }
+
+  Future<bool> _pair({
+    required String raftChannelId,
+    required String feishuChatId,
+  }) => _mutate(
+    () => _api.pair(raftChannelId: raftChannelId, feishuChatId: feishuChatId),
+  );
+
+  Future<bool> _changePair(String change, FeishuBridgePairRef target) =>
+      _mutate(
+        () => _api.changePair(change, target),
+        // A resume refused because the bot isn't in the group (or that
+        // couldn't be checked) is said under the pair.
+        explain: (cause) {
+          final code = feishuBridgeRefusalCode(cause);
+          if (change != 'resume' ||
+              (code != 'feishu_bot_not_in_chat' &&
+                  code != 'feishu_membership_unverified')) {
+            return false;
+          }
+          setState(
+            () => _pairNotes = {
+              target.bindingId: feishuBridgeErrorMessageId(cause),
+            },
+          );
+          return true;
+        },
+      );
+
+  Future<bool> _enable(List<FeishuBridgePairRef> targets) async {
+    final connection = _response?.connection;
+    if (connection == null) return false;
+    final asked = {
+      for (final target in targets) target.bindingId: target.bindingEpoch,
+    };
+    return _mutate(() async {
+      final answer = await _api.enable(connection.ref, targets);
+      if (mounted) {
+        setState(() {
+          final next = {..._externalAt};
+          for (final entry in answer.results) {
+            if (entry.result == 'external') {
+              final epoch = asked[entry.bindingId];
+              if (epoch != null) next[entry.bindingId] = epoch;
+            } else {
+              next.remove(entry.bindingId);
+            }
+          }
+          _externalAt = next;
+          _pairNotes = {
+            for (final entry in answer.results)
+              entry.bindingId: ?feishuBridgePairResultLabels[entry.result],
+          };
+        });
+      }
+      return answer.provisioning;
+    });
+  }
+
+  /// The deliveries list or a decision was refused for want of authority:
+  /// managing stops and a read says what now.
+  void _deliveriesRefused() {
+    _demote(wasManaging: _managing);
+    unawaited(_load('auto'));
   }
 
   Future<bool> _connect({
@@ -692,6 +801,44 @@ class _FeishuBridgeCardState extends State<FeishuBridgeCard>
             FeishuBridgeConnectionDetails(
               connection: connection,
               managing: managing,
+            ),
+          if (connection != null &&
+              (stage.kind == 'connected' ||
+                  (stage.kind == 'callback' && response.pairs.isNotEmpty)))
+            FeishuBridgePairs(
+              key: ValueKey(
+                '${connection.registrationId}:${connection.connectionEpoch}',
+              ),
+              api: _api,
+              pairs: response.pairs,
+              managing: managing,
+              busy: _busy,
+              outboundReady: response.outboundReady,
+              channels: widget.channels,
+              notes: _pairNotes,
+              externalAt: _externalAt,
+              // While Feishu re-verifies the callback (new keys): existing
+              // pairs keep their controls; pairing more and enabling wait.
+              canAddPairs: stage.kind == 'connected',
+              enableBlockedMinutes: _pairChecksBlocked?.minutes,
+              onPair: _pair,
+              onChangePair: _changePair,
+              onEnable: _enable,
+            ),
+          if (managing &&
+              connection != null &&
+              (stage.kind == 'connected' ||
+                  (stage.kind == 'callback' && response.pairs.isNotEmpty)))
+            FeishuBridgeDeliveriesSection(
+              key: ValueKey(
+                'deliveries:${connection.registrationId}:${connection.connectionEpoch}',
+              ),
+              client: _api,
+              channelNames: {
+                for (final channel in widget.channels) channel.id: channel.name,
+              },
+              revision: _response,
+              onAuthorityLost: _deliveriesRefused,
             ),
           if (managing && connection != null && replacing)
             FeishuBridgeReplaceCredentials(
