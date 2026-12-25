@@ -349,6 +349,36 @@ class RenderTapSlopHost extends RenderProxyBox {
     return child is RenderAbstractViewport;
   }
 
+  /// Whether [position] lies before or after the list [area] scrolls in: a
+  /// touch beside a menu closes it and never picks the item at its edge.
+  /// Across the scrolling the area may be larger than the list (a chip row).
+  bool _scrolledPast(RenderTapArea area, Offset position) {
+    for (
+      RenderObject? r = area.parent;
+      r != null && !identical(r, this);
+      r = r.parent
+    ) {
+      if (r is! RenderAbstractViewport || r is! RenderBox) continue;
+      final box = r as RenderBox;
+      final vertical = switch (r) {
+        RenderViewportBase(:final axis) => axis == Axis.vertical,
+        RenderObjectWithChildMixin<RenderBox>(:final child?) =>
+          child.constraints.maxHeight == double.infinity,
+        _ => true,
+      };
+      final rect = MatrixUtils.transformRect(
+        box.getTransformTo(this),
+        Offset.zero & box.size,
+      );
+      if (vertical
+          ? position.dy < rect.top || position.dy >= rect.bottom
+          : position.dx < rect.left || position.dx >= rect.right) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /// The touch areas that cover [position] from outside their painted box,
   /// nearest first, each with the closest point inside that box.
   List<(RenderTapArea, Offset)> _areasAt(Offset position) {
@@ -375,6 +405,7 @@ class RenderTapSlopHost extends RenderProxyBox {
             : visual.height,
       );
       if (visual.contains(position) || !reach.contains(position)) continue;
+      if (_scrolledPast(area, position)) continue;
       // Inset both closed and open edges: a fractional ancestor transform
       // can round the exact near edge just below zero during the inverse
       // hit-test transform. The routing point must be strictly inside.
