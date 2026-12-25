@@ -88,6 +88,21 @@
                 <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
+        <!-- An Android bubble's window: one conversation (BubbleActivity.kt).
+             Only the system starts it, through the notification's intent. -->
+        <activity
+            android:name=".BubbleActivity"
+            android:exported="false"
+            android:allowEmbedded="true"
+            android:resizeableActivity="true"
+            android:documentLaunchMode="always"
+            android:excludeFromRecents="true"
+            android:theme="@style/NormalTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
+        </activity>
         <!-- One target Activity for cold/warm links. The alias lets the build
              disable HTTPS receiving without disabling OAuth, shares or startup.
              OS verification additionally requires this package + signing key. -->

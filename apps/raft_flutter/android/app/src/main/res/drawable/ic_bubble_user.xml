@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Raft glyph user (packages/raft_ui/lib/src/glyphs.g.dart), for a chat bubble. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:strokeColor="#FF141410"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M19,21V19A4,4 0 0 0 15,15H9A4,4 0 0 0 5,19V21M8,7A4,4 0 1 0 16,7A4,4 0 1 0 8,7" />
+</vector>

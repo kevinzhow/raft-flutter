@@ -3,6 +3,7 @@ package app.raft.raft_flutter
 import android.app.Activity
 import android.app.ActivityManager
 import android.content.Context
+import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.webkit.CookieManager
@@ -29,6 +30,15 @@ internal class RaftEngine private constructor(context: Context, val flutter: Flu
     /** An Activity shows this engine. */
     var attached = false
 
+    /** Every living Activity of this engine: the one that shows it and any it
+     * was taken from (MainActivity behind an open bubble). It ends with the
+     * last one, unless the service keeps it. */
+    val hosts = LinkedHashSet<MainActivity>()
+
+    /** An intent for an Activity that no longer shows the engine; it gets it
+     * once it does again. */
+    var pendingIntent: Intent? = null
+
     /** Dart listens for incoming shares; true for the rest of the engine's life. */
     var shareReceiverReady = false
 
@@ -43,6 +53,7 @@ internal class RaftEngine private constructor(context: Context, val flutter: Flu
     private val systemProxy = NativeProxyBridge(context, flutter)
     private val artifactDownloads = ArtifactDownloadBridge(flutter)
     private val stayOnline = NativeStayOnlineBridge(context, flutter, ::endUnseen)
+    val bubbles = NativeBubbleBridge(context, flutter)
 
     init {
         NativeBatteryBridge(context, flutter)
@@ -112,11 +123,21 @@ internal class RaftEngine private constructor(context: Context, val flutter: Flu
      */
     private fun endUnseen() {
         Handler(Looper.getMainLooper()).postDelayed({
-            if (current === this && !attached && !StayOnlineService.running) {
-                dispose()
-                flutter.destroy()
-            }
+            endUnhosted()
         }, 3000)
+    }
+
+    /** Ends the engine when no Activity and no service needs it any more. */
+    fun endUnhosted() {
+        if (current !== this || attached || hosts.isNotEmpty() || StayOnlineService.running) return
+        dispose()
+        flutter.destroy()
+    }
+
+    /** [from] left the screen while it showed the engine. An Activity it took
+     * the engine from may still be on it (Raft open behind the bubble). */
+    fun returnToVisibleHost(from: MainActivity) {
+        hosts.lastOrNull { it !== from && it.evicted && it.visible }?.takeBack()
     }
 
     /** Right before the engine itself is destroyed. */
@@ -125,14 +146,19 @@ internal class RaftEngine private constructor(context: Context, val flutter: Flu
         artifactDownloads.dispose()
         systemProxy.dispose()
         stayOnline.dispose()
+        bubbles.dispose()
     }
 
     companion object {
         private var current: RaftEngine? = null
 
         /** The engine a new Activity takes over: one that outlived its Activity,
-         * or that the service keeps while the old Activity is still going away. */
-        fun kept(): RaftEngine? = current?.takeIf { !it.attached || StayOnlineService.running }
+         * that the service keeps while the old Activity is still going away, or
+         * that goes to a bubble's Activity or back from it. */
+        fun kept(host: MainActivity): RaftEngine? = current?.takeIf {
+            !it.attached || StayOnlineService.running ||
+                host is BubbleActivity || it.hosts.any { other -> other is BubbleActivity }
+        }
 
         /**
          * What FlutterActivity would create for itself, except that the engine

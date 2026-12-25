@@ -18,6 +18,8 @@ import 'background_notifications.dart'
         quietChannelId,
         quietChannelName;
 import 'content_target.dart';
+import 'bubble_avatar.dart' show BubbleArt;
+import 'conversation_bubbles.dart';
 import 'linux_activation_token.dart';
 import 'linux_desktop_identity.dart';
 import 'windows_notifications.dart';
@@ -43,6 +45,7 @@ class NativeNotificationService extends ChangeNotifier {
     this.linuxDetails,
     LinuxActivationTokens? activationTokens,
     this.androidPermissions = const AndroidPermissions(),
+    ConversationBubbles? bubbles,
     this.ownsSystemIntegration = true,
   }) : // Only the production plugin listens on the member's real session bus.
        _activationTokens =
@@ -51,12 +54,57 @@ class NativeNotificationService extends ChangeNotifier {
        _plugin = plugin ?? FlutterLocalNotificationsPlugin(),
        _platform = platform ?? defaultTargetPlatform,
        _preferences = preferences ?? NotificationPreferenceStore(),
-       _windows = windows ?? WindowsNotifications();
+       _windows = windows ?? WindowsNotifications(),
+       bubbles = bubbles ?? ConversationBubbles.instance;
   final WindowsNotifications _windows;
   final bool ownsSystemIntegration;
 
   /// Android runtime-permission facts (whether a system prompt can still show).
   final AndroidPermissions androidPermissions;
+
+  /// Android conversation bubbles; they post what may bubble.
+  final ConversationBubbles bubbles;
+
+  /// The bubble open now, and whether its notification was to be removed
+  /// meanwhile: Android closes a bubble with its notification, and nobody
+  /// closes a window the person is reading in. See [bubbleClosed].
+  int? _openBubble, _openBubbleSummary;
+  bool _openBubbleRead = false;
+
+  /// A bubble opened on the notification with this [payload].
+  void bubbleOpened(String payload) {
+    int? id, summary;
+    try {
+      final p = jsonDecode(payload) as Map;
+      final conversation = _conversationOf(payload);
+      if (conversation != null) {
+        final scope = '${p['origin']}\n${p['principal']}\n${p['serverId']}';
+        id = conversationNotificationId(scope, conversation);
+        summary = conversationNotificationId(scope, 'summary');
+      }
+    } catch (_) {}
+    if (id == _openBubble) return;
+    bubbleClosed();
+    _openBubble = id;
+    _openBubbleSummary = summary;
+  }
+
+  /// The bubble closed: a conversation read in it leaves the screen now.
+  void bubbleClosed() {
+    final id = _openBubble, read = _openBubbleRead;
+    _openBubble = null;
+    _openBubbleRead = false;
+    if (id == null || !read) return;
+    _tail = _tail.then((_) async {
+      if (_live.values.any((live) => live.id == id)) return;
+      try {
+        await _cancel(id);
+        await _syncSummary();
+      } catch (_) {
+        /* The OS may be offline; the entry is already forgotten. */
+      }
+    });
+  }
 
   final LinuxActivationTokens? _activationTokens;
 
@@ -305,7 +353,7 @@ class NativeNotificationService extends ChangeNotifier {
     // launch target above has already been captured in memory for fresh checks.
     if (available) {
       try {
-        await _cancelAll();
+        await _cancelAll(starting: true);
       } catch (_) {}
     }
     notifyListeners();
@@ -640,7 +688,8 @@ class NativeNotificationService extends ChangeNotifier {
   /// icon badge). A [quiet] post never alerts: it restores or refreshes a
   /// notification (backlog, a changed count) and is allowed while the app is
   /// in the foreground. [seq] is the message's seq in its conversation, which
-  /// `notification:retract` compares ([retractConversation]).
+  /// `notification:retract` compares ([retractConversation]). With a [sender]
+  /// the notification can appear as an Android bubble.
   Future<void> show({
     required String title,
     required String body,
@@ -649,6 +698,7 @@ class NativeNotificationService extends ChangeNotifier {
     bool quiet = false,
     String? conversation,
     int? seq,
+    BubbleSender? sender,
   }) async {
     final epoch = _epoch;
     _tail = _tail.then((_) async {
@@ -674,15 +724,30 @@ class NativeNotificationService extends ChangeNotifier {
         // A count refresh keeps the notification where it is (an alert that
         // already popped up stays on the messages channel) and never alerts.
         final asQuiet = quiet && (previous == null || previous.quiet);
-        await _show(
-          id: id,
-          title: title,
-          body: body,
-          payload: payload,
-          unread: count,
-          quiet: asQuiet,
-          update: previous != null && quiet,
-        );
+        final from = sender ?? (quiet ? previous?.sender : null);
+        if (asQuiet ||
+            from == null ||
+            conversationId == null ||
+            !await _showBubble(
+              id: id,
+              conversation: conversationId,
+              title: title,
+              body: body,
+              payload: payload,
+              unread: count,
+              sender: from,
+              update: previous != null && quiet,
+            )) {
+          await _show(
+            id: id,
+            title: title,
+            body: body,
+            payload: payload,
+            unread: count,
+            quiet: asQuiet,
+            update: previous != null && quiet,
+          );
+        }
         if (key != null) {
           _live[key] = LiveNotice(
             id: id,
@@ -690,6 +755,7 @@ class NativeNotificationService extends ChangeNotifier {
             quiet: asQuiet,
             title: title,
             body: body,
+            sender: from,
             // A count refresh still shows the message it showed, and a late
             // (out-of-order) message never lowers the seq it covers.
             seq: switch ((seq, previous?.seq)) {
@@ -813,6 +879,8 @@ class NativeNotificationService extends ChangeNotifier {
     if (_platform != TargetPlatform.android || _scope == null) return;
     final id = conversationNotificationId(_scope!, 'summary');
     if (_live.isEmpty) {
+      // Removing the group's summary removes the open bubble's too.
+      if (_openBubbleRead) return;
       await _cancel(id);
       return;
     }
@@ -917,17 +985,102 @@ class NativeNotificationService extends ChangeNotifier {
     if (_platform == TargetPlatform.windows) await _windows.present();
   }
 
-  Future<void> _cancelAll() {
+  /// An open bubble stays until it closes, also while the app is [starting]
+  /// and no account is bound yet; signing out removes it with the rest.
+  Future<void> _cancelAll({bool starting = false}) async {
     _live.clear();
-    return _platform == TargetPlatform.windows
+    final keepBubble =
+        _platform == TargetPlatform.android && (starting || _scope != null);
+    if (keepBubble) {
+      // A bubble can start the app: it is open before anything else is.
+      await bubbles.init();
+      if (bubbles.open case final open?) bubbleOpened(open.payload);
+    }
+    if (keepBubble && _openBubble != null) {
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      for (final notice in await android?.getActiveNotifications() ?? const []) {
+        // Removing the group's summary removes the open bubble's too.
+        if (notice.id case final id? when id != _openBubbleSummary) await _cancel(id);
+      }
+      return;
+    }
+    await (_platform == TargetPlatform.windows
         ? _windows.cancelAll()
-        : _plugin.cancelAll();
+        : _plugin.cancelAll());
   }
 
   /// Windows toasts are replaced by id but have no per-id removal yet.
-  Future<void> _cancel(int id) => _platform == TargetPlatform.windows
-      ? Future.value()
-      : _plugin.cancel(id: id);
+  Future<void> _cancel(int id) async {
+    if (_platform == TargetPlatform.windows) return;
+    if (id == _openBubble) {
+      _openBubbleRead = true;
+      return;
+    }
+    await _plugin.cancel(id: id);
+  }
+
+  /// Posts a conversation that Android may show as a bubble. False, posting
+  /// nothing, when it may not: the ordinary notification then goes out.
+  Future<bool> _showBubble({
+    required int id,
+    required String conversation,
+    required String title,
+    required String body,
+    required String payload,
+    required int unread,
+    required BubbleSender sender,
+    required bool update,
+  }) async {
+    if (_platform != TargetPlatform.android || !await bubbles.allowed()) {
+      return false;
+    }
+    // It exists once the plugin posted a first alert.
+    await _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >()
+        ?.createNotificationChannel(
+          const AndroidNotificationChannel(
+            messageChannelId,
+            messageChannelName,
+            description: messageChannelDescription,
+            importance: Importance.high,
+          ),
+        );
+    final dm = Uri.parse(jsonDecode(payload)['uri'] as String).pathSegments;
+    final group = dm.elementAtOrNull(2) != 'dms';
+    final prefix = '${sender.name}: ';
+    BubbleArt? art;
+    try {
+      art = await bubbles.art?.call(payload, sender);
+    } catch (_) {
+      /* The bubble then has Raft's own icon. */
+    }
+    return bubbles.show({
+      'id': id,
+      'conversation': conversation,
+      'channel': messageChannelId,
+      'title': title,
+      'body': group && body.startsWith(prefix)
+          ? body.substring(prefix.length)
+          : body,
+      'payload': payload,
+      'sender': sender.name,
+      'senderId': sender.id,
+      'icon': art?.conversation,
+      'senderIcon': art?.sender,
+      'groupConversation': group,
+      'group': _scope == null ? null : _groupKey,
+      'number': unread,
+      'subText': unread > 1
+          ? localize('{count} unread').replaceAll('{count}', '$unread')
+          : null,
+      'onlyAlertOnce': update,
+    });
+  }
 
   Future<void> _show({
     required int id,
@@ -1027,6 +1180,7 @@ class LiveNotice {
     required this.title,
     required this.body,
     this.seq,
+    this.sender,
   });
   final int id, unread;
   final bool quiet;
@@ -1035,6 +1189,9 @@ class LiveNotice {
   /// The shown message's seq in its conversation (the server envelope's);
   /// null when the poster didn't know it.
   final int? seq;
+
+  /// Who wrote the shown message, for a refresh of its bubble.
+  final BubbleSender? sender;
 }
 
 /// Notification-spec body markup is a tiny HTML subset; message text must show

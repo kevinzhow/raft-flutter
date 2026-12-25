@@ -32,7 +32,7 @@ List<RaftLocation> mobilePageStack(WorkspaceNavigation navigation) {
   final tabs = navigation.mobileTabs;
   final location = navigation.location;
   final guestHome = navigation.guestHome;
-  return phoneStackFor(
+  final stack = phoneStackFor(
     location,
     tabs,
     source: phoneReturnSource(
@@ -47,6 +47,11 @@ List<RaftLocation> mobilePageStack(WorkspaceNavigation navigation) {
     direct: openedDirectly(navigation.entries, navigation.index, location),
     guestHome: guestHome,
   );
+  if (!navigation.objectWindow) return stack;
+  // An object window has only its own pages. Below them there is nothing to go
+  // back to, so in an Android bubble Back is the system's and closes it.
+  final own = stack.where(navigation.showsHere).toList();
+  return own.isEmpty ? [stack.last] : own;
 }
 
 /// Back pops one level of [mobilePageStack]. History only locates the entry to

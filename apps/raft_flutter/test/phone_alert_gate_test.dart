@@ -81,6 +81,7 @@ class _Notifications extends NativeNotificationService {
     bool quiet = false,
     String? conversation,
     int? seq,
+    Object? sender,
   }) async {
     shown.add((title: title, body: body));
     payloads.add(payload);

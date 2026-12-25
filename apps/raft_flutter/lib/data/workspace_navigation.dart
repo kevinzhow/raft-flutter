@@ -100,6 +100,14 @@ class WorkspaceNavigation {
     _closeWindow = close;
   }
 
+  /// The whole workspace again, after a [bindObjectWindow] that was not for
+  /// good: an Android bubble borrows the main workspace.
+  void unbindObjectWindow() {
+    _shows = null;
+    _showInMain = null;
+    _closeWindow = null;
+  }
+
   /// Closes this object window ([bindObjectWindow]); false, doing nothing,
   /// in the main window.
   bool closeObjectWindow() {

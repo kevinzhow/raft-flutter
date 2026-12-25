@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RaftThreadIcon (packages/raft_ui/lib/src/icons.dart), for a chat bubble. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="18"
+    android:viewportHeight="18">
+    <path
+        android:strokeColor="#FF141410"
+        android:strokeWidth="1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M16.25,5V4.25C16.25,3.15 15.35,2.25 14.25,2.25H3.75C2.65,2.25 1.75,3.15 1.75,4.25V11.25C1.75,12.35 2.65,13.25 3.75,13.25H5.75V16.25L7.5,14.85" />
+    <path
+        android:fillColor="#FF141410"
+        android:pathData="M8.75,5.5H15.5C16.6,5.5 17.5,6.4 17.5,7.5V12.25C17.5,13.35 16.6,14.25 15.5,14.25H14V16.75L10.75,14.25H8.75C7.65,14.25 6.75,13.35 6.75,12.25V7.5C6.75,6.4 7.65,5.5 8.75,5.5Z" />
+</vector>

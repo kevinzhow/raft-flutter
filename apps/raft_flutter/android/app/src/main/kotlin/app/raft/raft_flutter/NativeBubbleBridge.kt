@@ -1,0 +1,205 @@
+package app.raft.raft_flutter
+
+import android.app.ActivityManager
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.Person
+import androidx.core.content.ContextCompat
+import androidx.core.content.LocusIdCompat
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+
+/**
+ * Android conversation bubbles (lib/platform/conversation_bubbles.dart).
+ *
+ * The notification plugin has no bubbles, so a conversation that may bubble is
+ * posted here: same id, channel, group, number and tap as the plugin's, plus
+ * what Android asks of a bubble (a long-lived shortcut, MessagingStyle with a
+ * Person, BubbleMetadata). The plugin still removes it.
+ */
+internal class NativeBubbleBridge(private val context: Context, engine: FlutterEngine) {
+    private val channel = MethodChannel(engine.dartExecutor.binaryMessenger, "app.raft/bubbles")
+    private val manager = requireNotNull(ContextCompat.getSystemService(context, NotificationManager::class.java))
+
+    /** The newest payload of each conversation: an open bubble's intent is the
+     * one it was first started with. */
+    private val latest = HashMap<String, String>()
+    private var open: Pair<String, String>? = null
+
+    init {
+        channel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "allowed" -> result.success(allowed())
+                "supported" -> result.success(supported())
+                "current" -> result.success(open?.let(::message))
+                "show" -> try {
+                    show(call)
+                    result.success(true)
+                } catch (e: Exception) {
+                    result.error("bubble", e.javaClass.simpleName, null)
+                }
+                "openSettings" -> result.success(openSettings())
+                "openApp" -> result.success(openApp())
+                "forget" -> {
+                    latest.clear()
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        val ids = ShortcutManagerCompat.getShortcuts(
+                            context,
+                            ShortcutManagerCompat.FLAG_MATCH_DYNAMIC or ShortcutManagerCompat.FLAG_MATCH_CACHED,
+                        ).map { it.id }.filter { it.startsWith(PREFIX) }
+                        if (ids.isNotEmpty()) ShortcutManagerCompat.removeLongLivedShortcuts(context, ids)
+                    }
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    fun opened(conversation: String, payload: String) {
+        open = conversation to (latest[conversation] ?: payload)
+        channel.invokeMethod("opened", message(open!!))
+    }
+
+    fun closed(conversation: String) {
+        if (open?.first != conversation) return
+        open = null
+        channel.invokeMethod("closed", mapOf("conversation" to conversation))
+    }
+
+    private fun message(value: Pair<String, String>) =
+        mapOf("conversation" to value.first, "payload" to value.second)
+
+    private fun supported() = Build.VERSION.SDK_INT >= 30 &&
+        ContextCompat.getSystemService(context, ActivityManager::class.java)?.isLowRamDevice != true
+
+    /** The person lets Raft bubble, all conversations or the ones they pick.
+     * Off is Android's default. */
+    @Suppress("DEPRECATION")
+    private fun allowed() = supported() && if (Build.VERSION.SDK_INT >= 31) {
+        manager.areBubblesEnabled() && manager.bubblePreference != NotificationManager.BUBBLE_PREFERENCE_NONE
+    } else manager.areBubblesAllowed()
+
+    private fun openSettings(): Boolean {
+        for (intent in listOf(
+            Intent(Settings.ACTION_APP_NOTIFICATION_BUBBLE_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")),
+        )) {
+            try {
+                context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return true
+            } catch (_: Exception) {
+            }
+        }
+        return false
+    }
+
+    /** The whole app instead of the bubble. A new task, so Android closes the
+     * bubble's window. */
+    private fun openApp(): Boolean = try {
+        context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (_: Exception) {
+        false
+    }
+
+    private fun show(call: MethodCall) {
+        val id = requireNotNull(call.argument<Int>("id"))
+        val conversation = requireNotNull(call.argument<String>("conversation"))
+        val payload = requireNotNull(call.argument<String>("payload"))
+        val title = call.argument<String>("title").orEmpty()
+        val sender = call.argument<String>("sender")?.takeIf { it.isNotBlank() } ?: title.ifBlank { "Raft" }
+        val icon = picture(call, "icon")
+        val person = Person.Builder().setName(sender).setKey(call.argument<String>("senderId"))
+            .setIcon(picture(call, "senderIcon")).build()
+        val group = call.argument<Boolean>("groupConversation") == true
+        latest[conversation] = payload
+
+        // As the notification plugin's: MainActivity hands it to the plugin.
+        val tap = Intent(context, MainActivity::class.java)
+            .setAction("SELECT_NOTIFICATION")
+            .putExtra("notificationId", id)
+            .putExtra("payload", payload)
+        val shortcut = PREFIX + conversation
+        ShortcutManagerCompat.pushDynamicShortcut(
+            context,
+            ShortcutInfoCompat.Builder(context, shortcut)
+                .setLongLived(true)
+                .setIsConversation()
+                .setLocusId(LocusIdCompat(shortcut))
+                .setShortLabel(title.ifBlank { sender })
+                .setIcon(icon)
+                .setPerson(person)
+                .setIntent(tap)
+                .build(),
+        )
+
+        val bubble = PendingIntent.getActivity(
+            context, id,
+            Intent(context, BubbleActivity::class.java)
+                .setAction("app.raft.BUBBLE")
+                .putExtra(BubbleActivity.EXTRA_CONVERSATION, conversation)
+                .putExtra(BubbleActivity.EXTRA_PAYLOAD, payload),
+            // Android fills in how it starts the bubble's task.
+            PendingIntent.FLAG_UPDATE_CURRENT or
+                (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0),
+        )
+        val style = NotificationCompat.MessagingStyle(Person.Builder().setName("Raft").build())
+            .setGroupConversation(group)
+            .setConversationTitle(if (group) title else null)
+            .addMessage(call.argument<String>("body").orEmpty(), System.currentTimeMillis(), person)
+        val number = call.argument<Int>("number")
+        val notification = NotificationCompat.Builder(context, requireNotNull(call.argument<String>("channel")))
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(call.argument<String>("body"))
+            .setSubText(call.argument<String>("subText"))
+            .setStyle(style)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setShortcutId(shortcut)
+            .setLocusId(LocusIdCompat(shortcut))
+            .setContentIntent(
+                PendingIntent.getActivity(
+                    context, id, tap,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                ),
+            )
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setGroup(call.argument<String>("group"))
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+            .setOnlyAlertOnce(call.argument<Boolean>("onlyAlertOnce") == true)
+            .apply { if (number != null) setNumber(number) }
+            .setBubbleMetadata(
+                NotificationCompat.BubbleMetadata.Builder(bubble, icon).setDesiredHeight(HEIGHT_DP).build(),
+            )
+            .build()
+        NotificationManagerCompat.from(context).notify(id, notification)
+    }
+
+    private fun picture(call: MethodCall, name: String) =
+        call.argument<Map<String, Any>>(name)
+            ?.let { drawBubblePicture(context, it) }
+            ?.let(IconCompat::createWithAdaptiveBitmap)
+            ?: IconCompat.createWithResource(context, R.mipmap.ic_launcher)
+
+    fun dispose() = channel.setMethodCallHandler(null)
+
+    private companion object {
+        const val PREFIX = "raft."
+        const val HEIGHT_DP = 640
+    }
+}

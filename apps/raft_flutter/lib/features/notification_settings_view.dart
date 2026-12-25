@@ -67,6 +67,10 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
   /// Android only: null until known, false while the app is battery optimised.
   bool? batteryExempt;
   int batteryTicket = 0;
+
+  /// Android only: whether Raft may show chat bubbles; null on a phone without
+  /// them.
+  bool? bubblesAllowed;
   bool nativeBusy = false;
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared by the next native action and on a service change.
   String? error;
@@ -89,10 +93,21 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
     }
   }
 
+  Future<void> refreshBubbles() async {
+    if (!android) return;
+    final bubbles = widget.service.bubbles;
+    final allowed = await bubbles.supported() ? await bubbles.allowed() : null;
+    if (mounted && allowed != bubblesAllowed) {
+      setState(() => bubblesAllowed = allowed);
+    }
+  }
+
   /// The person returns from the system screen: read the status again.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(refreshBattery());
+    if (state != AppLifecycleState.resumed) return;
+    unawaited(refreshBattery());
+    unawaited(refreshBubbles());
   }
 
   @override
@@ -100,6 +115,7 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     unawaited(refreshBattery());
+    unawaited(refreshBubbles());
     widget.service.addListener(serviceChanged);
     stayOnline.addListener(serviceChanged);
     bindStore();
@@ -453,9 +469,45 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
           ],
         ),
         if (android) stayOnlineRow(context),
+        if (bubblesAllowed case final allowed?) bubblesRow(context, allowed),
       ],
     );
   }
+
+  /// Android owns the switch: it is off until the person allows it there.
+  RaftSettingsRowSpec bubblesRow(BuildContext context, bool allowed) =>
+      RaftSettingsRowSpec(
+        key: const ValueKey('chat-bubbles'),
+        title: 'Chat bubbles',
+        titleTrailing: RaftBadge(
+          key: const ValueKey('chat-bubbles-status'),
+          label: allowed
+              ? raftTextZh(context, 'Enabled', '已开启')
+              : raftText(context, 'Not enabled'),
+          appearance: RaftBadgeRecipeAppearance.soft,
+          variant: allowed
+              ? RaftBadgeRecipeVariant.success
+              : RaftBadgeRecipeVariant.muted,
+        ),
+        body: [
+          const RaftListRowDescription(
+            'New messages appear as a bubble over other apps. Tap it to read and reply there. Android asks you to allow this for Raft.',
+            wrap: true,
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: RaftButton(
+              key: const ValueKey('chat-bubbles-open-settings'),
+              label: 'Open Bubble Settings',
+              tone: RaftButtonRecipeVariant.outline,
+              size: RaftButtonRecipeSize.md,
+              onPressed: nativeBusy
+                  ? null
+                  : () => nativeAction(widget.service.bubbles.openSettings),
+            ),
+          ),
+        ],
+      );
 
   RaftSettingsRowSpec stayOnlineRow(BuildContext context) =>
       RaftSettingsRowSpec(

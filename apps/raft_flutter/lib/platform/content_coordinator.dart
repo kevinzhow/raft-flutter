@@ -28,14 +28,19 @@ import '../data/task_conversation_thread.dart' show authorizeTaskConversation;
 import '../features/data_export_link.dart'
     show dataExportAddress, isDataExportLink;
 import '../features/invite_accept_view.dart';
+import '../features/workspace_history_controls.dart'
+    show visitWorkspaceHistory;
 import 'app_window.dart';
 import 'live_session_recovery.dart';
 import 'content_target.dart';
+import 'bubble_avatar.dart';
+import 'conversation_bubbles.dart';
 import 'content_links.dart';
 import 'raft_app_links.dart';
 import 'native_notifications.dart';
 import 'background_inbox.dart';
 import 'background_notifications.dart';
+import 'desktop_object_windows.dart';
 import 'desktop_server_notifications.dart';
 import 'notification_localization.dart';
 import 'presence_report.dart';
@@ -177,12 +182,23 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     dockUnread.bind(_workspace);
     reconciler.bind(_workspace);
     notifications.onTap = _tap;
+    if (bubbles.onAndroid) {
+      await bubbles.init();
+      if (_closed) return;
+      bubbles
+        ..onOpened = _bubbleOpened
+        ..onClosed = _bubbleClosed
+        ..art = _bubbleArt;
+      if (bubbles.open case final open?) _bubbleOpened(open.payload);
+    }
     // Desktop startup waits for native activation; unknown mobile lifecycle
     // retains the workspace visibility fallback for incoming notifications.
     notifications.deliveryAllowed = () =>
         !_closed &&
         (!_isDesktop || _appForeground != null) &&
-        !(_appForeground ?? _workspace?.foreground ?? true);
+        // An open bubble shows one conversation; [_attending] knows which.
+        (bubbles.open != null ||
+            !(_appForeground ?? _workspace?.foreground ?? true));
     notifications.addListener(_notificationSettingsChanged);
     if (_isDesktop) {
       desktop = DesktopServerNotifications(notifications: notifications);
@@ -259,6 +275,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     stayOnline.bindAccount(client);
     if (previous != null && previous != dockUnread.counts.notificationAccount) {
       unawaited(notifications.bindAuthenticatedWorkspace(null));
+      unawaited(bubbles.forget());
     }
   }
 
@@ -267,6 +284,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     bindAccount(null);
     if (ownsSystemIntegration) {
       unawaited(notifications.bindAuthenticatedWorkspace(null));
+      unawaited(bubbles.forget());
     }
   }
 
@@ -299,8 +317,113 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     if (workspace != null) {
       if (link != null) receiveLink(link);
       if (tap != null) _tap(tap, replaceInitial: replaceInitial);
+      // After the app root has restored the last place, in this same turn:
+      // that is where closing the bubble goes back to.
+      // ignore: raft_lints/avoid_unreviewed_idle_work -- One microtask per workspace a bubble opens into; never reschedules.
+      if (bubbles.open != null) scheduleMicrotask(_showBubble);
     }
   }
+
+  ConversationBubbles get bubbles => notifications.bubbles;
+
+  /// Where the person was in Raft before a bubble opened: the same workspace
+  /// shows the bubble's conversation, and goes back there when it closes.
+  ({WorkspaceController workspace, String authority, int index, Uri uri})?
+  _beforeBubble;
+
+  void _bubbleOpened(String payload) {
+    notifications.bubbleOpened(payload);
+    _showBubble();
+  }
+
+  Future<BubbleArt?> _bubbleArt(String payload, BubbleSender sender) async {
+    final w = _workspace, target = w == null ? null : _targetOf(payload, w);
+    return w == null || target == null ? null : bubbleArt(w, target, sender);
+  }
+
+  /// Also when the workspace arrives: a bubble can start the app.
+  void _showBubble() {
+    final open = bubbles.open, w = _workspace;
+    if (_closed || open == null || w?.client.user == null) return;
+    final target = _targetOf(open.payload, w!);
+    if (target == null) return;
+    _beforeBubble ??= (
+      workspace: w,
+      authority: w.navigationAuthority,
+      index: w.navigation.index,
+      uri: w.location.uri,
+    );
+    final parent = target.parentMessageId;
+    final object = ObjectWindowRoute(
+      kind: parent == null ? ObjectWindowKind.chat : ObjectWindowKind.thread,
+      key: parent == null ? target.channelId : '${target.channelId}:$parent',
+      location: _destination(w, target, target.kind == 'dm').uri,
+    );
+    w.navigation.unbindObjectWindow();
+    bubbles
+      ..leaveFor = null
+      ..window = BubbleWindow(object, bubbles);
+    unawaited(
+      navigate(target).then((_) {
+        // It may have opened before the window was on the screen, which is
+        // when opening a conversation would not read it.
+        if (bubbles.open == open && identical(_workspace, w)) {
+          unawaited(w.markRead(target.conversationId));
+        }
+      }),
+    );
+    w.notifyListeners();
+  }
+
+  void _bubbleClosed() {
+    notifications.bubbleClosed();
+    final leaveFor = bubbles.leaveFor;
+    bubbles.leaveFor = null;
+    _workspace?.navigation.unbindObjectWindow();
+    _workspace?.notifyListeners();
+    // Its messages must not pull the person back into the conversation.
+    _navigation++;
+    _bubbleView = _viewSize;
+    if (leaveFor != null) {
+      _beforeBubble = null;
+      unawaited(onOpenLocation?.call(leaveFor));
+    }
+  }
+
+  /// The size of the closed bubble's window.
+  Size? _bubbleView;
+  static Size? get _viewSize =>
+      WidgetsBinding.instance.platformDispatcher.implicitView?.physicalSize;
+
+  /// The app is in its own window again: back to where the person was. Not
+  /// sooner: a list laid out in the bubble's size keeps another place.
+  @override
+  void didChangeMetrics() {
+    if (_beforeBubble == null ||
+        bubbles.open != null ||
+        _viewSize == _bubbleView) {
+      return;
+    }
+    final before = _beforeBubble!;
+    _beforeBubble = null;
+    if (!identical(before.workspace, _workspace)) return;
+    unawaited(
+      visitWorkspaceHistory(
+        before.workspace,
+        before.index,
+        authority: before.authority,
+        expectedUri: before.uri,
+      ),
+    );
+  }
+
+  /// The person is looking at [target] or at the whole app: no alert. A
+  /// bubble shows only its own conversation.
+  bool _attending(WorkspaceController w, ContentTarget target) =>
+      switch (bubbles.conversation) {
+        final String open => open == target.conversationId,
+        null => w.foreground || notifications.deliveryAllowed?.call() == false,
+      };
 
   String? get currentScope {
     final c = _workspace?.client;
@@ -549,26 +672,42 @@ class NativeContentCoordinator with WidgetsBindingObserver {
       }
       return;
     }
+    final target = _targetOf(payload, _workspace!);
+    if (target != null) {
+      unawaited(navigate(target, replaceEntry: replaceInitial));
+    }
+  }
+
+  /// What a notification's [payload] opens in [w]; null for another account
+  /// or server. Untrusted platform payloads cannot navigate.
+  static ContentTarget? _targetOf(String payload, WorkspaceController w) {
     try {
       final data = jsonDecode(payload);
-      final c = _workspace!.client;
+      final c = w.client;
       if (data is! Map ||
           data['origin'] != c.origin ||
           data['principal'] != c.user?.id ||
           data['serverId'] != c.serverId ||
           data['uri'] is! String) {
-        return;
+        return null;
       }
       final target = ContentTarget.parse(
         Uri.parse(data['uri']),
         origin: ContentLinks.originFor(c.origin),
       );
-      if (target != null && target.serverId == c.serverId) {
-        unawaited(navigate(target, replaceEntry: replaceInitial));
-      }
+      return target?.serverId == c.serverId ? target : null;
     } catch (_) {
-      /* Untrusted platform payloads cannot navigate. */
+      return null;
     }
+  }
+
+  /// Conversations bubble; a task's comments keep the ordinary notification.
+  static BubbleSender? _bubbleSender(Map push, ContentTarget target) {
+    final id = push['senderId'], type = push['senderType'];
+    final name = push['senderName'];
+    return target.task == null && id is String && type is String && name is String
+        ? (id: id, type: type, name: name)
+        : null;
   }
 
   /// The longest an alert waits for the Activity window to list its message.
@@ -594,7 +733,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
         p['body'] is! String) {
       return;
     }
-    if (w.foreground || notifications.deliveryAllowed?.call() == false) return;
+    if (_attending(w, target)) return;
     final key = '${target.serverId}:${target.messageId}';
     if (_delivered.contains(key) || !_inFlight.add(key)) return;
     try {
@@ -630,9 +769,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
         }
       }
       // The server applied the levels, mutes, pause and quiet hours.
-      if (w.foreground || notifications.deliveryAllowed?.call() == false) {
-        return;
-      }
+      if (_attending(w, target)) return;
       _delivered.add(key);
       if (_delivered.length > 1000) _delivered.remove(_delivered.first);
       // The conversation's Activity count after the window reached this
@@ -670,6 +807,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
         payload: notificationPayload(w.client, target),
         unread: unread,
         seq: notificationSeq(p['seq']),
+        sender: _bubbleSender(p, target),
       );
       if (backgroundRefreshSupported &&
           !_closed &&

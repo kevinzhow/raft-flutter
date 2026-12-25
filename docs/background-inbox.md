@@ -14,6 +14,17 @@ Settings → Notifications → "Stay online in the background" (Android only, of
 - **Google Play** asks for a declaration of the `specialUse` type (its reason is the manifest's `PROPERTY_SPECIAL_USE_FGS_SUBTYPE`).
 - **Not covered:** after a reboot or an app update Raft has to be opened once; only the open server's messages arrive, as with the app open; makers' own app managers can still stop the process. That Motorola force-stops an app swiped from recents (`com.motorola.deviceguard`), exempt or not, until the person sets it to run in the background (Phone manager › Tools › Background running); that setting alone also prevents the freeze. An app cannot read or open it, so after such a stop the page says what happened: `StayOnlineService.stoppedBySystem` reads Android's record of how the last process ended (Android 11+). "Got it" or the switch clears it; it returns only after another stop.
 
+## Android: conversation bubbles
+
+A sample. A message notification can also stand on the screen as Android's own conversation bubble; tapped, a small window shows that one conversation. Android decides whether an app may bubble, and by default it may not: the "Chat bubbles" row in Settings → Notifications opens the system page. Not allowed, or before Android 11, the ordinary notification goes out exactly as it did.
+
+- **What bubbles.** The alerts that come over the live socket for a DM, channel or thread (`NativeNotificationService.show` with a `sender`). Task comments and restored notifications do not. `NativeBubbleBridge` posts the notification under the same id, group and count as the plugin would, with the long-lived shortcut, `Person` and `BubbleMetadata` that Android asks for. Signing out removes the shortcuts.
+- **One engine.** `BubbleActivity` is a `MainActivity` that takes the process's one engine over; a Raft window that lost the engine takes it back when the bubble closes. So there is one session, socket and store, and the bubble opens without starting a second app. The price: Raft itself, visible behind an open bubble (split screen), stands still until the bubble closes.
+- **What it shows.** The desktop's one-conversation window (`ObjectWindowRoute`, `BubbleWindow`): no tabs and no Back of its own. Going anywhere else opens the whole app. When the bubble closes, the coordinator goes back to where the person was, once the app has its own window size again.
+- **Removing notifications.** Android removes a bubble together with its notification, or with the group's summary. The open bubble's notification therefore stays until the bubble closes, also while a bubble starts the app.
+- **Pictures** are drawn on Android's canvas (`NativeBubbleArt`): Flutter cannot draw into an image while Raft has no window.
+- **The process.** Bubbles do not keep it alive; staying online does. A bubble of a stopped process still opens.
+
 ## iOS: periodic refresh
 
 The rest of this page describes iOS BGAppRefresh and the shared polling code (also used by the desktop notifier).

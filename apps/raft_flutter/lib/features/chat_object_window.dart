@@ -15,6 +15,7 @@ import '../data/raft_location.dart';
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
 import '../platform/app_services.dart';
+import '../platform/conversation_bubbles.dart';
 import '../platform/desktop_object_windows.dart';
 import 'artifacts/artifact_content_slot.dart' show artifactAddressTarget;
 import 'artifacts/artifact_place.dart' show showArtifactBesideConversation;
@@ -101,11 +102,12 @@ Future<ObjectWindowOpenResult> openObjectWindow(
 }
 
 /// The object window this engine is; null in the main window or a server
-/// window.
+/// window. An open Android bubble is one too.
 DesktopObjectWindow? objectWindowOf(BuildContext context) =>
     switch (AppServicesScope.maybeReadOf(context)?.desktopWindows) {
       final DesktopObjectWindow window => window,
-      _ => null,
+      // Android: the conversation bubble this app is shown in now.
+      _ => ConversationBubbles.instance.window,
     };
 
 /// The chat window this engine is; null in the main window, a server window

@@ -19,8 +19,15 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
 
-class MainActivity : FlutterActivity() {
+open class MainActivity : FlutterActivity() {
     private lateinit var engine: RaftEngine
+    internal val raft get() = engine
+    /** Another Activity (a bubble's, or this one after a bubble) took the
+     * engine: this window keeps its last picture until [takeBack]. */
+    internal var evicted = false
+        private set
+    internal var visible = false
+        private set
     // This Activity took over an engine that outlived another one.
     private var reattached = false
     // Channels whose handlers use this Activity: cleared when it lets go of the
@@ -33,15 +40,41 @@ class MainActivity : FlutterActivity() {
     private var dictationCapture: NativeDictationCaptureBridge? = null
 
     override fun provideFlutterEngine(context: Context): FlutterEngine {
-        val kept = RaftEngine.kept()
+        val kept = RaftEngine.kept(this)
         reattached = kept != null
         engine = kept ?: RaftEngine.create(
             this, flutterShellArgs.toArray(), dartEntrypointFunctionName, initialRoute, dartEntrypointArgs)
+        engine.hosts.add(this)
         return engine.flutter
     }
 
     // Asked when this Activity is destroyed, or when a new one takes over.
-    override fun shouldDestroyEngineWithHost() = !StayOnlineService.running
+    override fun shouldDestroyEngineWithHost() =
+        !StayOnlineService.running && engine.hosts.none { it !== this }
+
+    override fun detachFromFlutterEngine() {
+        evicted = true
+        super.detachFromFlutterEngine()
+    }
+
+    /** Shows the engine again. FlutterActivity attaches only in onCreate, so
+     * the Activity is rebuilt; Dart never notices more than a new window. */
+    internal fun takeBack() {
+        // Not what opened this Activity: Dart has had that link or share.
+        setIntent(Intent(Intent.ACTION_MAIN).setClass(this, javaClass).putExtras(intent))
+        recreate()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        visible = true
+        if (evicted) takeBack()
+    }
+
+    override fun onStop() {
+        visible = false
+        super.onStop()
+    }
 
     // A kept engine still has its state; nothing saved may be pushed over it.
     override fun shouldRestoreAndSaveState() = !reattached && super.shouldRestoreAndSaveState()
@@ -58,7 +91,7 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // The system rebuilds a destroyed Activity with the intent that first
         // opened it. A kept engine has already received that share.
-        if (savedInstanceState != null && RaftEngine.kept() != null) consumeShare(intent)
+        if (savedInstanceState != null && RaftEngine.kept(this) != null) consumeShare(intent)
         prepareSharedUris(intent)
         super.onCreate(savedInstanceState)
         if (reattached) {
@@ -72,6 +105,9 @@ class MainActivity : FlutterActivity() {
         window.setBackgroundDrawable(LaunchTheme.background(this))
         LaunchTheme.apply(this)
         consumeShare(intent)
+        if (this !is BubbleActivity) {
+            engine.pendingIntent?.let { engine.pendingIntent = null; onNewIntent(it) }
+        }
     }
 
     // The notification plugin reads the intent that opened the Activity only
@@ -414,6 +450,11 @@ class MainActivity : FlutterActivity() {
         ViewCompat.getRootWindowInsets(window.decorView)?.isVisible(WindowInsetsCompat.Type.ime())
 
     override fun onNewIntent(intent: Intent) {
+        if (evicted) {
+            engine.pendingIntent = intent
+            if (visible) takeBack()
+            return
+        }
         prepareSharedUris(intent)
         if (!engine.shareReceiverReady && intent.action in listOf(Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE)) {
             earlyShares.addLast(intent)
@@ -530,6 +571,8 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         earlyShares.clear()
         super.onDestroy()
+        engine.hosts.remove(this)
+        engine.endUnhosted()
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {

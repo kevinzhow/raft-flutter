@@ -127,6 +127,7 @@ class _Notifications extends NativeNotificationService {
     bool quiet = false,
     String? conversation,
     int? seq,
+    Object? sender,
   }) async {
     sent.add(DateTime.now());
   }

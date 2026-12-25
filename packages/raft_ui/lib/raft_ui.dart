@@ -228,6 +228,13 @@ export 'src/report_issue_dialog.dart';
 export 'src/sos_dialog.dart';
 
 export 'src/avatar_content.dart';
+export 'src/avatar_pixel_data.dart'
+    show
+        raftDefaultPixelAvatarKey,
+        raftOttieAvatarKey,
+        raftPixelAvatarColor,
+        raftPixelAvatarData,
+        raftPixelAvatarPalette;
 export 'src/human_avatar_recipe.dart';
 export 'src/human_pixel_avatar.dart'
     show
