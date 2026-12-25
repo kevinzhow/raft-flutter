@@ -7,8 +7,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
+
+export 'im_bridge_connection_page.dart' show ImBridgesConnectionPage;
 
 import '../data/im_bridge_providers.dart';
 import '../data/im_bridge_surface_gate.dart';
@@ -20,13 +23,38 @@ import 'icu_message.dart';
 import 'im_bridge_link_changes.dart';
 import 'im_bridge_link_dialog.dart';
 import 'im_bridge_link_row.dart';
-import 'feishu_bridge_card.dart';
-import 'im_bridges_view.dart';
 import 'management_support.dart' show managementLaunch;
 import 'slack_bridge_contract.dart';
 import 'settings_sub_pages.dart';
 
 String _providerName(String id) => imBridgeProviderDefinition(id)?.name ?? id;
+
+/// Feishu's statement line: who confirmed "Read all messages in associated
+/// group chat", and when (Web `useStatementLine`).
+String? _connectionStatementLine(
+  BuildContext context,
+  WorkspaceController w,
+  ImBridgeGroupMsgStatement? statement,
+) {
+  if (statement == null) return null;
+  final member = w.entityDirectory.member(statement.byUserId);
+  final display = member?['displayName'];
+  final name = member?['name'];
+  final who = display is String && display.isNotEmpty
+      ? display
+      : name is String && name.isNotEmpty
+      ? name
+      : raftText(context, 'a former member');
+  final at = DateTime.tryParse(statement.at)?.toLocal();
+  final date = at == null
+      ? statement.at
+      : DateFormat.MMMd(Localizations.localeOf(context).toLanguageTag())
+            .format(at);
+  return raftFormat(context, 'Confirmed by {who} on {date}', {
+    'who': who,
+    'date': date,
+  });
+}
 
 /// The IM bridges tab when the feature is on: the overview, or nothing while
 /// its flags are unresolved (Web `gatedTabPending` shows the tab waiting; the
@@ -473,6 +501,16 @@ class _ImBridgesSettingsSectionState extends State<ImBridgesSettingsSection> {
                                   openSettingsSubPage(context, page);
                                 }
                               },
+                        statementLine: _connectionStatementLine(
+                          context,
+                          w,
+                          provider.connection?.groupMsgStatement,
+                        ),
+                        nextStatement:
+                            provider.id == 'feishu' &&
+                            provider.canManage &&
+                            provider.connection?.groupMsgStatement == null &&
+                            provider.connection?.state == 'connected',
                       )
                   else
                     for (final definition in imBridgeProviderDefinitions)
@@ -558,11 +596,20 @@ class _ConnectionRow extends StatelessWidget {
     required this.provider,
     required this.onRetry,
     required this.onOpen,
+    this.statementLine,
+    this.nextStatement = false,
   });
 
   final ImBridgeProviderEntry provider;
   final VoidCallback onRetry;
   final VoidCallback? onOpen;
+
+  /// Feishu's "Read all messages in associated group chat" statement line:
+  /// who confirmed it and when.
+  final String? statementLine;
+
+  /// Feishu's connection-wide statement is the next step (owners and admins).
+  final bool nextStatement;
 
   @override
   Widget build(BuildContext context) {
@@ -612,6 +659,7 @@ class _ConnectionRow extends StatelessWidget {
       icuText(context, '{count, plural, one {# channel} other {# channels}}', {
         'count': connection.linkCount,
       }),
+      ?statementLine,
     ].join(' · ');
     final content = [
       const RaftIconTile(glyph: RaftGlyph.arrowLeftRight),
@@ -620,7 +668,7 @@ class _ConnectionRow extends StatelessWidget {
           children: [
             RaftListRowTitle(connection.accountName ?? name),
             RaftListRowSubtitle(subtitle),
-            if (badge != null || problem != null)
+            if (badge != null || problem != null || nextStatement)
               Padding(
                 padding: const EdgeInsets.only(top: RaftSpace.x1),
                 child: Wrap(
@@ -633,9 +681,13 @@ class _ConnectionRow extends StatelessWidget {
                         label: badge,
                         variant: RaftBadgeRecipeVariant.warning,
                       ),
-                    if (problem != null)
+                    if (problem != null || nextStatement)
                       Text(
-                        problem,
+                        problem ??
+                            raftText(
+                              context,
+                              'Next: confirm the “Read all messages in associated group chat” permission',
+                            ),
                         style: t.scale(RaftTypeScale.footnote, color: t.muted),
                       ),
                   ],
@@ -830,117 +882,6 @@ class _ImBridgeChannelField extends StatelessWidget {
           if (next != null) onChanged(next);
         },
       ),
-    );
-  }
-}
-
-/// A provider's connection page (Web `ImBridgeConnectionPage`): the provider
-/// head, then its own connection section (for Slack today, the existing setup
-/// wizard). A provider whose flag is off shows the overview instead.
-class ImBridgesConnectionPage extends StatefulWidget {
-  const ImBridgesConnectionPage({
-    super.key,
-    required this.controller,
-    required this.provider,
-  });
-
-  final WorkspaceController controller;
-  final String provider;
-
-  @override
-  State<ImBridgesConnectionPage> createState() =>
-      _ImBridgesConnectionPageState();
-}
-
-class _ImBridgesConnectionPageState extends State<ImBridgesConnectionPage> {
-  ImBridgesSurfaceGate? _gate;
-  ImBridgesOverview? _overview;
-  int _attempt = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_readGate());
-  }
-
-  Future<void> _readGate() async {
-    final attempt = ++_attempt;
-    final w = widget.controller;
-    try {
-      final gate = await evaluateImBridgesSurfaceGate(
-        w.client,
-        serverId: w.server?.id,
-        role: w.server?.string('role'),
-      );
-      if (mounted && attempt == _attempt) setState(() => _gate = gate);
-      if (!gate.enabled) return;
-      final overview = await ImBridgesApi(w.client).overview();
-      if (mounted && attempt == _attempt) {
-        setState(() => _overview = overview);
-      }
-    } catch (_) {
-      if (mounted && attempt == _attempt) {
-        setState(
-          () => _gate = (resolved: true, enabled: false, providers: const []),
-        );
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final gate = _gate;
-    if (gate == null) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: RaftSpace.x6),
-        child: Center(child: RaftSpinner()),
-      );
-    }
-    if (!gate.providers.contains(widget.provider)) {
-      // Only a provider that is on gets a connection page; an address for one
-      // that is off shows the overview (SettingsPanel `imBridgeConnection`).
-      return ImBridgesSettingsSection(controller: widget.controller);
-    }
-    final w = widget.controller;
-    final entry = _overview?.provider(widget.provider);
-    final providerName = raftText(context, _providerName(widget.provider));
-    return Column(
-      key: ValueKey('im-bridge-connection-page-${widget.provider}'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: RaftSpace.x6,
-      children: [
-        RaftListRowGroup(
-          children: [
-            RaftListRow(
-              variant: RaftListRowVariant.plain,
-              interactive: false,
-              children: [
-                const RaftIconTile(glyph: RaftGlyph.arrowLeftRight),
-                Expanded(
-                  child: RaftListRowBody(
-                    children: [
-                      RaftListRowTitle(
-                        entry?.connection?.accountName ?? providerName,
-                        localize: false,
-                      ),
-                      RaftListRowSubtitle(providerName, localize: false),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        if (widget.provider == 'slack')
-          IMBridgesView(controller: w, embedded: true),
-        if (widget.provider == 'feishu')
-          FeishuBridgeCard(
-            key: ValueKey('feishu-bridge-card-${w.server?.id ?? 'none'}'),
-            controller: w,
-            canManage: entry?.canManage == true,
-            healthReason: entry?.connection?.healthReason,
-          ),
-      ],
     );
   }
 }

@@ -37,10 +37,17 @@ class FeishuBridgeCard extends StatefulWidget {
     required this.controller,
     required this.canManage,
     this.healthReason,
+    this.onShownChange,
   });
 
   final WorkspaceController controller;
   final bool canManage;
+
+  /// Told whenever the connection the card shows changes (set up,
+  /// reconnected, replaced, disconnected), as an opaque key: a page that
+  /// shows more of the same connection reads again then.
+  final void Function(String key, FeishuBridgeConnectionRef? connection)?
+  onShownChange;
 
   /// What the IM bridges overview says is wrong with this connection
   /// (`permission_missing`, …): the Status block keeps a problem it knows and
@@ -62,6 +69,10 @@ class _FeishuBridgeCardState extends State<FeishuBridgeCard>
   /// lately (managers; read after each shown read).
   List<String> _missingScopes = const [];
   int _unsentFiles = 0;
+
+  /// The connection shown, as a key: a change of it is told to
+  /// `onShownChange` once, when the answer that changed it is shown.
+  String? _shownKey;
 
   /// The read of the notes failed: the Status block says its details couldn't
   /// be loaded, with Try again.
@@ -176,6 +187,11 @@ class _FeishuBridgeCardState extends State<FeishuBridgeCard>
       _detailsFor = owner;
       _notesStarted++;
     }
+    final key = connection == null
+        ? 'none'
+        : '${connection.registrationId}:${connection.connectionEpoch}:${connection.installState}:${connection.callbackVerifiedAt == null ? 'unverified' : 'verified'}';
+    final changed = key != _shownKey;
+    _shownKey = key;
     setState(() {
       _response = value;
       if (other) {
@@ -184,6 +200,7 @@ class _FeishuBridgeCardState extends State<FeishuBridgeCard>
         _notesFailed = false;
       }
     });
+    if (changed) widget.onShownChange?.call(key, connection?.ref);
   }
 
   /// The server says this person no longer manages the connection: the
