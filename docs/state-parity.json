@@ -7720,6 +7720,72 @@
         "owner": "WP-APPS",
         "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
       },
+      "apps/raft_flutter/lib/features/im_bridge_connection_page.dart#class:ImBridgesConnectionPage": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner", "dialog"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeConnectionPage: the connection page shell, What syncs table and Feishu group-msg statement section."
+      },
+      "apps/raft_flutter/lib/features/im_bridge_connection_page.dart#class:_FeishuGroupMsgStatementSection": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeConnectionPage: the connection page shell, What syncs table and Feishu group-msg statement section."
+      },
+      "apps/raft_flutter/lib/features/im_bridge_connection_page.dart#class:_FeishuGroupMsgStatementSectionState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeConnectionPage: the connection page shell, What syncs table and Feishu group-msg statement section."
+      },
+      "apps/raft_flutter/lib/features/im_bridge_connection_page.dart#class:_ImBridgesConnectionPageState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner", "dialog"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeConnectionPage: the connection page shell, What syncs table and Feishu group-msg statement section."
+      },
+      "apps/raft_flutter/lib/features/im_bridge_connection_page.dart#class:_WhatSyncs": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeConnectionPage: the connection page shell, What syncs table and Feishu group-msg statement section."
+      },
+      "apps/raft_flutter/lib/features/im_bridge_connection_page.dart#local-function:CLASS:_WhatSyncs/METHOD:build/FUNCTION:direction": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeConnectionPage: the connection page shell, What syncs table and Feishu group-msg statement section."
+      },
+      "apps/raft_flutter/lib/features/im_bridge_connection_page.dart#method:ImBridgesConnectionPage.createState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner", "dialog"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeConnectionPage: the connection page shell, What syncs table and Feishu group-msg statement section."
+      },
+      "apps/raft_flutter/lib/features/im_bridge_connection_page.dart#method:_FeishuGroupMsgStatementSection.createState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeConnectionPage: the connection page shell, What syncs table and Feishu group-msg statement section."
+      },
+      "apps/raft_flutter/lib/features/im_bridge_connection_page.dart#method:_FeishuGroupMsgStatementSectionState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeConnectionPage: the connection page shell, What syncs table and Feishu group-msg statement section."
+      },
+      "apps/raft_flutter/lib/features/im_bridge_connection_page.dart#method:_ImBridgesConnectionPageState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner", "dialog"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeConnectionPage: the connection page shell, What syncs table and Feishu group-msg statement section."
+      },
+      "apps/raft_flutter/lib/features/im_bridge_connection_page.dart#method:_WhatSyncs.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 ImBridgeConnectionPage: the connection page shell, What syncs table and Feishu group-msg statement section."
+      },
       "apps/raft_flutter/lib/features/im_bridges_section.dart#method:_ProviderChooserDialog.createState": {
         "role": "entry_composition",
         "familyRefs": ["list_row", "button", "dialog"],
