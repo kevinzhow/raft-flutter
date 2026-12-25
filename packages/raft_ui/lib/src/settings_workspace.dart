@@ -1,6 +1,7 @@
 // Settings > Workspace pages from the Web client (raft-source 26f77ef):
 // - [RaftServerLabsSection]: SettingsPanel.tsx LabsSection (Labs tab).
 // The app supplies data and callbacks; every class list is resolved here.
+import 'tap_slop.dart' show RaftTapTarget;
 import 'card.dart' show RaftCard;
 
 import 'package:flutter/material.dart';
@@ -702,28 +703,30 @@ class _McpServerCard extends StatelessWidget {
           const SizedBox(height: 12),
           Align(
             alignment: Alignment.centerLeft,
-            child: GestureDetector(
-              key: ValueKey('mcp-tools-toggle-${server.id}'),
-              behavior: HitTestBehavior.opaque,
-              onTap: onToggleTools,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 4,
-                children: [
-                  RaftIcon(
-                    toolsOpen ? RaftGlyph.chevronUp : RaftGlyph.chevronDown,
-                    size: 13,
-                    color: text.muted,
-                  ),
-                  RaftUnderlinedText(
-                    '${server.tools.length} ${server.tools.length == 1 ? 'tool' : 'tools'}',
-                    style: t.scale(
-                      RaftTypeScale.caption,
-                      weight: FontWeight.w700,
-                      color: t.ui.foregroundMuted,
+            child: RaftTapTarget(
+              child: GestureDetector(
+                key: ValueKey('mcp-tools-toggle-${server.id}'),
+                behavior: HitTestBehavior.opaque,
+                onTap: onToggleTools,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 4,
+                  children: [
+                    RaftIcon(
+                      toolsOpen ? RaftGlyph.chevronUp : RaftGlyph.chevronDown,
+                      size: 13,
+                      color: text.muted,
                     ),
-                  ),
-                ],
+                    RaftUnderlinedText(
+                      '${server.tools.length} ${server.tools.length == 1 ? 'tool' : 'tools'}',
+                      style: t.scale(
+                        RaftTypeScale.caption,
+                        weight: FontWeight.w700,
+                        color: t.ui.foregroundMuted,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

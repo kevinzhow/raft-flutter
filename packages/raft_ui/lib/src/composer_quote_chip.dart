@@ -45,7 +45,6 @@ class RaftComposerQuoteChip extends StatelessWidget {
   static const _desktopHeight = 26.0;
   static const _compactHeight = 30.0;
   static const _desktopAction = 22.0;
-  static const _touchActionHeight = 44.0;
   static final _spaces = RegExp(r'\s+');
 
   @override
@@ -95,7 +94,7 @@ class RaftComposerQuoteChip extends StatelessWidget {
       );
       return touch
           ? RaftTapSlopAnchor(
-              minSize: Size(actionSize, _touchActionHeight),
+              minSize: const Size.square(RaftTapTarget.tapTarget),
               includePointerRelease: true,
               child: button,
             )

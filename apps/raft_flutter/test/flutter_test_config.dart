@@ -2,15 +2,18 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/rendering.dart' show debugDisableShadows;
 import 'package:flutter/services.dart'
     show MethodChannel, MissingPluginException;
+import 'package:flutter/widgets.dart' show Widget;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:leak_tracker_flutter_testing/leak_tracker_flutter_testing.dart';
 import 'package:raft_flutter/platform/video_frame_probe.dart'
     show VideoFrameProbe;
 import 'package:raft_flutter/data/source_time_formatter.dart'
     show initializeSourceTimeFormatting;
+import 'package:raft_ui/raft_ui.dart' show RaftInteraction, RaftTapSlopHost;
 
 import '../../../tool/testing/impact_probe.dart';
 import '../../../tool/testing/matrix_leaks.dart';
@@ -79,6 +82,15 @@ class RaftTestBinding extends AutomatedTestWidgetsFlutterBinding {
 
   /// Set in `main` to observe the semantics updates each frame sends.
   static ui.SemanticsUpdateBuilder Function()? semanticsBuilderFactory;
+
+  /// Touches go through the same single host as in the app (app_viewport.dart).
+  @override
+  Widget wrapWithDefaultView(Widget rootWidget) => super.wrapWithDefaultView(
+    RaftTapSlopHost(
+      enabled: RaftInteraction.platformIsTouch(defaultTargetPlatform),
+      child: rootWidget,
+    ),
+  );
 
   @override
   bool get disableShadows => !_visibleShadows;

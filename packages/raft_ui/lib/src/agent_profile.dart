@@ -4,6 +4,7 @@
 // components/member/HumanDetailPanel.tsx). Data loading stays in the app; the
 // widgets here take plain view data and callbacks. Values cite the Tailwind
 // classes / raft-ui recipes they come from.
+import 'tap_slop.dart' show RaftTapTarget;
 import 'card.dart' show RaftCard;
 import 'follow_newest_list.dart' show RaftFollowNewestList;
 import 'hover_region.dart';
@@ -1509,10 +1510,12 @@ class _RaftActivityLogRowState extends State<RaftActivityLogRow> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 e.expandable
-                    ? GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => setState(() => expanded = !expanded),
-                        child: titleRow,
+                    ? RaftTapTarget(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => setState(() => expanded = !expanded),
+                          child: titleRow,
+                        ),
                       )
                     : titleRow,
                 if (detail != null && detail.isNotEmpty)
@@ -1664,34 +1667,36 @@ class _RaftActivityRowState extends State<_RaftActivityRow> {
     final title = e.expandable
         ? RaftHoverRegion(
             cursor: SystemMouseCursors.click,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => setState(() => expanded = !expanded),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(child: RaftCssText(e.title, style: primary)),
-                  // Web ExpandableEntry: the Subagent badge follows the title
-                  // and precedes the chevron.
-                  if (e.badge != null) ...[
-                    const SizedBox(width: 6),
-                    RaftRecipeBadge(
-                      e.badge!,
-                      appearance: RaftBadgeRecipeAppearance.outline,
-                      variant: RaftBadgeRecipeVariant.default_,
-                      mono: true,
+            child: RaftTapTarget(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => setState(() => expanded = !expanded),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(child: RaftCssText(e.title, style: primary)),
+                    // Web ExpandableEntry: the Subagent badge follows the title
+                    // and precedes the chevron.
+                    if (e.badge != null) ...[
+                      const SizedBox(width: 6),
+                      RaftRecipeBadge(
+                        e.badge!,
+                        appearance: RaftBadgeRecipeAppearance.outline,
+                        variant: RaftBadgeRecipeVariant.default_,
+                        mono: true,
+                      ),
+                    ],
+                    const SizedBox(width: 4),
+                    Transform.rotate(
+                      angle: expanded ? 1.5708 : 0,
+                      child: RaftIcon(
+                        RaftGlyph.chevronRight,
+                        size: 12,
+                        color: strong,
+                      ),
                     ),
                   ],
-                  const SizedBox(width: 4),
-                  Transform.rotate(
-                    angle: expanded ? 1.5708 : 0,
-                    child: RaftIcon(
-                      RaftGlyph.chevronRight,
-                      size: 12,
-                      color: strong,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           )

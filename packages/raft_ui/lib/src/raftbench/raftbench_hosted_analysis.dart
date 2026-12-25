@@ -396,17 +396,19 @@ class _Analysis extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            GestureDetector(
-                              onTap: () => onOpenAgent(agent.agentId),
-                              child: MouseRegion(
-                                cursor: SystemMouseCursors.click,
-                                child: Text(
-                                  agent.name,
-                                  style: ty
-                                      .callout(weight: FontWeight.w600)
-                                      .copyWith(
-                                        decoration: TextDecoration.underline,
-                                      ),
+                            RaftTapTarget(
+                              child: GestureDetector(
+                                onTap: () => onOpenAgent(agent.agentId),
+                                child: MouseRegion(
+                                  cursor: SystemMouseCursors.click,
+                                  child: Text(
+                                    agent.name,
+                                    style: ty
+                                        .callout(weight: FontWeight.w600)
+                                        .copyWith(
+                                          decoration: TextDecoration.underline,
+                                        ),
+                                  ),
                                 ),
                               ),
                             ),

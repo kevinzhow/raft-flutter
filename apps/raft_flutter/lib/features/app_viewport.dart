@@ -108,40 +108,44 @@ Widget buildRaftApplication({
     locale: locale,
     supportedLocales: supportedDisplayLocales,
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    builder: (context, child) => router.withHoverDismiss(
-      RaftHoverScope.forPlatform(
-        child: AppWindowCommands(
-          navigatorKey: router.navigatorKey,
-          openSection: workspace?.setSection,
-          child: AppServicesHost(
-            services: services,
-            ownsAppUpdate: ownsAppUpdate,
-            session: session,
-            onLogout: onLogout,
-            cache: cache,
+    builder: (context, child) => RaftTapSlopHost(
+      // Small controls everywhere get their full 48 px touch area.
+      enabled: RaftInteraction.of(context).touch,
+      child: router.withHoverDismiss(
+        RaftHoverScope.forPlatform(
+          child: AppWindowCommands(
             navigatorKey: router.navigatorKey,
-            // An object window shows its own-app links here
-            // (desktop_object_windows.dart, chat_object_window.dart).
-            onNavigate: (location) => showObjectWindowLocation(
-              location,
-              workspace: () => workspace,
-              open: openLocation,
-            ),
-            child: buildAppViewport(
-              screenshotKey: screenshotKey,
-              workspace: workspace,
-              // A chat window has no workspace top bar: the plain title bar
-              // stays above its conversation.
-              integrated:
-                  workspace?.server != null &&
-                  !showServerSelector &&
-                  services.desktopWindows is! DesktopObjectWindow &&
-                  WorkspaceHostScope.showsTopBar(context),
-              coordinator: coordinator,
-              openLocation: openLocation,
-              child: RaftComposerSendKeyScope(
-                sendKey: accountComposerSendKey(session.$1),
-                child: child!,
+            openSection: workspace?.setSection,
+            child: AppServicesHost(
+              services: services,
+              ownsAppUpdate: ownsAppUpdate,
+              session: session,
+              onLogout: onLogout,
+              cache: cache,
+              navigatorKey: router.navigatorKey,
+              // An object window shows its own-app links here
+              // (desktop_object_windows.dart, chat_object_window.dart).
+              onNavigate: (location) => showObjectWindowLocation(
+                location,
+                workspace: () => workspace,
+                open: openLocation,
+              ),
+              child: buildAppViewport(
+                screenshotKey: screenshotKey,
+                workspace: workspace,
+                // A chat window has no workspace top bar: the plain title bar
+                // stays above its conversation.
+                integrated:
+                    workspace?.server != null &&
+                    !showServerSelector &&
+                    services.desktopWindows is! DesktopObjectWindow &&
+                    WorkspaceHostScope.showsTopBar(context),
+                coordinator: coordinator,
+                openLocation: openLocation,
+                child: RaftComposerSendKeyScope(
+                  sendKey: accountComposerSendKey(session.$1),
+                  child: child!,
+                ),
               ),
             ),
           ),

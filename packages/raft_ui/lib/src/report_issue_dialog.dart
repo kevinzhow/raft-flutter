@@ -1,3 +1,4 @@
+import 'tap_slop.dart' show RaftTapTarget;
 import 'overlays/dialog.dart' show RaftDialog;
 
 // Presentation of the Web agent Report Issue dialog
@@ -267,35 +268,37 @@ class _RaftReportIssueDialogState extends State<RaftReportIssueDialog> {
     constraints: const BoxConstraints(minHeight: 32),
     child: Padding(
       padding: padding,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onChanged == null ? null : () => onChanged(!value),
-        child: Row(
-          key: key,
-          crossAxisAlignment: align,
-          children: [
-            RaftCheckbox(
-              value: value,
-              onChanged: onChanged,
-              semanticLabel: label,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child:
-                  labelWidget ??
-                  RaftCssText(
-                    label,
-                    style:
-                        style ??
-                        _type(
-                          t,
-                          RaftTypeScale.callout,
-                          weight: FontWeight.w600,
-                          color: t.ui.foreground,
-                        ),
-                  ),
-            ),
-          ],
+      child: RaftTapTarget(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onChanged == null ? null : () => onChanged(!value),
+          child: Row(
+            key: key,
+            crossAxisAlignment: align,
+            children: [
+              RaftCheckbox(
+                value: value,
+                onChanged: onChanged,
+                semanticLabel: label,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child:
+                    labelWidget ??
+                    RaftCssText(
+                      label,
+                      style:
+                          style ??
+                          _type(
+                            t,
+                            RaftTypeScale.callout,
+                            weight: FontWeight.w600,
+                            color: t.ui.foreground,
+                          ),
+                    ),
+              ),
+            ],
+          ),
         ),
       ),
     ),

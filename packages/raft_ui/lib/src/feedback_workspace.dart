@@ -42,6 +42,7 @@ import 'recipes/segmented_control.g.dart';
 import 'recipes/textarea_counter.g.dart';
 import 'system_inset.dart';
 import 'text_scaling.dart' show RaftChrome, RaftScaled;
+import 'tap_slop.dart';
 import 'theme.dart';
 import 'tokens/raft_tokens.g.dart';
 import 'tooltip.dart' show RaftTooltip;
@@ -623,18 +624,20 @@ class _PendingAttachment extends StatelessWidget {
           Positioned(
             top: -6,
             right: -6,
-            child: RaftButton(
-              label: '',
-              uiVariant: RaftButtonVariant.outline,
-              uiSize: RaftButtonSize.iconXs,
-              visualWidth: 24,
-              visualHeight: 24,
-              expandTouchTarget: false,
-              glyph: RaftGlyph.x,
-              glyphSize: 12,
-              tooltip: '${raftText(context, 'Remove')} ${file.name}',
-              disabled: busy || onRemove == null,
-              onPressed: onRemove,
+            child: RaftTapTarget(
+              child: RaftButton(
+                label: '',
+                uiVariant: RaftButtonVariant.outline,
+                uiSize: RaftButtonSize.iconXs,
+                visualWidth: 24,
+                visualHeight: 24,
+                expandTouchTarget: false,
+                glyph: RaftGlyph.x,
+                glyphSize: 12,
+                tooltip: '${raftText(context, 'Remove')} ${file.name}',
+                disabled: busy || onRemove == null,
+                onPressed: onRemove,
+              ),
             ),
           ),
         ],

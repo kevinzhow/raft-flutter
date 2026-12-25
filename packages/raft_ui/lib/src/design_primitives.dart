@@ -895,6 +895,7 @@ class RaftControl extends StatelessWidget {
   @override
   Widget build(BuildContext context) => asButton();
 
+  /// A control laid out smaller than a finger keeps a full touch area.
   Widget asButton({
     String? label,
     RaftGlyph? glyph,
@@ -907,75 +908,79 @@ class RaftControl extends StatelessWidget {
     // Tab/sidebar appearances belong to their own component family, not the
     // Button variant axis. They keep the shared input and original surface.
     if (tab || kind == RaftControlKind.sidebar) {
-      return RaftInteractive(
+      return RaftTapTarget(
+        child: RaftInteractive(
+          onPressed: onPressed,
+          activateOnPointerTap: activateOnPointerTap,
+          busy: busy,
+          focusNode: focusNode,
+          focusOnPointer: focusOnPointer,
+          tooltip: tooltip,
+          semanticLabel: semanticLabel,
+          semanticContainer: false,
+          expandTouchTarget: false,
+          button: !tab,
+          checked: tab ? selected : null,
+          inMutuallyExclusiveGroup: tab,
+          selected: kind == RaftControlKind.sidebar ? selected : null,
+          inertWhenDisabled: inertWhenDisabled,
+          builder: (context, state) => _RaftLegacyControlSurface(this, state),
+        ),
+      );
+    }
+    final square = visualWidth != null && visualWidth == visualHeight;
+    return RaftTapTarget(
+      child: RaftButton(
+        label: label ?? '',
+        child: label == null && glyph == null
+            ? (busy && child is RaftSpinner ? const SizedBox() : child)
+            : null,
+        glyph: glyph,
+        trailingGlyph: trailingGlyph,
         onPressed: onPressed,
         activateOnPointerTap: activateOnPointerTap,
         busy: busy,
+        variant: variant,
+        uiVariant:
+            uiVariant ??
+            (kind == RaftControlKind.textLink ? RaftButtonVariant.link : null),
+        uiSize: kind == RaftControlKind.textLink
+            ? RaftButtonSize.inline
+            : square
+            ? (visualHeight <= 24
+                  ? RaftButtonSize.iconXs
+                  : visualHeight <= 28
+                  ? RaftButtonSize.iconSm
+                  : visualHeight <= 32
+                  ? RaftButtonSize.iconMd
+                  : RaftButtonSize.iconLg)
+            : null,
+        visualHeight: visualHeight,
+        visualWidth: square ? null : visualWidth,
+        minimumTargetSize: minimumTargetSize,
+        layoutTouchTarget: true,
+        semanticContainer: false,
+        expandTouchTarget: false,
         focusNode: focusNode,
         focusOnPointer: focusOnPointer,
         tooltip: tooltip,
         semanticLabel: semanticLabel,
-        semanticContainer: false,
-        expandTouchTarget: false,
-        button: !tab,
-        checked: tab ? selected : null,
-        inMutuallyExclusiveGroup: tab,
-        selected: kind == RaftControlKind.sidebar ? selected : null,
+        toggled: kind == RaftControlKind.savedAction ? selected : null,
         inertWhenDisabled: inertWhenDisabled,
-        builder: (context, state) => _RaftLegacyControlSurface(this, state),
-      );
-    }
-    final square = visualWidth != null && visualWidth == visualHeight;
-    return RaftButton(
-      label: label ?? '',
-      child: label == null && glyph == null
-          ? (busy && child is RaftSpinner ? const SizedBox() : child)
-          : null,
-      glyph: glyph,
-      trailingGlyph: trailingGlyph,
-      onPressed: onPressed,
-      activateOnPointerTap: activateOnPointerTap,
-      busy: busy,
-      variant: variant,
-      uiVariant:
-          uiVariant ??
-          (kind == RaftControlKind.textLink ? RaftButtonVariant.link : null),
-      uiSize: kind == RaftControlKind.textLink
-          ? RaftButtonSize.inline
-          : square
-          ? (visualHeight <= 24
-                ? RaftButtonSize.iconXs
-                : visualHeight <= 28
-                ? RaftButtonSize.iconSm
-                : visualHeight <= 32
-                ? RaftButtonSize.iconMd
-                : RaftButtonSize.iconLg)
-          : null,
-      visualHeight: visualHeight,
-      visualWidth: square ? null : visualWidth,
-      minimumTargetSize: minimumTargetSize,
-      layoutTouchTarget: true,
-      semanticContainer: false,
-      expandTouchTarget: false,
-      focusNode: focusNode,
-      focusOnPointer: focusOnPointer,
-      tooltip: tooltip,
-      semanticLabel: semanticLabel,
-      toggled: kind == RaftControlKind.savedAction ? selected : null,
-      inertWhenDisabled: inertWhenDisabled,
-      padding: padding?.resolve(TextDirection.ltr),
-      styleBuilder: recipe == null && !flexibleHeight
-          ? null
-          : (context, state, root) {
-              final tokens = RaftTokens.of(context);
-              final sourceShape =
-                  tokens.option('iconButton.surface', or: 'generic') ==
-                      'generic' &&
-                  tokens.option('press.effect', or: 'overlay') == 'overlay';
-              return !useComponentRecipe && sourceShape
-                  ? root
-                  : _raftControlButtonStyle(context, this, state, root);
-            },
+        padding: padding?.resolve(TextDirection.ltr),
+        styleBuilder: recipe == null && !flexibleHeight
+            ? null
+            : (context, state, root) {
+                final tokens = RaftTokens.of(context);
+                final sourceShape =
+                    tokens.option('iconButton.surface', or: 'generic') ==
+                        'generic' &&
+                    tokens.option('press.effect', or: 'overlay') == 'overlay';
+                return !useComponentRecipe && sourceShape
+                    ? root
+                    : _raftControlButtonStyle(context, this, state, root);
+              },
+      ),
     );
   }
 }
@@ -3156,8 +3161,7 @@ class RaftTextLink extends StatelessWidget {
           ? 16
           : (scale?.lineHeight ?? 20),
       flexibleHeight: variant != RaftTextLinkVariant.saved,
-      // The Web link has no touch inflation: it keeps its own box, and the
-      // caller extends the hit area (RaftTouchTarget) where a finger needs it.
+      // The link keeps the Web's own box; only its touch area is larger.
       minimumTargetSize: variant == RaftTextLinkVariant.saved ? null : 0,
       // raft-ui `disabled:text-foreground-disabled`: the colour, not a dimming.
       inertWhenDisabled: variant != RaftTextLinkVariant.saved,
@@ -3829,7 +3833,7 @@ class RaftTouchTarget extends SingleChildRenderObjectWidget {
       r.minSize = minSize;
 }
 
-class _RenderTouchTarget extends RenderProxyBox {
+class _RenderTouchTarget extends RenderProxyBox with RenderTapArea {
   _RenderTouchTarget(this._minSize);
   Size _minSize;
   set minSize(Size v) {
@@ -3863,6 +3867,9 @@ class _RenderTouchTarget extends RenderProxyBox {
     }
     return false;
   }
+
+  @override
+  Rect get tapArea => _target;
 
   @override
   Rect get semanticBounds => _target;

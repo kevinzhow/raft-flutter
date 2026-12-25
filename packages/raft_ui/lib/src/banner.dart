@@ -1,3 +1,4 @@
+import 'tap_slop.dart' show RaftTapTarget;
 import 'agent_create_form.dart' show RaftAgentInlineText;
 import 'hover_region.dart';
 import 'banner_recipe.dart';
@@ -544,12 +545,14 @@ class _TailedDescription extends StatelessWidget {
             padding: const EdgeInsets.only(left: 4),
             child: RaftHoverRegion(
               cursor: SystemMouseCursors.click,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: tail.onPressed,
-                child: RaftUnderlinedText(
-                  raftText(context, tail.label),
-                  style: style.copyWith(fontWeight: tailWeight),
+              child: RaftTapTarget(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: tail.onPressed,
+                  child: RaftUnderlinedText(
+                    raftText(context, tail.label),
+                    style: style.copyWith(fontWeight: tailWeight),
+                  ),
                 ),
               ),
             ),

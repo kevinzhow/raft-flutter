@@ -6,6 +6,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'tap_slop.dart' show RaftTapTarget;
 import 'dialog_surface.dart';
 import 'error_presentation.dart' show RaftErrorBanner;
 import 'form_controls.dart' show RaftPrefixedInput;
@@ -217,11 +218,13 @@ class RaftForwardDesktopDialog extends StatelessWidget {
                                       style: eyebrowStyle,
                                     ),
                                     if (showClear)
-                                      GestureDetector(
-                                        onTap: onClear,
-                                        child: RaftUnderlinedText(
-                                          clearLabel ?? '',
-                                          style: clearStyle,
+                                      RaftTapTarget(
+                                        child: GestureDetector(
+                                          onTap: onClear,
+                                          child: RaftUnderlinedText(
+                                            clearLabel ?? '',
+                                            style: clearStyle,
+                                          ),
                                         ),
                                       ),
                                   ],

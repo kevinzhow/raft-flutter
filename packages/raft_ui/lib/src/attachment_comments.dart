@@ -21,6 +21,7 @@ import 'recipes/message_reference.g.dart';
 import 'recipes/panel_header.g.dart';
 import 'system_inset.dart';
 import 'text_scaling.dart' show RaftScaled;
+import 'tap_slop.dart';
 import 'theme.dart';
 import 'tokens/tokens.dart' show RaftTypeScale;
 import 'tooltip.dart';
@@ -105,17 +106,20 @@ class RaftCommentAnchorChip extends StatelessWidget {
           ),
           if (onRemove != null) ...[
             const SizedBox(width: 4),
-            RaftInteractive(
-              onPressed: onRemove,
-              expandTouchTarget: false,
-              semanticLabel: removeLabel ?? raftText(context, 'Remove Anchor'),
-              tooltip: removeLabel ?? raftText(context, 'Remove Anchor'),
-              builder: (_, state) => RaftIcon(
-                RaftGlyph.x,
-                size: 12,
-                color: state.hovered || state.focusVisible
-                    ? t.strong
-                    : t.ui.foregroundMuted,
+            RaftTapTarget(
+              child: RaftInteractive(
+                onPressed: onRemove,
+                expandTouchTarget: false,
+                semanticLabel:
+                    removeLabel ?? raftText(context, 'Remove Anchor'),
+                tooltip: removeLabel ?? raftText(context, 'Remove Anchor'),
+                builder: (_, state) => RaftIcon(
+                  RaftGlyph.x,
+                  size: 12,
+                  color: state.hovered || state.focusVisible
+                      ? t.strong
+                      : t.ui.foregroundMuted,
+                ),
               ),
             ),
           ],

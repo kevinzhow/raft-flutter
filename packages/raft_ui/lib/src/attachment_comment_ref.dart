@@ -4,6 +4,7 @@
 // server resolved it), and the anchor's quote follows in a left-ruled block.
 import 'package:flutter/material.dart';
 
+import 'tap_slop.dart' show RaftTapTarget;
 import 'localization.dart';
 import 'message_reference_chip.dart';
 import 'theme.dart';
@@ -64,10 +65,12 @@ class RaftAttachmentCommentRef extends StatelessWidget {
                 ? chip
                 : Semantics(
                     link: true,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: onJump,
-                      child: chip,
+                    child: RaftTapTarget(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: onJump,
+                        child: chip,
+                      ),
                     ),
                   ),
           ),

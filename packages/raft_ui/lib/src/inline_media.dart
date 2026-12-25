@@ -3,6 +3,7 @@
 // The app owns the media: URL, download, decoding, play state.
 import 'dart:math' as math;
 
+import 'tap_slop.dart' show RaftTapTarget;
 import 'hover_region.dart';
 
 import 'package:flutter/material.dart';
@@ -114,23 +115,28 @@ class _RaftInlineVideoState extends State<RaftInlineVideo> {
       fontWeight: weight,
       color: Colors.white.withValues(alpha: alpha),
     );
-    Widget link(
-      Key key,
-      RaftGlyph glyph,
-      String label,
-      VoidCallback? onTap,
-    ) => GestureDetector(
-      key: key,
-      onTap: onTap,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 4,
-        children: [
-          RaftIcon(glyph, size: 13, color: Colors.white.withValues(alpha: .75)),
-          Text(raftText(context, label), style: style(.75, FontWeight.w400)),
-        ],
-      ),
-    );
+    Widget link(Key key, RaftGlyph glyph, String label, VoidCallback? onTap) =>
+        RaftTapTarget(
+          child: GestureDetector(
+            key: key,
+            onTap: onTap,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 4,
+              children: [
+                RaftIcon(
+                  glyph,
+                  size: 13,
+                  color: Colors.white.withValues(alpha: .75),
+                ),
+                Text(
+                  raftText(context, label),
+                  style: style(.75, FontWeight.w400),
+                ),
+              ],
+            ),
+          ),
+        );
     final extra = widget.onRetry != null || widget.onNetworkSettings != null;
     final body = Column(
       mainAxisSize: MainAxisSize.min,
@@ -274,17 +280,19 @@ class _RaftInlineVideoState extends State<RaftInlineVideo> {
                           cursor: SystemMouseCursors.click,
                           onEnter: (_) => setState(() => actionHovered = true),
                           onExit: (_) => setState(() => actionHovered = false),
-                          child: GestureDetector(
-                            key: const Key('inline-video-expand'),
-                            behavior: HitTestBehavior.opaque,
-                            onTap: widget.onOpenPreview,
-                            child: RaftRecipeBox(
-                              style: action,
-                              tokens: rt,
-                              width: 24,
-                              height: 24,
-                              child: const Center(
-                                child: RaftIcon(RaftGlyph.eye, size: 12),
+                          child: RaftTapTarget(
+                            child: GestureDetector(
+                              key: const Key('inline-video-expand'),
+                              behavior: HitTestBehavior.opaque,
+                              onTap: widget.onOpenPreview,
+                              child: RaftRecipeBox(
+                                style: action,
+                                tokens: rt,
+                                width: 24,
+                                height: 24,
+                                child: const Center(
+                                  child: RaftIcon(RaftGlyph.eye, size: 12),
+                                ),
                               ),
                             ),
                           ),
@@ -747,17 +755,19 @@ class RaftInlineAudio extends StatelessWidget {
       RaftGlyph glyph,
       String label,
       VoidCallback? onTap,
-    ) => GestureDetector(
-      key: key,
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: RaftSpace.x1_5,
-        children: [
-          RaftIcon(glyph, size: 14, color: ui.foregroundMuted),
-          RaftCssText(raftText(context, label), style: wellTextStyle),
-        ],
+    ) => RaftTapTarget(
+      child: GestureDetector(
+        key: key,
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: RaftSpace.x1_5,
+          children: [
+            RaftIcon(glyph, size: 14, color: ui.foregroundMuted),
+            RaftCssText(raftText(context, label), style: wellTextStyle),
+          ],
+        ),
       ),
     );
     final Widget body = state == RaftInlineMediaState.ready

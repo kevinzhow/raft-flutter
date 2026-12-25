@@ -5,6 +5,7 @@
 // raft-ui TaskChip variant="inline" (status icon + `#N`), unknown tasks →
 // Badge variant muted. Every visual value resolves from the generated
 // raft-ui recipes.
+import 'tap_slop.dart' show RaftTapTarget;
 import 'hover_region.dart';
 
 import 'package:flutter/material.dart';
@@ -294,17 +295,22 @@ class _ReferenceLinkState extends State<_ReferenceLink> {
         child: RaftHoverRegion(
           // In-message refs keep the arrow cursor (`cursor-default`).
           cursor: SystemMouseCursors.basic,
-          child: GestureDetector(
-            onTap: widget.onTap,
-            child: DecoratedBox(
-              // `focus-visible:outline-2 focus-visible:outline-offset-2`.
-              position: DecorationPosition.foreground,
-              decoration: BoxDecoration(
-                border: focused
-                    ? Border.all(color: RaftTokens.of(context).strong, width: 2)
-                    : null,
+          child: RaftTapTarget(
+            child: GestureDetector(
+              onTap: widget.onTap,
+              child: DecoratedBox(
+                // `focus-visible:outline-2 focus-visible:outline-offset-2`.
+                position: DecorationPosition.foreground,
+                decoration: BoxDecoration(
+                  border: focused
+                      ? Border.all(
+                          color: RaftTokens.of(context).strong,
+                          width: 2,
+                        )
+                      : null,
+                ),
+                child: widget.child,
               ),
-              child: widget.child,
             ),
           ),
         ),

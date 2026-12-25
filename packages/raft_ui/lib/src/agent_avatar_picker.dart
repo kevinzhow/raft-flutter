@@ -238,27 +238,29 @@ class _AvatarChoiceState extends State<_AvatarChoice> {
           child: RaftHoverRegion(
             onEnter: (_) => setState(() => hovered = true),
             onExit: (_) => setState(() => hovered = false),
-            child: GestureDetector(
-              onTap: widget.onPressed,
-              child: Container(
-                width: 44,
-                height: 44,
-                decoration: RaftCssBoxDecoration(
-                  color: fill,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: color, width: 1.5),
-                  boxShadow: focused
-                      ? [
-                          BoxShadow(
-                            color: t.colors['line-strong']!,
-                            spreadRadius: 2,
-                          ),
-                        ]
-                      : null,
+            child: RaftTapTarget(
+              child: GestureDetector(
+                onTap: widget.onPressed,
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: RaftCssBoxDecoration(
+                    color: fill,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: color, width: 1.5),
+                    boxShadow: focused
+                        ? [
+                            BoxShadow(
+                              color: t.colors['line-strong']!,
+                              spreadRadius: 2,
+                            ),
+                          ]
+                        : null,
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  alignment: Alignment.center,
+                  child: widget.child,
                 ),
-                clipBehavior: Clip.antiAlias,
-                alignment: Alignment.center,
-                child: widget.child,
               ),
             ),
           ),

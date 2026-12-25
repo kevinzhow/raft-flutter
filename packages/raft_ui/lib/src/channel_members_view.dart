@@ -1,6 +1,7 @@
 // Web features/channel/ChannelMembers.tsx modal and members-page presentation.
 import 'dart:math' as math;
 
+import 'tap_slop.dart' show RaftTapTarget;
 import 'card.dart' show RaftCard;
 import 'interaction.dart';
 import 'hover_region.dart';
@@ -1050,50 +1051,52 @@ class _MemberSectionState extends State<_MemberSection> {
       height: 32,
       child: RaftHoverRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => setState(() => open = !open),
-          child: Semantics(
-            button: true,
-            expanded: open,
-            child: Padding(
-              padding: trailingChevron
-                  ? const EdgeInsets.fromLTRB(16, 8, 18, 0)
-                  : EdgeInsets.symmetric(horizontal: t.border),
-              child: Row(
-                children: [
-                  if (!trailingChevron) ...[
-                    SizedBox.square(
-                      dimension: 18,
-                      child: Center(child: chevron),
-                    ),
-                    const SizedBox(width: 6),
-                  ] else
-                    const SizedBox(width: 24, height: 18),
-                  Expanded(
-                    child: Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            widget.label,
-                            maxLines: RaftScaled.grows(context) ? null : 1,
-                            overflow: RaftScaled.grows(context)
-                                ? TextOverflow.clip
-                                : TextOverflow.ellipsis,
-                            style: title,
+        child: RaftTapTarget(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => setState(() => open = !open),
+            child: Semantics(
+              button: true,
+              expanded: open,
+              child: Padding(
+                padding: trailingChevron
+                    ? const EdgeInsets.fromLTRB(16, 8, 18, 0)
+                    : EdgeInsets.symmetric(horizontal: t.border),
+                child: Row(
+                  children: [
+                    if (!trailingChevron) ...[
+                      SizedBox.square(
+                        dimension: 18,
+                        child: Center(child: chevron),
+                      ),
+                      const SizedBox(width: 6),
+                    ] else
+                      const SizedBox(width: 24, height: 18),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              widget.label,
+                              maxLines: RaftScaled.grows(context) ? null : 1,
+                              overflow: RaftScaled.grows(context)
+                                  ? TextOverflow.clip
+                                  : TextOverflow.ellipsis,
+                              style: title,
+                            ),
                           ),
-                        ),
-                        // `{" · "}{count}` inside a flex item: the leading space collapses.
-                        Text(' · ${widget.count}', style: countStyle),
-                      ],
+                          // `{" · "}{count}` inside a flex item: the leading space collapses.
+                          Text(' · ${widget.count}', style: countStyle),
+                        ],
+                      ),
                     ),
-                  ),
-                  if (trailingChevron)
-                    SizedBox.square(
-                      dimension: 24,
-                      child: Center(child: chevron),
-                    ),
-                ],
+                    if (trailingChevron)
+                      SizedBox.square(
+                        dimension: 24,
+                        child: Center(child: chevron),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'tap_slop.dart' show RaftTapTarget;
 import 'icons.dart';
 import 'message_rule_row.dart';
 import 'recipe_surface.dart';
@@ -172,39 +173,42 @@ class RaftSystemMessageGroup extends StatelessWidget {
               child: RaftTooltip(
                 message: summary,
                 onlyWhenTruncated: true,
-                child: GestureDetector(
-                  key: toggleKey,
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onToggle,
-                  child: Semantics(
-                    button: true,
-                    expanded: expanded,
-                    child: Padding(
-                      padding: recipe.systemGroupDisclosure.padding,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              summary,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: label,
+                child: RaftTapTarget(
+                  child: GestureDetector(
+                    key: toggleKey,
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onToggle,
+                    child: Semantics(
+                      button: true,
+                      expanded: expanded,
+                      child: Padding(
+                        padding: recipe.systemGroupDisclosure.padding,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                summary,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: label,
+                              ),
                             ),
-                          ),
-                          SizedBox(
-                            width: recipe.systemGroupDisclosure.columnGap ?? 6,
-                          ),
-                          // ChevronRight: rotate-90 closed, -rotate-90 open.
-                          RotatedBox(
-                            quarterTurns: expanded ? 3 : 1,
-                            child: RaftIcon(
-                              RaftGlyph.chevronRight,
-                              size: chevron.width ?? 12,
-                              color: chevron.textStyle(tokens).color,
+                            SizedBox(
+                              width:
+                                  recipe.systemGroupDisclosure.columnGap ?? 6,
                             ),
-                          ),
-                        ],
+                            // ChevronRight: rotate-90 closed, -rotate-90 open.
+                            RotatedBox(
+                              quarterTurns: expanded ? 3 : 1,
+                              child: RaftIcon(
+                                RaftGlyph.chevronRight,
+                                size: chevron.width ?? 12,
+                                color: chevron.textStyle(tokens).color,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

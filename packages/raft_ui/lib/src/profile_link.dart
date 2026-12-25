@@ -2,6 +2,7 @@
 // Computer name and the creator are buttons that underline on hover.
 import 'package:flutter/material.dart';
 
+import 'tap_slop.dart' show RaftTapTarget;
 import 'hover_region.dart';
 
 /// A text-like button: the [child] underlines while the pointer is over it or
@@ -45,16 +46,18 @@ class _RaftProfileLinkState extends State<RaftProfileLink> {
         child: RaftHoverRegion(
           onEnter: (_) => setState(() => hovered = true),
           onExit: (_) => setState(() => hovered = false),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: widget.onPressed,
-            child: DefaultTextStyle.merge(
-              style: TextStyle(
-                decoration: underline
-                    ? TextDecoration.underline
-                    : TextDecoration.none,
+          child: RaftTapTarget(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: widget.onPressed,
+              child: DefaultTextStyle.merge(
+                style: TextStyle(
+                  decoration: underline
+                      ? TextDecoration.underline
+                      : TextDecoration.none,
+                ),
+                child: widget.child,
               ),
-              child: widget.child,
             ),
           ),
         ),

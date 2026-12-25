@@ -2,6 +2,7 @@
 // AppsToolbar, YoursAppsList, DiscoverAppsList, AppsRecommendedSection): the
 // toolbar, the Yours and Discover scopes as [RaftAppCard]s, and the App
 // detail parts. The app supplies the cards and callbacks.
+import 'tap_slop.dart' show RaftTapTarget;
 import 'raft/segmented_control.dart'
     show RaftSegmentedControl, RaftSegmentedOption;
 import 'raft/button.dart';
@@ -1205,29 +1206,31 @@ class _RaftOAuthScopeSummaryState extends State<RaftOAuthScopeSummary> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => setState(() => open = !open),
-                child: Semantics(
-                  button: true,
-                  expanded: open,
-                  child: Row(
-                    children: [
-                      // The `<summary>` disclosure marker.
-                      SizedBox(
-                        width: 14,
-                        height: summary.fontSize!,
-                        child: CustomPaint(
-                          painter: _DisclosureMarker(open, text.strong),
+              RaftTapTarget(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() => open = !open),
+                  child: Semantics(
+                    button: true,
+                    expanded: open,
+                    child: Row(
+                      children: [
+                        // The `<summary>` disclosure marker.
+                        SizedBox(
+                          width: 14,
+                          height: summary.fontSize!,
+                          child: CustomPaint(
+                            painter: _DisclosureMarker(open, text.strong),
+                          ),
                         ),
-                      ),
-                      Flexible(
-                        child: Text(
-                          raftText(context, 'Declared access'),
-                          style: summary,
+                        Flexible(
+                          child: Text(
+                            raftText(context, 'Declared access'),
+                            style: summary,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

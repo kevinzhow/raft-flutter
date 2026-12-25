@@ -3,6 +3,7 @@
 // `<ComposerAttachments>` and the failed-upload alert rows) over the raft-ui
 // `composerAttachment` recipe. The app owns the upload lifecycle and passes a
 // view model; this file never reads files, network or controllers.
+import 'tap_slop.dart' show RaftTapTarget;
 import 'reduced_motion.dart';
 import 'hover_region.dart';
 
@@ -504,23 +505,25 @@ class _AttachmentChipState extends State<_AttachmentChip> {
       label: raftFormat(context, 'Remove {file}', {'file': item.name}),
       excludeSemantics: true,
       onTap: widget.onRemove,
-      child: GestureDetector(
-        key: const ValueKey('composer-attachment-remove'),
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onRemove,
-        child: Container(
-          width: removeSize,
-          height: removeSize,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: ui.layerCard,
-            borderRadius: BorderRadius.circular(stickerRadius),
-            border: Border.all(
-              color: ui.lineStrong,
-              width: raftControlBorderPx(context, 1.5),
+      child: RaftTapTarget(
+        child: GestureDetector(
+          key: const ValueKey('composer-attachment-remove'),
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onRemove,
+          child: Container(
+            width: removeSize,
+            height: removeSize,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: ui.layerCard,
+              borderRadius: BorderRadius.circular(stickerRadius),
+              border: Border.all(
+                color: ui.lineStrong,
+                width: raftControlBorderPx(context, 1.5),
+              ),
             ),
+            child: RaftIcon(RaftGlyph.x, size: 12, color: ui.foreground),
           ),
-          child: RaftIcon(RaftGlyph.x, size: 12, color: ui.foreground),
         ),
       ),
     );
@@ -647,28 +650,30 @@ class _AttachmentChipState extends State<_AttachmentChip> {
           label: raftFormat(context, 'Remove {file}', {'file': item.name}),
           excludeSemantics: true,
           onTap: widget.onRemove,
-          child: GestureDetector(
-            key: const ValueKey('composer-attachment-remove'),
-            behavior: HitTestBehavior.opaque,
-            onTap: widget.onRemove,
-            child: Container(
-              width: size,
-              height: remove.height ?? size,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: remove.backgroundColor?.resolve(resolver),
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: remove.outlineColor?.resolve(resolver) ?? t.panel,
-                    spreadRadius: remove.outlineWidth ?? 2,
-                  ),
-                ],
-              ),
-              child: RaftIcon(
-                RaftGlyph.x,
-                size: 10,
-                color: remove.color?.resolve(resolver),
+          child: RaftTapTarget(
+            child: GestureDetector(
+              key: const ValueKey('composer-attachment-remove'),
+              behavior: HitTestBehavior.opaque,
+              onTap: widget.onRemove,
+              child: Container(
+                width: size,
+                height: remove.height ?? size,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: remove.backgroundColor?.resolve(resolver),
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: remove.outlineColor?.resolve(resolver) ?? t.panel,
+                      spreadRadius: remove.outlineWidth ?? 2,
+                    ),
+                  ],
+                ),
+                child: RaftIcon(
+                  RaftGlyph.x,
+                  size: 10,
+                  color: remove.color?.resolve(resolver),
+                ),
               ),
             ),
           ),
@@ -1182,24 +1187,32 @@ class _FailureRow extends StatelessWidget {
             }),
             excludeSemantics: true,
             onTap: onRetry,
-            child: GestureDetector(
-              key: const ValueKey('composer-attachment-retry'),
-              behavior: HitTestBehavior.opaque,
-              onTap: onRetry,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: t.panel,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: t.colors['line-muted']!, width: 1),
-                  boxShadow: t.themeShadows.xs.paintOrder,
-                ),
-                child: RaftCssText(
-                  raftText(context, 'Tap to retry'),
-                  underline: true,
-                  style: style.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: t.strong,
+            child: RaftTapTarget(
+              child: GestureDetector(
+                key: const ValueKey('composer-attachment-retry'),
+                behavior: HitTestBehavior.opaque,
+                onTap: onRetry,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: t.panel,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: t.colors['line-muted']!,
+                      width: 1,
+                    ),
+                    boxShadow: t.themeShadows.xs.paintOrder,
+                  ),
+                  child: RaftCssText(
+                    raftText(context, 'Tap to retry'),
+                    underline: true,
+                    style: style.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: t.strong,
+                    ),
                   ),
                 ),
               ),
@@ -1212,23 +1225,25 @@ class _FailureRow extends StatelessWidget {
           label: raftFormat(context, 'Remove {file}', {'file': item.name}),
           excludeSemantics: true,
           onTap: onRemove,
-          child: GestureDetector(
-            key: const ValueKey('composer-attachment-remove'),
-            behavior: HitTestBehavior.opaque,
-            onTap: onRemove,
-            child: Container(
-              width: 28,
-              height: 28,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: t.colors['inactive'],
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: t.colors['line-strong']!, width: 1),
-              ),
-              child: RaftIcon(
-                RaftGlyph.x,
-                size: 12,
-                color: t.colors['inactive-foreground'],
+          child: RaftTapTarget(
+            child: GestureDetector(
+              key: const ValueKey('composer-attachment-remove'),
+              behavior: HitTestBehavior.opaque,
+              onTap: onRemove,
+              child: Container(
+                width: 28,
+                height: 28,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: t.colors['inactive'],
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: t.colors['line-strong']!, width: 1),
+                ),
+                child: RaftIcon(
+                  RaftGlyph.x,
+                  size: 12,
+                  color: t.colors['inactive-foreground'],
+                ),
               ),
             ),
           ),

@@ -5,6 +5,7 @@ import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter/material.dart';
 
+import 'tap_slop.dart' show RaftTapTarget;
 import 'channel_header.dart' show raftCollapseWhitespace;
 import 'panel_edge.dart';
 import 'side_panel_frame.dart';
@@ -1096,25 +1097,29 @@ class RaftMembersStrip extends StatelessWidget {
               for (final member in shown)
                 RaftTooltip(
                   message: member.label,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onOpen,
-                    child: Semantics(
-                      button: !details,
-                      label: member.label,
-                      excludeSemantics: true,
-                      child: member.avatar,
+                  child: RaftTapTarget(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onOpen,
+                      child: Semantics(
+                        button: !details,
+                        label: member.label,
+                        excludeSemantics: true,
+                        child: member.avatar,
+                      ),
                     ),
                   ),
                 ),
             if (!loading && overflow > 0)
-              GestureDetector(
-                key: const ValueKey('channel-overflow-members-more'),
-                behavior: HitTestBehavior.opaque,
-                onTap: onOpen,
-                child: _TextTile(
-                  '+$overflow',
-                  extent: details ? tileSize : null,
+              RaftTapTarget(
+                child: GestureDetector(
+                  key: const ValueKey('channel-overflow-members-more'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onOpen,
+                  child: _TextTile(
+                    '+$overflow',
+                    extent: details ? tileSize : null,
+                  ),
                 ),
               ),
             if (onAdd != null)
@@ -1139,22 +1144,24 @@ class RaftMembersStrip extends StatelessWidget {
                           onPressed: loading ? null : onAdd,
                         ),
                       )
-                    : GestureDetector(
-                        key: const ValueKey(
-                          'channel-overflow-members-add-tile',
-                        ),
-                        behavior: HitTestBehavior.opaque,
-                        onTap: loading ? null : onAdd,
-                        child: Semantics(
-                          button: true,
-                          label: raftText(context, addLabel),
-                          excludeSemantics: true,
-                          child: Opacity(
-                            opacity: loading ? .4 : 1,
-                            child: const _TextTile(
-                              '+',
-                              dashed: true,
-                              large: true,
+                    : RaftTapTarget(
+                        child: GestureDetector(
+                          key: const ValueKey(
+                            'channel-overflow-members-add-tile',
+                          ),
+                          behavior: HitTestBehavior.opaque,
+                          onTap: loading ? null : onAdd,
+                          child: Semantics(
+                            button: true,
+                            label: raftText(context, addLabel),
+                            excludeSemantics: true,
+                            child: Opacity(
+                              opacity: loading ? .4 : 1,
+                              child: const _TextTile(
+                                '+',
+                                dashed: true,
+                                large: true,
+                              ),
                             ),
                           ),
                         ),
@@ -1234,49 +1241,53 @@ class RaftMembersStrip extends StatelessWidget {
         children: [
           Semantics(
             button: true,
-            child: GestureDetector(
-              key: const ValueKey('channel-overflow-members-entry'),
-              behavior: HitTestBehavior.opaque,
-              onTap: onOpen,
-              child: RaftScaled.grows(context)
-                  // Heading over summary when they no longer fit one row.
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        headingText,
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            Flexible(child: Text(summary, style: summaryStyle)),
-                            const SizedBox(width: 4),
-                            chevron,
-                          ],
-                        ),
-                      ],
-                    )
-                  : Row(
-                      children: [
-                        headingText,
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
+            child: RaftTapTarget(
+              child: GestureDetector(
+                key: const ValueKey('channel-overflow-members-entry'),
+                behavior: HitTestBehavior.opaque,
+                onTap: onOpen,
+                child: RaftScaled.grows(context)
+                    // Heading over summary when they no longer fit one row.
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          headingText,
+                          const SizedBox(height: 4),
+                          Row(
                             children: [
                               Flexible(
-                                child: Text(
-                                  summary,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: summaryStyle,
-                                ),
+                                child: Text(summary, style: summaryStyle),
                               ),
                               const SizedBox(width: 4),
                               chevron,
                             ],
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      )
+                    : Row(
+                        children: [
+                          headingText,
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    summary,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: summaryStyle,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                chevron,
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
             ),
           ),
           const SizedBox(height: 8),

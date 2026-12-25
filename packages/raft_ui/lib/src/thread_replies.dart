@@ -1,3 +1,4 @@
+import 'tap_slop.dart' show RaftTapTarget;
 import 'hover_region.dart';
 
 import 'package:flutter/material.dart';
@@ -301,11 +302,13 @@ class _RaftThreadRepliesBadgeState extends State<RaftThreadRepliesBadge> {
             : SystemMouseCursors.click,
         onEnter: (_) => setState(() => hovered = true),
         onExit: (_) => setState(() => hovered = false),
-        child: GestureDetector(
-          key: const ValueKey('message-thread-replies-badge'),
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.onPressed,
-          child: badge,
+        child: RaftTapTarget(
+          child: GestureDetector(
+            key: const ValueKey('message-thread-replies-badge'),
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onPressed,
+            child: badge,
+          ),
         ),
       ),
     );

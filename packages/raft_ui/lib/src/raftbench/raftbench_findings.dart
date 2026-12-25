@@ -505,12 +505,14 @@ class _EvidenceChipState extends State<_EvidenceChip> {
       child: ExcludeSemantics(
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
-          child: GestureDetector(
-            onTap: _open,
-            child: RaftReferenceChip(
-              label: label,
-              appearance: const RaftReferenceAppearance(
-                RaftReferenceKind.thread,
+          child: RaftTapTarget(
+            child: GestureDetector(
+              onTap: _open,
+              child: RaftReferenceChip(
+                label: label,
+                appearance: const RaftReferenceAppearance(
+                  RaftReferenceKind.thread,
+                ),
               ),
             ),
           ),

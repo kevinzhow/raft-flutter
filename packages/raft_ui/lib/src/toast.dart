@@ -1,3 +1,4 @@
+import 'tap_slop.dart' show RaftTapTarget;
 import 'hover_region.dart';
 
 import 'dart:async';
@@ -129,13 +130,15 @@ class RaftToast extends StatelessWidget {
             label: raftText(context, 'Close'),
             child: _ToastPaintSnap(
               child: RaftTouchTarget(
-                child: GestureDetector(
-                  key: const Key('toast-close'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onClose,
-                  child: SizedBox.square(
-                    dimension: 16,
-                    child: RaftIcon(RaftGlyph.x, size: 16, color: onHud),
+                child: RaftTapTarget(
+                  child: GestureDetector(
+                    key: const Key('toast-close'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onClose,
+                    child: SizedBox.square(
+                      dimension: 16,
+                      child: RaftIcon(RaftGlyph.x, size: 16, color: onHud),
+                    ),
                   ),
                 ),
               ),
