@@ -44,6 +44,11 @@ const List<SettingsSubPage> settingsSubPages = [
     parentTab: 'im-bridges',
     title: 'Slack',
   ),
+  SettingsSubPage(
+    id: 'im-bridges/feishu',
+    parentTab: 'im-bridges',
+    title: 'Feishu',
+  ),
 ];
 
 /// The registered page at `/settings/<tab>/<slug>`, or null (a path with no

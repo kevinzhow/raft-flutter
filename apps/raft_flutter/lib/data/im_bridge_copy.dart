@@ -245,4 +245,8 @@ String imBridgeNoticeText(
 /// The connection page path under Settings › IM bridges (`null` while that
 /// provider's page is not ported yet).
 String? imBridgeConnectionSubPage(String provider, {String? section}) =>
-    provider == 'slack' ? 'im-bridges/slack' : null;
+    switch (provider) {
+      'slack' => 'im-bridges/slack',
+      'feishu' => 'im-bridges/feishu',
+      _ => null,
+    };

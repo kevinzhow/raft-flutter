@@ -7486,6 +7486,252 @@
         "owner": "WP-APPS",
         "reason": "Web v1.71.2 Settings IM bridges overview: the channel link dialog and Disconnect confirmation."
       },
+      "apps/raft_flutter/lib/features/feishu_bridge_card.dart#class:FeishuBridgeCard": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner", "dialog"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card.dart#class:_FeishuBridgeCardState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner", "dialog"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card.dart#local-function:CLASS:_FeishuBridgeCardState/METHOD:build/FUNCTION:closeBanner": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner", "dialog"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card.dart#method:FeishuBridgeCard.createState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner", "dialog"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card.dart#method:_FeishuBridgeCardState._openDisconnect": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner", "dialog"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card.dart#method:_FeishuBridgeCardState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner", "dialog"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card_steps.dart#class:FeishuBridgeBuildAppStep": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card_steps.dart#class:FeishuBridgeCallbackStep": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card_steps.dart#class:FeishuBridgeCodeList": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card_steps.dart#class:FeishuBridgeConnectStep": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card_steps.dart#class:FeishuBridgeConnectionDetails": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card_steps.dart#class:FeishuBridgeDataFacts": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card_steps.dart#class:FeishuBridgeDisconnectButton": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card_steps.dart#class:FeishuBridgeReplaceCredentials": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card_steps.dart#class:FeishuBridgeStepSection": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card_steps.dart#class:_FeishuBridgeConnectStepState": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card_steps.dart#class:_FeishuBridgeReplaceCredentialsState": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card_steps.dart#class:_SecretInput": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card_steps.dart#local-function:CLASS:FeishuBridgeBuildAppStep/METHOD:build/FUNCTION:numbered": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card_steps.dart#local-function:CLASS:FeishuBridgeConnectionDetails/METHOD:build/FUNCTION:item": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card_steps.dart#method:FeishuBridgeBuildAppStep.build": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card_steps.dart#method:FeishuBridgeCallbackStep.build": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card_steps.dart#method:FeishuBridgeCodeList.build": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card_steps.dart#method:FeishuBridgeConnectStep.createState": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card_steps.dart#method:FeishuBridgeConnectionDetails.build": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card_steps.dart#method:FeishuBridgeDataFacts.build": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card_steps.dart#method:FeishuBridgeDisconnectButton.build": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card_steps.dart#method:FeishuBridgeReplaceCredentials.createState": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card_steps.dart#method:FeishuBridgeStepSection.build": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card_steps.dart#method:_FeishuBridgeConnectStepState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card_steps.dart#method:_FeishuBridgeReplaceCredentialsState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_card_steps.dart#method:_SecretInput.build": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_status.dart#class:FeishuBridgeStatus": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_status.dart#local-function:CLASS:FeishuBridgeStatus/METHOD:build/FUNCTION:description": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_status.dart#local-function:CLASS:FeishuBridgeStatus/METHOD:build/FUNCTION:icon": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_status.dart#method:FeishuBridgeStatus.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/im_bridges_section.dart#class:_ProviderChooserDialog": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/im_bridges_section.dart#class:_ProviderChooserDialogState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/im_bridges_section.dart#method:_ImBridgesSettingsSectionState._openChooser": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/im_bridges_section.dart#method:_ProviderChooserDialog.createState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "apps/raft_flutter/lib/features/im_bridges_section.dart#method:_ProviderChooserDialogState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
       "apps/raft_flutter/lib/features/edit_agent_button.dart#class:EditAgentButton": {
         "role": "entry_composition",
         "familyRefs": ["button"],
@@ -63287,6 +63533,24 @@
         ],
         "mountStatus": "source_reviewed",
         "reason": "Web v1.71.2 Settings IM bridges overview: the channel link dialog and Disconnect confirmation."
+      },
+      "surface:apps/raft_flutter/lib/features/feishu_bridge_card.dart#method:_FeishuBridgeCardState._openDisconnect": {
+        "owner": "WP-APPS",
+        "kind": "surface_factory_candidate",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/feishu_bridge_card.dart#method:_FeishuBridgeCardState._openDisconnect"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
+      },
+      "surface:apps/raft_flutter/lib/features/im_bridges_section.dart#method:_ImBridgesSettingsSectionState._openChooser": {
+        "owner": "WP-APPS",
+        "kind": "surface_factory_candidate",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/im_bridges_section.dart#method:_ImBridgesSettingsSectionState._openChooser"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
       },
       "surface:apps/raft_flutter/lib/features/edit_agent_button.dart#function:editMemberAgentRuntime": {
         "owner": "WP-MEMBERS",

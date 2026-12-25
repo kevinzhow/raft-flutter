@@ -20,6 +20,7 @@ import 'icu_message.dart';
 import 'im_bridge_link_changes.dart';
 import 'im_bridge_link_dialog.dart';
 import 'im_bridge_link_row.dart';
+import 'feishu_bridge_card.dart';
 import 'im_bridges_view.dart';
 import 'management_support.dart' show managementLaunch;
 import 'slack_bridge_contract.dart';
@@ -150,6 +151,25 @@ class _ImBridgesSettingsSectionState extends State<ImBridgesSettingsSection> {
     } catch (_) {
       return false;
     }
+  }
+
+  /// Connect an IM (Web `ImBridgeProviderChooser`): one row per provider
+  /// this person can manage, a provider already connected can't be chosen
+  /// again. Continue runs Slack's connect or opens the provider's page.
+  Future<void> _openChooser(List<ImBridgeProviderEntry> providers) async {
+    await showRaftDialog<void>(
+      context: context,
+      builder: (dialogContext) => _ProviderChooserDialog(
+        providers: providers,
+        onClose: () => Navigator.of(dialogContext).pop(),
+        onContinue: (provider) async {
+          if (provider == 'slack') return _connectSlack();
+          Navigator.of(dialogContext).pop();
+          if (mounted) _openConnection(provider);
+          return true;
+        },
+      ),
+    );
   }
 
   /// "#design", as every channel is named on screen; null when this
@@ -349,6 +369,11 @@ class _ImBridgesSettingsSectionState extends State<ImBridgesSettingsSection> {
           p.connection != null &&
           p.connection!.state != 'setting_up',
     );
+    final canChooseMore =
+        canManage &&
+        providers.any(
+          (p) => p.canManage && p.connection == null && p.error == null,
+        );
     final notice = _changes.notice;
     if (overview != null && !canManage && connected.isEmpty) {
       return RaftEmptyState(
@@ -417,6 +442,14 @@ class _ImBridgesSettingsSectionState extends State<ImBridgesSettingsSection> {
               label: raftText(context, 'Connections'),
               glyph: RaftGlyph.arrowLeftRight,
               bottom: 0,
+              action: canChooseMore && connected.isNotEmpty
+                  ? RaftTextLink(
+                      key: const ValueKey('im-bridges-connect-im'),
+                      label: raftText(context, 'Connect an IM'),
+                      variant: RaftTextLinkVariant.strong,
+                      onPressed: () => unawaited(_openChooser(providers)),
+                    )
+                  : null,
             ),
             if (overview == null)
               const RaftSkeleton(height: 48)
@@ -430,23 +463,31 @@ class _ImBridgesSettingsSectionState extends State<ImBridgesSettingsSection> {
                         key: ValueKey('im-bridges-connection-${provider.id}'),
                         provider: provider,
                         onRetry: () => unawaited(_reload()),
-                        onOpen: provider.id == 'slack'
-                            ? () => openSettingsSubPage(
-                                context,
-                                'im-bridges/slack',
-                              )
-                            : null,
+                        onOpen: imBridgeConnectionSubPage(provider.id) == null
+                            ? null
+                            : () {
+                                final page = imBridgeConnectionSubPage(
+                                  provider.id,
+                                );
+                                if (page != null) {
+                                  openSettingsSubPage(context, page);
+                                }
+                              },
                       )
                   else
                     for (final definition in imBridgeProviderDefinitions)
-                      if (byId[definition.id]?.canManage == true &&
-                          definition.id == 'slack')
+                      if (byId[definition.id]?.canManage == true)
                         _ConnectableRow(
                           key: ValueKey(
                             'im-bridges-connectable-${definition.id}',
                           ),
                           definition: definition,
-                          onConnect: _connectSlack,
+                          onConnect: definition.id == 'slack'
+                              ? _connectSlack
+                              : () async {
+                                  _openConnection(definition.id);
+                                  return true;
+                                },
                         ),
                 ],
               ),
@@ -813,6 +854,7 @@ class ImBridgesConnectionPage extends StatefulWidget {
 
 class _ImBridgesConnectionPageState extends State<ImBridgesConnectionPage> {
   ImBridgesSurfaceGate? _gate;
+  ImBridgesOverview? _overview;
   int _attempt = 0;
 
   @override
@@ -831,6 +873,11 @@ class _ImBridgesConnectionPageState extends State<ImBridgesConnectionPage> {
         role: w.server?.string('role'),
       );
       if (mounted && attempt == _attempt) setState(() => _gate = gate);
+      if (!gate.enabled) return;
+      final overview = await ImBridgesApi(w.client).overview();
+      if (mounted && attempt == _attempt) {
+        setState(() => _overview = overview);
+      }
     } catch (_) {
       if (mounted && attempt == _attempt) {
         setState(
@@ -855,7 +902,10 @@ class _ImBridgesConnectionPageState extends State<ImBridgesConnectionPage> {
       return ImBridgesSettingsSection(controller: widget.controller);
     }
     final w = widget.controller;
+    final entry = _overview?.provider(widget.provider);
+    final providerName = raftText(context, _providerName(widget.provider));
     return Column(
+      key: ValueKey('im-bridge-connection-page-${widget.provider}'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: RaftSpace.x6,
       children: [
@@ -870,11 +920,10 @@ class _ImBridgesConnectionPageState extends State<ImBridgesConnectionPage> {
                   child: RaftListRowBody(
                     children: [
                       RaftListRowTitle(
-                        raftText(context, _providerName(widget.provider)),
+                        entry?.connection?.accountName ?? providerName,
+                        localize: false,
                       ),
-                      RaftListRowSubtitle(
-                        raftText(context, _providerName(widget.provider)),
-                      ),
+                      RaftListRowSubtitle(providerName, localize: false),
                     ],
                   ),
                 ),
@@ -884,7 +933,183 @@ class _ImBridgesConnectionPageState extends State<ImBridgesConnectionPage> {
         ),
         if (widget.provider == 'slack')
           IMBridgesView(controller: w, embedded: true),
+        if (widget.provider == 'feishu')
+          FeishuBridgeCard(
+            key: ValueKey('feishu-bridge-card-${w.server?.id ?? 'none'}'),
+            controller: w,
+            canManage: entry?.canManage == true,
+            healthReason: entry?.connection?.healthReason,
+          ),
       ],
+    );
+  }
+}
+
+/// Web `ImBridgeProviderChooser`: connect an IM from the overview. One row
+/// per provider that is on for this server, with how it connects and about
+/// how long it takes; a provider already connected (or whose state can't be
+/// read) can't be chosen. The primary button names where it goes.
+class _ProviderChooserDialog extends StatefulWidget {
+  const _ProviderChooserDialog({
+    required this.providers,
+    required this.onContinue,
+    required this.onClose,
+  });
+
+  final List<ImBridgeProviderEntry> providers;
+  final Future<bool> Function(String provider) onContinue;
+  final VoidCallback onClose;
+
+  @override
+  State<_ProviderChooserDialog> createState() => _ProviderChooserDialogState();
+}
+
+class _ProviderChooserDialogState extends State<_ProviderChooserDialog> {
+  String? _chosen;
+  bool _busy = false, _failed = false;
+
+  bool _isOpen(ImBridgeProviderEntry entry) =>
+      entry.connection == null && entry.error == null;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final definition in imBridgeProviderDefinitions) {
+      final entry = widget.providers
+          .where((p) => p.id == definition.id && p.canManage)
+          .firstOrNull;
+      if (entry != null && _isOpen(entry)) {
+        _chosen = entry.id;
+        break;
+      }
+    }
+  }
+
+  Future<void> _proceed() async {
+    final chosen = _chosen;
+    if (chosen == null) return;
+    setState(() {
+      _busy = true;
+      _failed = false;
+    });
+    final done = await widget.onContinue(chosen);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _failed = !done;
+    });
+    if (done) widget.onClose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final choices = [
+      for (final definition in imBridgeProviderDefinitions)
+        if (widget.providers
+                .where((p) => p.id == definition.id && p.canManage)
+                .firstOrNull
+            case final entry?)
+          (definition: definition, entry: entry),
+    ];
+    final chosenDefinition = choices
+        .where((choice) => choice.definition.id == _chosen)
+        .firstOrNull
+        ?.definition;
+    return RaftDialog.card(
+      title: raftText(context, 'Connect an IM'),
+      onClose: _busy ? () {} : widget.onClose,
+      closeEnabled: !_busy,
+      contentKey: const ValueKey('im-bridge-provider-chooser'),
+      footer: RaftButtonWrap(
+        children: [
+          RaftButton(
+            key: const ValueKey('im-bridge-provider-chooser-cancel'),
+            label: raftText(context, 'Cancel'),
+            uiVariant: RaftButtonVariant.outline,
+            onPressed: _busy ? null : widget.onClose,
+          ),
+          RaftButton(
+            key: const ValueKey('im-bridge-provider-chooser-continue'),
+            label: raftText(
+              context,
+              chosenDefinition?.continueLabel ?? 'Continue',
+            ),
+            loadingLabel: raftText(context, 'Continuing…'),
+            busy: _busy,
+            uiVariant: RaftButtonVariant.accent,
+            onPressed: chosenDefinition == null || _busy ? null : _proceed,
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(RaftSpace.x4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: RaftSpace.x3,
+          children: [
+            RaftListRowGroup(
+              children: [
+                for (final choice in choices)
+                  Builder(
+                    builder: (context) {
+                      final definition = choice.definition;
+                      final entry = choice.entry;
+                      final name = raftText(context, definition.name);
+                      final open = _isOpen(entry);
+                      final connected = entry.connection != null;
+                      final meta = connected
+                          ? raftFormat(context, 'Connected · {name}', {
+                              'name': entry.connection?.accountName ?? name,
+                            })
+                          : !open
+                          ? raftText(context, "Can't read its status right now")
+                          : raftFormat(context, '{how}, {duration}', {
+                              'how': raftText(context, definition.howToConnect),
+                              'duration': raftText(
+                                context,
+                                definition.duration,
+                              ),
+                            });
+                      final selected = _chosen == definition.id;
+                      return RaftListRow(
+                        key: ValueKey('im-bridge-choose-${definition.id}'),
+                        variant: RaftListRowVariant.plain,
+                        selected: selected,
+                        disabled: !open || _busy,
+                        onPressed: !open || _busy
+                            ? null
+                            : () => setState(() => _chosen = definition.id),
+                        children: [
+                          Expanded(
+                            child: RaftListRowBody(
+                              children: [
+                                RaftListRowTitle(name, localize: false),
+                                RaftListRowDescription(meta, wrap: true),
+                              ],
+                            ),
+                          ),
+                          if (selected)
+                            const RaftIcon(RaftGlyph.check, size: 16),
+                        ],
+                      );
+                    },
+                  ),
+              ],
+            ),
+            if (_failed)
+              RaftBanner(
+                key: const ValueKey('im-bridge-provider-chooser-failed'),
+                status: RaftBannerRecipeStatus.warning,
+                size: RaftBannerRecipeSize.sm,
+                glyph: RaftGlyph.alertTriangle,
+                description: raftText(
+                  context,
+                  "Couldn't start connecting. Try again in a moment.",
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
