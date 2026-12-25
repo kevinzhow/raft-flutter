@@ -7606,6 +7606,12 @@
         "owner": "WP-APPS",
         "reason": "Web v1.71.2 Settings IM bridges: Feishu connection card, its steps, Status block and the Connect an IM chooser."
       },
+      "packages/raft_ui/lib/src/tap_slop.dart#method:RaftTapTarget.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
+      },
       "apps/raft_flutter/lib/features/feishu_bridge_card_steps.dart#method:FeishuBridgeBuildAppStep.build": {
         "role": "entry_composition",
         "familyRefs": ["button", "banner"],
@@ -41424,6 +41430,12 @@
         "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
       },
       "packages/raft_ui/lib/src/tap_slop.dart#class:RaftTapSlopHost": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
+      },
+      "packages/raft_ui/lib/src/tap_slop.dart#class:RaftTapTarget": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
