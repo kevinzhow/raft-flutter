@@ -31,6 +31,7 @@ import 'sized_image.dart';
 import 'space.dart';
 import 'raft/status.dart' show RaftStatus, RaftStatusSize;
 import 'raft/ui_tokens.dart';
+import 'tap_slop.dart' show RaftTapTarget;
 import 'theme.dart';
 import 'text_scaling.dart' show RaftChrome, RaftScaled;
 import 'tokens/tokens.dart' show RaftPrimitiveColors, RaftTypeScale;
