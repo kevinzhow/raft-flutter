@@ -344,6 +344,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     _seedLevels();
     if (!ownsSystemIntegration) return;
     unawaited(tray.configure(notifications.localize));
+    stayOnline.sync();
     final scope = currentScope;
     if (_scope == scope) return;
     _scope = scope;

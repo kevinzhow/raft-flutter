@@ -3913,12 +3913,12 @@
         },
         {
           "state": "error",
-          "variant": "Android: disconnected in the background (switch off), or still battery optimized (switch on)",
+          "variant": "Android: disconnected in the background (switch off); still battery optimized, or closed by the phone last time (switch on)",
           "web": "no",
           "flutter": "yes",
           "parityCase": [],
           "status": "intentional",
-          "justification": "Android only: a browser tab has no foreground service or battery optimization. Off, the phone card points at \"Stay online in the background\"; on, that row offers the battery settings as a fallback. Covered by stay_online_test."
+          "justification": "Android only: a browser tab has no foreground service or battery optimization. Off, the phone card points at \"Stay online in the background\"; on, that row offers the battery settings as a fallback, and says so once when the phone itself ended Raft in the background, until \"Got it\". Covered by stay_online_test."
         },
         {
           "state": "error",

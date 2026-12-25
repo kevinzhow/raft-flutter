@@ -473,11 +473,20 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
         ),
         body: [
           if (stayOnline.enabled && stayOnline.stoppedBySystem)
-            const RaftBanner(
-              key: ValueKey('stay-online-stopped'),
+            RaftBanner(
+              key: const ValueKey('stay-online-stopped'),
               status: RaftBannerRecipeStatus.warning,
               size: RaftBannerRecipeSize.sm,
               description: 'The phone closed Raft while it was in the background. Allow Raft to run in the background in the phone’s settings or its phone manager app.',
+              actions: [
+                RaftButton(
+                  key: const ValueKey('stay-online-stopped-ok'),
+                  label: 'Got it',
+                  tone: RaftButtonRecipeVariant.outline,
+                  size: RaftButtonRecipeSize.sm,
+                  onPressed: stayOnline.acknowledgeStop,
+                ),
+              ],
             ),
           if (stayOnline.enabled && batteryExempt == false)
             RaftBanner(

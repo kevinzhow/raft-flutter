@@ -6,12 +6,18 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
 /** Dart's control of [StayOnlineService] (lib/platform/stay_online.dart). */
-internal class NativeStayOnlineBridge(private val context: Context, engine: FlutterEngine) {
+internal class NativeStayOnlineBridge(
+    private val context: Context,
+    engine: FlutterEngine,
+    /** The service was stopped, by the switch, "Turn off" or a sign-out. */
+    private val onStopped: () -> Unit,
+) {
     private val channel = MethodChannel(engine.dartExecutor.binaryMessenger, "app.raft/stay-online")
     private val turnOff = { channel.invokeMethod("turnedOff", null) }
 
     init {
-        val stopped = StayOnlineService.stoppedBySystem(context)
+        // Now: the answer is gone once the service starts again.
+        StayOnlineService.stoppedBySystem(context)
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "start" -> result.success(StayOnlineService.start(context, content(call)))
@@ -22,8 +28,13 @@ internal class NativeStayOnlineBridge(private val context: Context, engine: Flut
                 "stop" -> {
                     StayOnlineService.stop(context)
                     result.success(null)
+                    onStopped()
                 }
-                "stoppedBySystem" -> result.success(stopped)
+                "stoppedBySystem" -> result.success(StayOnlineService.stoppedBySystem(context))
+                "acknowledgeStop" -> {
+                    StayOnlineService.acknowledgeStop()
+                    result.success(null)
+                }
                 else -> result.notImplemented()
             }
         }

@@ -12,6 +12,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -48,8 +49,8 @@ class StayOnlineService : Service() {
                 this, NOTIFICATION, notification(this, shown),
                 if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0,
             )
+            if (!running) mark(this, System.currentTimeMillis())
             running = true
-            mark(this, System.currentTimeMillis())
         } catch (_: RuntimeException) {
             // The app left the screen before the service came up (Android 12+
             // refuses it then). Dart asks again the next time the app is seen.
@@ -78,25 +79,30 @@ class StayOnlineService : Service() {
         /** Whether something ended the previous process while the service ran:
          * makers' phone managers force-stop an app swiped from recents, service
          * or not. Android's own record says so (Android 11+); an app update is
-         * not a stop. Read once, before the service starts again. */
+         * not a stop. A reboot leaves no such record, only older ones, which
+         * [SINCE] rules out. Read once, before the service starts again. */
         fun stoppedBySystem(context: Context): Boolean = stopped ?: run {
             val since = store(context).getLong(SINCE, 0)
-            var last: ApplicationExitInfo? = null
-            if (since > 0 && Build.VERSION.SDK_INT >= 30) {
-                val manager = ContextCompat.getSystemService(context, ActivityManager::class.java)
-                last = manager?.getHistoricalProcessExitReasons(context.packageName, 0, 1)?.firstOrNull()
-            }
-            val result = last != null && Build.VERSION.SDK_INT >= 30 && last.timestamp >= since &&
-                last.reason in ENDED && last.description?.contains("installPackage") != true
+            val result = since > 0 && Build.VERSION.SDK_INT >= 30 && endedSince(context, since)
             stopped = result
             result
         }
         private var stopped: Boolean? = null
-        private val ENDED = setOf(
-            ApplicationExitInfo.REASON_USER_REQUESTED,
-            ApplicationExitInfo.REASON_SIGNALED,
-            ApplicationExitInfo.REASON_OTHER,
-        )
+
+        /** The person has read it: this process does not say it again. */
+        fun acknowledgeStop() {
+            stopped = false
+        }
+
+        @RequiresApi(30)
+        private fun endedSince(context: Context, since: Long): Boolean {
+            val last = ContextCompat.getSystemService(context, ActivityManager::class.java)
+                ?.getHistoricalProcessExitReasons(context.packageName, 0, 1)?.firstOrNull() ?: return false
+            return last.timestamp >= since && last.description?.contains("installPackage") != true &&
+                (last.reason == ApplicationExitInfo.REASON_USER_REQUESTED ||
+                    last.reason == ApplicationExitInfo.REASON_SIGNALED ||
+                    last.reason == ApplicationExitInfo.REASON_OTHER)
+        }
 
         /** When the running service started; 0 once it ended in good order. */
         private fun mark(context: Context, since: Long) = store(context).edit().putLong(SINCE, since).apply()
@@ -132,6 +138,9 @@ class StayOnlineService : Service() {
 
         fun stop(context: Context) {
             content = null
+            // At once, not in onDestroy: an Activity that closes right after
+            // "off" must take the engine with it.
+            running = false
             context.stopService(Intent(context, StayOnlineService::class.java))
         }
 

@@ -3,6 +3,8 @@ package app.raft.raft_flutter
 import android.app.Activity
 import android.app.ActivityManager
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.webkit.CookieManager
 import android.webkit.WebStorage
 import io.flutter.FlutterInjector
@@ -40,7 +42,7 @@ internal class RaftEngine private constructor(context: Context, val flutter: Flu
     private val messenger = flutter.dartExecutor.binaryMessenger
     private val systemProxy = NativeProxyBridge(context, flutter)
     private val artifactDownloads = ArtifactDownloadBridge(flutter)
-    private val stayOnline = NativeStayOnlineBridge(context, flutter)
+    private val stayOnline = NativeStayOnlineBridge(context, flutter, ::endUnseen)
 
     init {
         NativeBatteryBridge(context, flutter)
@@ -100,6 +102,21 @@ internal class RaftEngine private constructor(context: Context, val flutter: Flu
                 else -> result.notImplemented()
             }
         }
+    }
+
+    /**
+     * The service stopped. With no Activity left ("Turn off" on the
+     * notification after Raft was closed) nobody else would end this engine and
+     * its socket. Dart gets a moment to finish, for example a sign-out; an
+     * Activity that opens meanwhile takes the engine over as usual.
+     */
+    private fun endUnseen() {
+        Handler(Looper.getMainLooper()).postDelayed({
+            if (current === this && !attached && !StayOnlineService.running) {
+                dispose()
+                flutter.destroy()
+            }
+        }, 3000)
     }
 
     /** Right before the engine itself is destroyed. */

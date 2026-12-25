@@ -365,15 +365,40 @@ void main() {
 
     testWidgets('says so when the phone closed Raft last time', (t) async {
       stopped = true;
-      await pump(t, enabled: true, exempt: true, locale: const Locale('zh'));
+      final stay = await pump(
+        t,
+        enabled: true,
+        exempt: true,
+        locale: const Locale('zh'),
+      );
       expect(closed, findsOneWidget);
       expect(
         find.text('上次在后台时，手机把 Raft 关掉了。请在手机设置或手机管家里，允许 Raft 后台运行。'),
         findsOneWidget,
       );
-      await t.tap(toggle);
+
+      await t.tap(find.byKey(const ValueKey('stay-online-stopped-ok')));
       await t.pumpAndSettle();
-      expect(closed, findsNothing, reason: 'nothing to keep online');
+      expect(closed, findsNothing);
+      expect(calls.last.method, 'acknowledgeStop');
+      expect(stay.enabled, isTrue);
+
+      // Android's side now answers no, also to a page or app opened again.
+      stopped = false;
+      await pump(t, enabled: true, exempt: true);
+      expect(closed, findsNothing);
+    });
+
+    testWidgets('the switch clears it too, off and on again', (t) async {
+      stopped = true;
+      await pump(t, enabled: true, exempt: true);
+      expect(closed, findsOneWidget);
+      for (final _ in [1, 2]) {
+        await t.tap(toggle);
+        await t.pumpAndSettle();
+        expect(closed, findsNothing);
+      }
+      expect(calls.where((c) => c.method == 'acknowledgeStop'), hasLength(1));
     });
 
     testWidgets('on and not optimised: no notice at all', (t) async {

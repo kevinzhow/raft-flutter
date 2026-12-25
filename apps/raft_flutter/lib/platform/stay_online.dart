@@ -54,6 +54,14 @@ class StayOnline extends ChangeNotifier with WidgetsBindingObserver {
   bool _stoppedBySystem = false;
   bool get stoppedBySystem => _stoppedBySystem;
 
+  /// The person has read it. It comes back only after another such stop.
+  void acknowledgeStop() {
+    if (!_stoppedBySystem) return;
+    _stoppedBySystem = false;
+    notifyListeners();
+    unawaited(_send('acknowledgeStop'));
+  }
+
   /// Words of the notification in the app's display language.
   String Function(String source) localize = (source) => source;
 
@@ -99,6 +107,7 @@ class StayOnline extends ChangeNotifier with WidgetsBindingObserver {
     }
     _enabled = value;
     notifyListeners();
+    acknowledgeStop();
     sync();
   }
 
