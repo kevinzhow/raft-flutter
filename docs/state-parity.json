@@ -7792,6 +7792,198 @@
         "owner": "WP-APPS",
         "reason": "Web v1.71.2 ImBridgeConnectionPage: the connection page shell, What syncs table and Feishu group-msg statement section."
       },
+      "apps/raft_flutter/lib/features/feishu_bridge_deliveries.dart#class:FeishuBridgeDeliveriesSection": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_deliveries.dart#class:_DeliveryRow": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_deliveries.dart#class:_FeishuBridgeDeliveriesState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_deliveries.dart#method:FeishuBridgeDeliveriesSection.createState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_deliveries.dart#method:_DeliveryRow.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_deliveries.dart#method:_FeishuBridgeDeliveriesState._openConfirm": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_deliveries.dart#method:_FeishuBridgeDeliveriesState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_deliveries.dart#method:_FeishuBridgeDeliveriesState.didUpdateWidget": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#class:FeishuBridgePairs": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#class:_EnableStep": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#class:_EnableStepState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#class:_ManagedPairs": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#class:_ManagedPairsState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#class:_PairForm": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#class:_PairFormState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#class:_PairRow": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#class:_PairRowState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#class:_PairsView": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#method:FeishuBridgePairs.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#method:_EnableStep.createState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#method:_EnableStepState._open": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#method:_EnableStepState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#method:_ManagedPairs.createState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#method:_ManagedPairsState._readChats": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#method:_ManagedPairsState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#method:_PairForm.createState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#method:_PairFormState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#method:_PairRow.createState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#method:_PairRowState._askUnpair": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#method:_PairRowState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#method:_PairsView._foundExternal": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#method:_PairsView.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button", "dialog", "banner"],
+        "owner": "WP-APPS",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
       "apps/raft_flutter/lib/features/im_bridges_section.dart#method:_ProviderChooserDialog.createState": {
         "role": "entry_composition",
         "familyRefs": ["list_row", "button", "dialog"],
@@ -63593,6 +63785,33 @@
         ],
         "mountStatus": "source_reviewed",
         "reason": "Web v1.71.2 ImBridgeLinkDialog: confirmation dialogs and the linked toast."
+      },
+      "surface:apps/raft_flutter/lib/features/feishu_bridge_deliveries.dart#method:_FeishuBridgeDeliveriesState._openConfirm": {
+        "owner": "WP-APPS",
+        "kind": "surface_factory_candidate",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/feishu_bridge_deliveries.dart#method:_FeishuBridgeDeliveriesState._openConfirm"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "surface:apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#method:_EnableStepState._open": {
+        "owner": "WP-APPS",
+        "kind": "surface_factory_candidate",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#method:_EnableStepState._open"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
+      },
+      "surface:apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#method:_PairRowState._askUnpair": {
+        "owner": "WP-APPS",
+        "kind": "surface_factory_candidate",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/feishu_bridge_pairs.dart#method:_PairRowState._askUnpair"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Web v1.71.2 Feishu bridge pairs and deliveries (FeishuBridgePairs.tsx, FeishuBridgeDeliveries.tsx)."
       },
       "surface:apps/raft_flutter/lib/features/im_bridges_section.dart#method:_ImBridgesSettingsSectionState._askDisconnect": {
         "owner": "WP-APPS",

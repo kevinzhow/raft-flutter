@@ -218,6 +218,13 @@ class _ImBridgesConnectionPageState extends State<ImBridgesConnectionPage> {
                   canManage: entry?.canManage == true,
                   healthReason: connection?.healthReason,
                   onShownChange: _onShownChange,
+                  channels: [
+                    for (final channel in w.channels)
+                      if ((channel.type == 'channel' ||
+                              channel.type == 'private') &&
+                          !channel.archived)
+                        (id: channel.id, name: channel.name),
+                  ],
                 ),
         ),
         if (unchecked)
