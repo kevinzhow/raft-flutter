@@ -32,7 +32,7 @@ internal class NativeStayOnlineBridge(
                 }
                 "stoppedBySystem" -> result.success(StayOnlineService.stoppedBySystem(context))
                 "acknowledgeStop" -> {
-                    StayOnlineService.acknowledgeStop()
+                    StayOnlineService.acknowledgeStop(context)
                     result.success(null)
                 }
                 else -> result.notImplemented()

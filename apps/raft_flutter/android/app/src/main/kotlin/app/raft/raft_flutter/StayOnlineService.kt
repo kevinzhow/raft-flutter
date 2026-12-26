@@ -89,9 +89,11 @@ class StayOnlineService : Service() {
         }
         private var stopped: Boolean? = null
 
-        /** The person has read it: this process does not say it again. */
-        fun acknowledgeStop() {
+        /** The person has read it: it is not said again, nor by the next
+         * process. A service running now keeps its own [SINCE]. */
+        fun acknowledgeStop(context: Context) {
             stopped = false
+            if (!running) mark(context, 0)
         }
 
         @RequiresApi(30)

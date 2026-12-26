@@ -49,6 +49,8 @@ internal class RaftEngine private constructor(context: Context, val flutter: Flu
     /** Documents chosen for a save in progress; Dart holds their tokens. */
     val saveTargets = ArtifactSaveTargets()
 
+    private val main = Handler(Looper.getMainLooper())
+    private val endLater = Runnable(::endUnhosted)
     private val messenger = flutter.dartExecutor.binaryMessenger
     private val systemProxy = NativeProxyBridge(context, flutter)
     private val artifactDownloads = ArtifactDownloadBridge(flutter)
@@ -122,9 +124,8 @@ internal class RaftEngine private constructor(context: Context, val flutter: Flu
      * Activity that opens meanwhile takes the engine over as usual.
      */
     private fun endUnseen() {
-        Handler(Looper.getMainLooper()).postDelayed({
-            endUnhosted()
-        }, 3000)
+        main.removeCallbacks(endLater)
+        main.postDelayed(endLater, 3000)
     }
 
     /** Ends the engine when no Activity and no service needs it any more. */
@@ -143,6 +144,7 @@ internal class RaftEngine private constructor(context: Context, val flutter: Flu
     /** Right before the engine itself is destroyed. */
     fun dispose() {
         if (current === this) current = null
+        main.removeCallbacks(endLater)
         artifactDownloads.dispose()
         systemProxy.dispose()
         stayOnline.dispose()
