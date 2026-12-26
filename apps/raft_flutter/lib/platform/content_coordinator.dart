@@ -325,6 +325,10 @@ class NativeContentCoordinator with WidgetsBindingObserver {
 
   ConversationBubbles get bubbles => notifications.bubbles;
 
+  /// A bubble shows Raft now. One that starts it opens its own conversation:
+  /// the server list on the way there is not for the person.
+  bool get inBubble => bubbles.open != null;
+
   /// Where the person was in Raft before a bubble opened: the same workspace
   /// shows the bubble's conversation, and goes back there when it closes.
   ({WorkspaceController workspace, String authority, int index, Uri uri})?

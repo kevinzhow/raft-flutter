@@ -7,4 +7,9 @@
         <item name="android:windowSplashScreenBackground">@color/raft_canvas_system_brutal</item>
     </style>
     <style name="LaunchTheme" parent="RaftSystemSplash" />
+    <!-- A bubble has no launch screen: it would show the app icon. Android's
+         own empty panel shows until the first frame. -->
+    <style name="BubbleTheme" parent="NormalTheme">
+        <item name="android:windowDisablePreview">true</item>
+    </style>
 </resources>

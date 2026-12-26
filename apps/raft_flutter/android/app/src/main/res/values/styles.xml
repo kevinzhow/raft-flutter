@@ -16,9 +16,7 @@
     <style name="LaunchTheme" parent="RaftLaunchWindow" />
     <!-- Flutter owns the final page and system-bar colors after first paint. -->
     <style name="NormalTheme" parent="RaftLaunchWindow" />
-    <!-- A bubble's window. No launch screen: the package-wide one
-         (LaunchTheme.kt) would show the app icon in it. -->
-    <style name="BubbleTheme" parent="NormalTheme">
-        <item name="android:windowDisablePreview">true</item>
-    </style>
+    <!-- A bubble's window starts as the plain canvas, without the app icon.
+         Android 12+ would add the icon: values-v31. -->
+    <style name="BubbleTheme" parent="NormalTheme" />
 </resources>

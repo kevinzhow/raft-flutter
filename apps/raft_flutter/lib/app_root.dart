@@ -1902,7 +1902,7 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
         onContinue: leaveAccessDenied,
       );
     }
-    if (showServerSelector) {
+    if (showServerSelector && !(selectingServer && content.inBubble)) {
       return GlobalServerSelector(
         key: ValueKey('selector-${active.user!.id}'),
         servers: workspace!.servers,
@@ -1915,7 +1915,7 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
         onRetry: discoverServers,
       );
     }
-    if (serverSwitchLocation != null) {
+    if (serverSwitchLocation != null || showServerSelector) {
       return RaftServerResolutionBody(
         key: const Key('server-resolution-loading'),
         label: selectorError ?? 'Loading server…',
