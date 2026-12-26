@@ -1300,7 +1300,7 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
         appRouter.publish(Uri(path: '/'));
       }
     } else if (!showServerSelector && w.server != null) {
-      final surface = rememberedWorkspaceSurface(w.location.uri);
+      final surface = rememberedWorkspaceSurface(content.placeOf(w));
       final remember = serverSurfaces[w.server!.id] != surface;
       serverSurfaces[w.server!.id] = surface;
       final path = appRouter.currentConfiguration.path;

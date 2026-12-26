@@ -28,8 +28,7 @@ import '../data/task_conversation_thread.dart' show authorizeTaskConversation;
 import '../features/data_export_link.dart'
     show dataExportAddress, isDataExportLink;
 import '../features/invite_accept_view.dart';
-import '../features/workspace_history_controls.dart'
-    show visitWorkspaceHistory;
+import '../features/workspace_history_controls.dart' show visitWorkspaceHistory;
 import 'app_window.dart';
 import 'live_session_recovery.dart';
 import 'content_target.dart';
@@ -331,6 +330,13 @@ class NativeContentCoordinator with WidgetsBindingObserver {
   ({WorkspaceController workspace, String authority, int index, Uri uri})?
   _beforeBubble;
 
+  /// Where the person is in [w]; a bubble's conversation is not a place they
+  /// went to, so the next start does not open there.
+  Uri placeOf(WorkspaceController w) => switch (_beforeBubble) {
+    final before? when identical(before.workspace, w) => before.uri,
+    _ => w.location.uri,
+  };
+
   void _bubbleOpened(String payload) {
     notifications.bubbleOpened(payload);
     _showBubble();
@@ -421,7 +427,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
   /// bubble shows only its own conversation.
   bool _attending(WorkspaceController w, ContentTarget target) =>
       switch (bubbles.conversation) {
-        final String open => open == target.conversationId,
+        final String open => w.foreground && open == target.conversationId,
         null => w.foreground || notifications.deliveryAllowed?.call() == false,
       };
 
@@ -705,7 +711,10 @@ class NativeContentCoordinator with WidgetsBindingObserver {
   static BubbleSender? _bubbleSender(Map push, ContentTarget target) {
     final id = push['senderId'], type = push['senderType'];
     final name = push['senderName'];
-    return target.task == null && id is String && type is String && name is String
+    return target.task == null &&
+            id is String &&
+            type is String &&
+            name is String
         ? (id: id, type: type, name: name)
         : null;
   }
