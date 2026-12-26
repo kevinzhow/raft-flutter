@@ -28,6 +28,8 @@ import 'package:raft_flutter/features/channel_side_flags.dart';
 import 'package:raft_flutter/features/channel_side_store.dart';
 import 'package:raft_flutter/features/channel_side_web_preview.dart';
 import 'package:raft_flutter/features/conversation_panel.dart';
+import 'package:raft_flutter/features/mobile_workspace_pages.dart'
+    show mobilePageStack;
 import 'package:raft_flutter/features/quoted_message_preview.dart';
 import 'package:raft_flutter/features/web_link_open.dart';
 import 'package:raft_flutter/platform/desktop_object_windows.dart';
@@ -247,8 +249,10 @@ void main() {
   testWidgets(
     'B5: a narrow chat window has no mobile Back; the main window keeps it',
     (t) async {
-      await _window(t, size: const Size(600, 800));
+      final (w, _) = await _window(t, size: const Size(600, 800));
       expect(find.byKey(const Key('mobile-detail-back')), findsNothing);
+      // Nor a page of the main window under it for a gesture to reach.
+      expect(mobilePageStack(w.navigation), [w.location]);
       await unmount(t);
       await mountWorkspace(t, HostFixture(), size: const Size(600, 800));
       expect(find.byKey(const Key('mobile-detail-back')), findsOneWidget);

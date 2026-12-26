@@ -1,6 +1,7 @@
 // Android conversation bubbles: what goes to the bubble bridge and what stays
 // an ordinary notification, the open bubble's own conversation, and the way
 // back to where the person was.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -299,6 +300,54 @@ void main() {
     expect(plugin.active, isEmpty);
   });
 
+  test('a bubble that started the app: another notice going takes neither the bubble nor its group, reading takes it on close', () async {
+    SharedPreferences.setMockInitialValues({});
+    final plugin = _Plugin(), bridge = _Bridge(plugin);
+    bridge.current = {'conversation': 'd1', 'payload': _dm};
+    final dm = conversationNotificationId(_scope, 'd1');
+    final summary = conversationNotificationId(_scope, 'summary');
+    plugin.active.addAll([dm, summary]);
+    final service = NativeNotificationService(
+      plugin: plugin,
+      platform: TargetPlatform.android,
+      bubbles: ConversationBubbles(supported: true),
+    )..deliveryAllowed = (() => true);
+    addTearDown(service.dispose);
+    await service.initialize();
+    await service.bind(_scope);
+    await service.requestEnable(true);
+    await service.show(title: '#general', body: 'hi', payload: _general);
+    await service.cancelConversations(['c2', 'd1']);
+    expect(plugin.active, containsAll([dm, summary]));
+    service.bubbleClosed();
+    await service.idle;
+    expect(plugin.active, isEmpty);
+  });
+
+  test('signed out while its picture loads: nothing is posted', () async {
+    final (service, plugin, bridge) = await _service();
+    final picture = Completer<Never>();
+    final asked = Completer<void>();
+    service.bubbles.art = (_, _) {
+      asked.complete();
+      return picture.future;
+    };
+    final showing = service.show(
+      title: 'Bob',
+      body: 'hi',
+      payload: _dm,
+      sender: _bob,
+    );
+    await asked.future;
+    final out = service.bindAuthenticatedWorkspace(null);
+    unawaited(service.bubbles.forget());
+    picture.completeError(TimeoutException('slow'));
+    await (showing, out).wait;
+    expect(bridge.shown, isEmpty);
+    expect(plugin.sent, isNot(contains(_dm)));
+    expect(plugin.active, isEmpty);
+  });
+
   test('signing out removes the open bubble too', () async {
     SharedPreferences.setMockInitialValues({});
     final plugin = _Plugin();
@@ -399,6 +448,59 @@ void main() {
       expect(w.navigation.objectWindow, isFalse);
       expect(w.location, before);
       expect(w.navigation.index, entries - 1);
+      await t.runAsync(coordinator.dispose);
+      await t.pumpWidget(const SizedBox());
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'a notification that opens Raft after a bubble opens its own conversation',
+    (t) async {
+      final (w, api) = await pageFixture(t, section: 'chat');
+      notificationRoutes(w, api);
+      final bridge = _Bridge(null);
+      final previous = ConversationBubbles.instance;
+      ConversationBubbles.instance = ConversationBubbles(supported: true);
+      addTearDown(() => ConversationBubbles.instance = previous);
+      final n = LocalNotifications();
+      final coordinator = NativeContentCoordinator(
+        notifications: n,
+        links: const Stream.empty(),
+      );
+      await t.runAsync(coordinator.init);
+      coordinator.bindWorkspace(w);
+      await mountPage(t, w, false, width: 390, height: 640);
+      final before = w.location, index = w.navigation.index;
+      String payload(String uri) => jsonEncode({
+        'origin': w.client.origin,
+        'principal': w.client.user!.id,
+        'serverId': 's1',
+        'uri': uri,
+      });
+      Future<void> settle(int turns) async {
+        for (var i = 0; i < turns; i++) {
+          await frames(t, () {});
+        }
+      }
+
+      await bridge.tell('opened', {
+        'conversation': 'c2',
+        'payload': payload('raft://v1/servers/s1/channels/c2/messages/m2'),
+      });
+      await settle(20);
+      await bridge.tell('closed', {'conversation': 'c2'});
+      // The tap comes before Raft's window has its own size.
+      n.onTap!(payload('raft://v1/servers/s1/channels/c2/messages/m2'));
+      await settle(5);
+      t.view.physicalSize = const Size(390, 844);
+      await settle(20);
+      expect(w.location.entityId, 'c2');
+      expect(paintedMessage(t, 'm2'), isNotNull);
+      // Back goes to the place from before the bubble.
+      expect(w.navigation.index, index + 1);
+      expect(w.navigation.entries[index], before);
       await t.runAsync(coordinator.dispose);
       await t.pumpWidget(const SizedBox());
       await t.pumpAndSettle();

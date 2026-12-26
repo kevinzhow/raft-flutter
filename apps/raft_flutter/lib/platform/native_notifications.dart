@@ -728,10 +728,11 @@ class NativeNotificationService extends ChangeNotifier {
         // already popped up stays on the messages channel) and never alerts.
         final asQuiet = quiet && (previous == null || previous.quiet);
         final from = sender ?? (quiet ? previous?.sender : null);
-        if (asQuiet ||
-            from == null ||
-            conversationId == null ||
-            !await _showBubble(
+        final posted =
+            !asQuiet &&
+            from != null &&
+            conversationId != null &&
+            await _showBubble(
               id: id,
               conversation: conversationId,
               title: title,
@@ -740,7 +741,10 @@ class NativeNotificationService extends ChangeNotifier {
               unread: count,
               sender: from,
               update: previous != null && quiet,
-            )) {
+            );
+        // Another account or server meanwhile: not this one's any more.
+        if (epoch != _epoch) return;
+        if (!posted) {
           await _show(
             id: id,
             title: title,
@@ -1040,6 +1044,7 @@ class NativeNotificationService extends ChangeNotifier {
     required BubbleSender sender,
     required bool update,
   }) async {
+    final epoch = _epoch;
     if (_platform != TargetPlatform.android || !await bubbles.allowed()) {
       return false;
     }
@@ -1065,6 +1070,9 @@ class NativeNotificationService extends ChangeNotifier {
     } catch (_) {
       /* The bubble then has Raft's own icon. */
     }
+    // Signed out while a picture loaded: its shortcut would outlive the
+    // [ConversationBubbles.forget] that has been asked for.
+    if (epoch != _epoch) return false;
     return bubbles.show({
       'id': id,
       'conversation': conversation,

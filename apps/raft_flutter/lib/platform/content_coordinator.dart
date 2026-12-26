@@ -409,12 +409,15 @@ class NativeContentCoordinator with WidgetsBindingObserver {
   /// sooner: a list laid out in the bubble's size keeps another place.
   @override
   void didChangeMetrics() {
-    if (_beforeBubble == null ||
-        bubbles.open != null ||
-        _viewSize == _bubbleView) {
-      return;
-    }
-    final before = _beforeBubble!;
+    if (_viewSize != _bubbleView) _leaveBubblePlace();
+  }
+
+  /// Back to where the person was before the bubble that has closed. A
+  /// notification or link that opens Raft does this first: the window's size
+  /// comes later, and would take the person back from there.
+  void _leaveBubblePlace() {
+    final before = _beforeBubble;
+    if (before == null || bubbles.open != null) return;
     _beforeBubble = null;
     if (!identical(before.workspace, _workspace)) return;
     unawaited(
@@ -636,6 +639,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
       }
       final landing = dataExportAddress(uri, w), open = onOpenLocation;
       if (landing != null && open != null) {
+        _leaveBubblePlace();
         unawaited(
           Future<void>.sync(() => open(landing)).catchError((Object _) {}),
         );
@@ -646,7 +650,9 @@ class NativeContentCoordinator with WidgetsBindingObserver {
       uri,
       origin: ContentLinks.originFor(w.client.origin),
     );
-    if (target != null) unawaited(navigate(target, externalLink: true));
+    if (target == null) return;
+    _leaveBubblePlace();
+    unawaited(navigate(target, externalLink: true));
   }
 
   /// Raises the window with the focus token the desktop sent for the click,
@@ -684,6 +690,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     }
     final target = _targetOf(payload, _workspace!);
     if (target != null) {
+      _leaveBubblePlace();
       unawaited(navigate(target, replaceEntry: replaceInitial));
     }
   }
