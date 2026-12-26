@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:raft_client/raft_client.dart';
 
+import 'failed_first_page.dart';
 import 'message_task_cache.dart';
 import 'message_window_snapshot.dart';
 import 'message_history_pages.dart';
@@ -188,6 +189,7 @@ class WorkspaceMessageSelection {
           m.context.transitions.revokeChannel(next.id);
         } else {
           m.presentation.assignError(userErrorText(e, where: 'select channel'));
+          FailedFirstPage.note(m);
         }
       }
     } finally {

@@ -51,6 +51,7 @@ export 'conversation_window.dart' show MessageContextLoadError;
 export 'workspace_message_windows.dart' show ReadingAnchor;
 import 'resource_snapshot_cache.dart';
 import 'workspace_entity_directory.dart';
+import 'failed_first_page.dart';
 import 'followed_threads_store.dart';
 import 'read_receipts.dart';
 import 'raft_location.dart';
@@ -1518,6 +1519,8 @@ class _WorkspaceSessionBindings
   Future<void> restoreDraft(String id) => w._editor.restoreDraft(id);
   @override
   Future<void> resumeHistory() => MessageHistoryEvents.resume(w);
+  @override
+  void firstPageFailed() => FailedFirstPage.note(w.messageDomain);
   @override
   void consumeThreadUpdate(Map<String, dynamic> payload) =>
       w._messages.consumeThreadUpdate(payload);

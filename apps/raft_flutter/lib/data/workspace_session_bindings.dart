@@ -105,6 +105,7 @@ abstract interface class WorkspaceSessionMessages {
   });
   void closeThread({bool navigate = true});
   Future<void> resumeHistory();
+  void firstPageFailed();
   Future<void> syncVisibleScopes({BigInt? through});
   void consumeThreadUpdate(Map<String, dynamic> payload);
   bool consumeMessageEvent(RaftEvent event);

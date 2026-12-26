@@ -204,6 +204,11 @@ class RootClient extends RaftClient {
   final joinedChannels = <String>[];
   late final StreamSubscription<RaftEvent> forwardedEvents;
   int disposalCount = 0;
+
+  /// Whether the socket is up. No server answers it here, so a test says so.
+  bool live = false;
+  @override
+  bool get connected => live;
   @override
   Stream<RaftEvent> get events => injectedEvents.stream;
   @override

@@ -28,6 +28,7 @@ import 'thread_outline_scope.dart';
 import '../data/thread_start_jump.dart';
 import 'thread_viewport_handle.dart';
 import 'thread_object_window.dart' show openThreadReplies;
+import '../data/failed_first_page.dart';
 import '../data/message_history_memory.dart';
 import 'row_extents.dart';
 
@@ -3032,6 +3033,8 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
               // frames after they are read.
               empty: thread
                   ? null
+                  : FailedFirstPage.shown(_messages)
+                  ? const SizedBox.shrink()
                   : loading || !empty || !_messages.pageRead
                   ? Center(
                       child: Text(

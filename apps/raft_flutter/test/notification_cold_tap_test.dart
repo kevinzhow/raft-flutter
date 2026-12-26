@@ -1,9 +1,11 @@
 // A notification that started the app, driven through the real app root: the
 // tap waits for the workspace, and the root restores the remembered place in
 // the same turn as it binds one.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/data/message_window_snapshot.dart';
 import 'package:raft_flutter/platform/content_coordinator.dart';
@@ -94,6 +96,12 @@ void _watchTimeline(RootFixture f) {
   ]);
 }
 
+void _pageFails(RootFixture f) =>
+    f.adapter.statuses['GET /messages/channel/cx'] = 503;
+
+int _pageReads(RootFixture f) =>
+    f.adapter.calls.where((c) => c.path == '/messages/channel/cx').length;
+
 void main() {
   // Leak debt (app root): see docs/development.md, Leak tracking.
   leakDebt(const ['LocalNotifications', '_Launched']);
@@ -102,6 +110,7 @@ void main() {
     WidgetTester t,
     String server, {
     Duration channelsTake = Duration.zero,
+    Duration pageTakes = Duration.zero,
     String path = 'channels/cx/messages/mx',
     String last = '/s/alpha/channel/ca',
     Uri? link,
@@ -131,7 +140,10 @@ void main() {
       },
       'GET /channels/ca': (_) => _channel('ca'),
       'GET /channels/cx': (_) => _channel('cx'),
-      'GET /messages/channel/cx': (_) => page,
+      'GET /messages/channel/cx': (_) async {
+        await Future<void>.delayed(pageTakes);
+        return page;
+      },
       'GET /messages/context/mx': (_) => page,
       'POST /channels/cx/read': (_) => {},
       'GET /channels/cx/members': (_) => [],
@@ -308,19 +320,127 @@ void main() {
     await f.close(t);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
-  for (final (known, text) in [(true, _empty), (false, _loading)]) {
-    testWidgets('offline, a conversation ${known ? '' : 'not '}known to be '
-        'empty shows "$text"', (t) async {
-      final f = await start(
-        t,
-        'a',
-        tapped: false,
-        cache: _device(window: known ? [] : null),
-        last: '/s/alpha/channel/cx',
-        before: (f) => f.adapter.statuses['GET /messages/channel/cx'] = 503,
-      );
-      expect(find.text(text), findsOneWidget);
+  testWidgets('offline, a conversation known to be empty shows "$_empty"', (
+    t,
+  ) async {
+    final f = await start(
+      t,
+      'a',
+      tapped: false,
+      cache: _device(window: []),
+      last: '/s/alpha/channel/cx',
+      before: _pageFails,
+    );
+    expect(find.text(_empty), findsOneWidget);
+    await f.close(t);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  // A first page that failed is neither on its way nor known to be empty.
+  // The connection coming back, or Raft itself, reads it again.
+  Future<RootFixture> failed(
+    WidgetTester t, {
+    void Function(RootFixture) before = _pageFails,
+    String last = '/s/alpha/channel/cx',
+    double width = 412,
+  }) async {
+    final f = await start(
+      t,
+      'a',
+      tapped: false,
+      cache: _device(),
+      last: last,
+      width: width,
+      pageTakes: const Duration(milliseconds: 100),
+      before: before,
+    );
+    expect(f.workspace(t).channel?.id, 'cx');
+    expect(find.text(_loading), findsNothing);
+    expect(find.text(_empty), findsNothing);
+    return f;
+  }
+
+  Future<void> reconnect(WidgetTester t, RootFixture f) async {
+    f.client.live = true;
+    f.client.event('connected', null);
+    f.client.event('rooms:joined', null);
+    await f.flush(t);
+  }
+
+  Future<void> resume(WidgetTester t, RootFixture f) async {
+    f.client.live = true;
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      t.binding.handleAppLifecycleStateChanged(state);
+    }
+    await f.flush(t);
+  }
+
+  for (final (back, name) in [(reconnect, 'reconnect'), (resume, 'resume')]) {
+    testWidgets('a first page that failed is read again on $name', (t) async {
+      final f = await failed(t);
+      // Still no answer: one read, then nothing is claimed again.
+      final before = _pageReads(f);
+      _watchTimeline(f);
+      await back(t, f);
+      expect(_pageReads(f), before + 1);
+      expect(_seen, {_loading});
+      expect(find.text(_loading), findsNothing);
+      f.adapter.statuses.clear();
+      await back(t, f);
+      expect(_pageReads(f), before + 2);
+      expect(find.text('Tapped message'), findsOneWidget);
+      expect(_seen, isNot(contains(_empty)));
+      expect(f.adapter.calls.map((c) => c.path), contains('/channels/cx/read'));
+      // It is read now.
+      await back(t, f);
+      expect(_pageReads(f), before + 2);
       await f.close(t);
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));
   }
+
+  testWidgets('the channel lists failed too: its first page is read on '
+      'reconnect', (t) async {
+    final f = await failed(
+      t,
+      last: '/s/alpha',
+      width: 1280,
+      before: (f) => f.adapter.statuses['GET /channels'] = 503,
+    );
+    expect(_pageReads(f), 0);
+    f.adapter.statuses.clear();
+    await reconnect(t, f);
+    expect(find.text('Tapped message'), findsOneWidget);
+    expect(_pageReads(f), 1);
+    await f.close(t);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('a failed first page is not read again once another '
+      'conversation is open', (t) async {
+    final f = await failed(t);
+    final w = f.workspace(t), before = _pageReads(f);
+    unawaited(w.selectChannel(w.channels.firstWhere((c) => c.id == 'ca')));
+    await f.flush(t);
+    await reconnect(t, f);
+    expect(w.channel?.id, 'ca');
+    expect(_pageReads(f), before);
+    await f.close(t);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('a retry the server refuses ends there', (t) async {
+    final f = await failed(t);
+    final before = _pageReads(f);
+    f.adapter.statuses['GET /messages/channel/cx'] = 403;
+    await reconnect(t, f);
+    expect(_pageReads(f), before + 1);
+    expect(f.workspace(t).channel?.id, isNot('cx'));
+    await reconnect(t, f);
+    expect(_pageReads(f), before + 1);
+    await f.close(t);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 }

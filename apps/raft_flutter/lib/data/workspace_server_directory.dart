@@ -354,6 +354,7 @@ class WorkspaceServerDirectory {
       }
       if (generation == client.generation) {
         error = userErrorText(e, where: 'load channels');
+        messages.firstPageFailed();
         selection.markChannelListsLoaded();
         loading = false;
         context.changed();

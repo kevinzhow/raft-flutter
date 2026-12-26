@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:raft_client/raft_client.dart';
 
+import 'failed_first_page.dart';
 import 'thread_rooms.dart';
 import 'message_history.dart';
 import 'history_capacity.dart';
@@ -422,6 +423,7 @@ class MessageHistoryEvents {
       return;
     }
     ThreadRooms.join(w);
+    unawaited(FailedFirstPage.retry(w));
     final db = MessageHistoryPages.storage(w.device.cache),
         current = _current(w);
     if (db == null) {
