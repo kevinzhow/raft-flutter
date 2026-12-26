@@ -750,7 +750,15 @@ void main() {
     expect(find.byType(RaftSpinner), findsNothing);
     final compose = t.state(find.byType(RaftComposer));
     // Its first page is read, and empty.
-    w.messageWindows.acceptRows(liveWindowWrite, w.channel!.id, const []);
+    w.messageWindows.rememberWindow(
+      liveWindowWrite,
+      w.channel!.id,
+      w.messageDomain.windowAuthority(),
+      false,
+      w.messageDomain.replyToken(w.channel!.id),
+      historyLimited: false,
+      rows: const [],
+    );
     w.messageDomain.state.channelLoading = false;
     w.notifyListeners();
     await t.pumpAndSettle();

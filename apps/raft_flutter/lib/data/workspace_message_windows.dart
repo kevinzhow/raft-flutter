@@ -109,6 +109,44 @@ class WorkspaceMessageWindows {
     },
   );
 
+  /// Accepts a channel's latest page. Rows held before any page came live one
+  /// by one: what lies between them and this page is unknown, so they do not
+  /// extend it.
+  ({
+    List<Map<String, dynamic>> rows,
+    Set<String> visible,
+    bool more,
+    bool limited,
+  })
+  acceptTailPage(
+    MessageWindowRequest request,
+    String id,
+    Map<String, dynamic> page,
+    String authority,
+    String token, {
+    required Iterable<Map<String, dynamic>> retained,
+    required bool retainedHasMore,
+  }) {
+    final next = reconcileThreadPage(
+      page,
+      id,
+      retained: _accepted.containsKey(id) ? retained : const [],
+      retainedHasMore: retainedHasMore,
+      focused: false,
+    );
+    acceptRows(request, id, next.rows, visible: next.visible, replace: true);
+    setDiskOnly(request, id, false);
+    rememberWindow(
+      request,
+      id,
+      authority,
+      next.more,
+      token,
+      historyLimited: next.limited,
+    );
+    return next;
+  }
+
   void _dirty(String id) => markWindowChannelDirty(_windows, id);
 
   void switchServer(String? id) {
@@ -156,11 +194,6 @@ class WorkspaceMessageWindows {
         presented,
         newest: newest,
       );
-
-  void hideWindow(String id) {
-    visibleIds.remove(id);
-    _dirty(id);
-  }
 
   /// The session reducer feeds canonical events through MessageLedger's epoch
   /// checks. Window responses additionally admit membership here with a ticket.
@@ -212,7 +245,8 @@ class WorkspaceMessageWindows {
   }
 
   void discardWindow(String id) {
-    hideWindow(id);
+    visibleIds.remove(id);
+    _dirty(id);
     _accepted.remove(id);
     setDiskOnly(liveWindowWrite, id, false);
   }

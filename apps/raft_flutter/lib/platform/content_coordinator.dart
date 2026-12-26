@@ -870,11 +870,9 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     bool replaceEntry = false,
     bool externalLink = false,
   }) async {
-    final w = _workspace,
-        scope = currentScope,
-        epoch = _epoch,
-        navigation = ++_navigation;
+    final w = _workspace, scope = currentScope, epoch = _epoch;
     if (w == null || scope == null) return;
+    final navigation = ++_navigation;
     _clearMessageLinkFailure(w);
     final messageLanding = externalLink && target.messageId != null;
     bool valid() =>

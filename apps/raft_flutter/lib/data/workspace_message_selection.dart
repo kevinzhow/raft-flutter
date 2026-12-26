@@ -5,7 +5,6 @@ import 'package:raft_client/raft_client.dart';
 
 import 'failed_first_page.dart';
 import 'message_task_cache.dart';
-import 'message_window_snapshot.dart';
 import 'message_history_pages.dart';
 import 'message_history_positions.dart';
 import 'message_history_summaries.dart';
@@ -85,9 +84,8 @@ class WorkspaceMessageSelection {
     m.state.hasMore = compatible && priorWindow.hasMore;
     m.state.historyLimited = compatible && priorWindow.historyLimited;
     // Keep the accepted context kind until its replacement tail is accepted.
-    if (!retainContextUntilAccepted &&
-        m.messageWindows.setContextMode(liveWindowWrite, next.id, null)) {
-      m.messageWindows.hideWindow(next.id);
+    if (!retainContextUntilAccepted && m.messageWindows.isContext(next.id)) {
+      m.messageWindows.discardWindow(next.id);
     }
     if (navigate) m.presentation.assignSection('chat');
     if (!retainThread) {
@@ -217,24 +215,18 @@ class WorkspaceMessageSelection {
     required MessageWindowRequest request,
   }) {
     if (!request.current) return;
-    final rows = acceptedWindowRows(fresh['messages'], id);
-    m.messageWindows.setDiskOnly(request, id, false);
-    m.state.historyLimited = fresh['historyLimited'] == true;
-    m.messageWindows.acceptRows(
+    final next = m.messageWindows.acceptTailPage(
       request,
       id,
-      rows,
-      visible: m.state.historyLimited
-          ? rows.map((e) => e['id'] as String)
-          : reconcileTailWindow(retained, rows),
-      replace: true,
+      fresh,
+      m.windowAuthority(),
+      m.replyToken(id),
+      retained: retained,
+      retainedHasMore: retainedHasMore,
     );
-    MessageHistorySummaries.accept(m, id, retained, rows, fresh);
-    m.state.hasMore =
-        fresh['historyLimited'] != true &&
-        (m.visibleIds[id]!.length > rows.length
-            ? retainedHasMore
-            : rows.length >= 50);
+    m.state.historyLimited = next.limited;
+    m.state.hasMore = next.more;
+    MessageHistorySummaries.accept(m, id, retained, next.rows, fresh);
   }
 
   /// Source ChatPanel shows a retained bucket at once and re-reads the tail

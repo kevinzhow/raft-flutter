@@ -60,8 +60,8 @@ const _message = {
 
 /// What Raft kept on the device: `cx` was open last, with [window] as its
 /// messages, or none read yet.
-RootCache _device({List<Map<String, Object>>? window}) {
-  final cache = RootCache();
+RootCache _device({List<Map<String, Object>>? window, RootCache? on}) {
+  final cache = on ?? RootCache();
   void keep(String kind, String id, Object value) =>
       cache.rows[cache.key('https://fixture.invalid', 'alice', 'a', kind, id)] =
           value;
@@ -84,6 +84,25 @@ RootCache _device({List<Map<String, Object>>? window}) {
     });
   }
   return cache;
+}
+
+/// Written while the first page of `cx` was not read yet.
+final _live = {..._message, 'id': 'ml', 'seq': '9', 'content': 'Live message'};
+
+/// The device answers for the window of a conversation only when told to.
+class _SlowWindow extends RootCache {
+  final answer = Completer<void>();
+  @override
+  Future<dynamic> read(
+    String origin,
+    String principal,
+    String server,
+    String kind,
+    String id,
+  ) async {
+    if (kind == 'window') await answer.future;
+    return super.read(origin, principal, server, kind, id);
+  }
 }
 
 /// The timeline states painted since the start, in any frame.
@@ -403,6 +422,184 @@ void main() {
       await f.close(t);
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));
   }
+
+  /// What the device keeps as the messages of `cx`.
+  dynamic stored(RootFixture f) =>
+      f.cache.rows[f.cache.key(
+        'https://fixture.invalid',
+        'alice',
+        'a',
+        'window',
+        'cx',
+      )];
+
+  /// The server answers again: [rows] are the first page.
+  void answers(RootFixture f, List<Map<String, Object>> rows) {
+    f.adapter.statuses.clear();
+    f.adapter.routes['GET /messages/sync'] = (_) => [];
+    f.adapter.routes['GET /messages/channel/cx'] = (_) => {
+      'messages': rows,
+      'hasMore': false,
+    };
+  }
+
+  // A live message is no page: the older ones are still to be read.
+  testWidgets('a live message while the first page is on its way does not '
+      'stand for it', (t) async {
+    final page = Completer<dynamic>();
+    final f = await start(
+      t,
+      'a',
+      tapped: false,
+      cache: _device(),
+      last: '/s/alpha/channel/cx',
+      before: (f) {
+        _pageFails(f);
+        f.holds['GET /messages/channel/cx'] = page;
+      },
+    );
+    f.client.event('message:new', _live);
+    await f.flush(t);
+    expect(f.workspace(t).messageDomain.messages.map((m) => m.id), ['ml']);
+    page.complete();
+    await f.flush(t);
+    expect(find.text('Live message'), findsOneWidget);
+    final before = _pageReads(f);
+    answers(f, [_message, _live]);
+    await reconnect(t, f);
+    expect(_pageReads(f), before + 1);
+    expect(find.text('Tapped message'), findsOneWidget);
+    expect(find.text('Live message'), findsOneWidget);
+    await f.close(t);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  for (final (name, payload) in [
+    ('message:new', _live),
+    (
+      'sync:resume:response',
+      {
+        'messages': [_live],
+        'currentSeq': '9',
+        'hasMore': false,
+      },
+    ),
+  ]) {
+    testWidgets('a retry that fails after $name is made again', (t) async {
+      final f = await failed(t);
+      final before = _pageReads(f);
+      f.adapter.routes['GET /messages/sync'] = (_) => [];
+      f.client.event(name, payload);
+      await f.flush(t);
+      expect(find.text('Live message'), findsOneWidget);
+      await reconnect(t, f);
+      expect(_pageReads(f), before + 1);
+      answers(f, [_message, _live]);
+      await reconnect(t, f);
+      expect(_pageReads(f), before + 2);
+      expect(find.text('Tapped message'), findsOneWidget);
+      expect(find.text('Live message'), findsOneWidget);
+      await f.close(t);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  }
+
+  testWidgets('older messages can be loaded when the first page starts after '
+      'a live message', (t) async {
+    final f = await failed(t);
+    f.client.event('message:new', _live);
+    await f.flush(t);
+    answers(f, [
+      for (var i = 100; i < 150; i++)
+        {..._message, 'id': 'm$i', 'seq': '$i', 'content': 'Message $i'},
+    ]);
+    await reconnect(t, f);
+    expect(find.text('Message 149'), findsOneWidget);
+    expect(f.workspace(t).messageDomain.state.hasMore, isTrue);
+    await f.close(t);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('a live message alone is not kept as the messages of the '
+      'conversation', (t) async {
+    final f = await failed(t);
+    f.client.event('message:new', _live);
+    await f.flush(t);
+    expect(find.text('Live message'), findsOneWidget);
+    expect(stored(f), isNull);
+    answers(f, [_message, _live]);
+    await reconnect(t, f);
+    expect((stored(f)['messages'] as List).map((m) => m['id']), ['mx', 'ml']);
+    await f.close(t);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('a live message before the device answers does not replace the '
+      'messages it holds', (t) async {
+    final cache = _SlowWindow();
+    final f = await start(
+      t,
+      'a',
+      tapped: false,
+      cache: _device(window: [_message], on: cache),
+      last: '/s/alpha/channel/cx',
+      before: _pageFails,
+    );
+    f.client.event('message:new', _live);
+    await f.flush(t);
+    cache.answer.complete();
+    await f.flush(t);
+    expect(find.text('Tapped message'), findsOneWidget);
+    answers(f, [_message, _live]);
+    f.adapter.routes['GET /messages/sync'] = (_) => [_live];
+    await reconnect(t, f);
+    expect(find.text('Tapped message'), findsOneWidget);
+    expect(find.text('Live message'), findsOneWidget);
+    await f.close(t);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('the channel behind a tapped reply is read again too', (t) async {
+    final f = await start(
+      t,
+      'a',
+      path: 'channels/cx/messages/mr',
+      width: 1280,
+      before: (f) {
+        _pageFails(f);
+        f.overrides.addAll({
+          'GET /channels/cx/threads/mp': (_) => {'threadChannelId': 'th'},
+          'GET /messages/context/mp': (_) => {
+            'messages': [
+              {..._message, 'id': 'mp', 'content': 'Parent message'},
+            ],
+          },
+          'GET /messages/context/mr': (_) => {
+            'messages': [
+              {
+                ..._message,
+                'id': 'mr',
+                'channelId': 'th',
+                'content': 'Tapped reply',
+              },
+            ],
+            'canonicalTarget': {
+              'kind': 'thread',
+              'channelId': 'cx',
+              'threadChannelId': 'th',
+              'threadParentMessageId': 'mp',
+              'messageId': 'mr',
+            },
+          },
+          'POST /channels/th/read': (_) => {},
+        });
+      },
+    );
+    expect(find.text('Tapped reply'), findsOneWidget);
+    expect(find.text(_loading), findsNothing);
+    final before = _pageReads(f);
+    answers(f, [_message]);
+    await reconnect(t, f);
+    expect(_pageReads(f), before + 1);
+    expect(find.text('Tapped message'), findsOneWidget);
+    expect(find.text('Tapped reply'), findsOneWidget);
+    await f.close(t);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('the channel lists failed too: its first page is read on '
       'reconnect', (t) async {

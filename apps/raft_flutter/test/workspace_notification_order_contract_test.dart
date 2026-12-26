@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/workspace_cache.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/data/workspace_message_windows.dart';
 import 'package:raft_flutter/data/workspace_messages.dart';
 
 Map<String, dynamic> _row(String id, String channel, int seq) => {
@@ -190,6 +191,15 @@ class _Fixture {
       _row('parent', 'c1', 1),
     ], expectedGeneration: w.messageDomain.ledger.generation);
     w.messageDomain.visibleIds['c1'] = {'parent'};
+    // It came with a page, so the window is one to keep.
+    w.messageWindows.rememberWindow(
+      liveWindowWrite,
+      'c1',
+      w.messageDomain.windowAuthority(),
+      false,
+      w.messageDomain.replyToken('c1'),
+      historyLimited: false,
+    );
     w.bindNavigation();
     w.addListener(() => trace.add('notify', _state()));
     addTearDown(() async {

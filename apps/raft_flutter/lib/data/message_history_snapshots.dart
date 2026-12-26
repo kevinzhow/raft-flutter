@@ -76,7 +76,9 @@ class MessageHistorySnapshots {
         !thread && w.presentation.channel == null ||
         (thread
             ? id != w.state.threadChannelId
-            : id != w.presentation.channel!.id) ||
+            : id != w.presentation.channel!.id ||
+                  // Live rows alone would be kept as the whole conversation.
+                  !w.messageWindows.accepted.containsKey(id)) ||
         !w.messageWindows.notRevoked(id) ||
         (thread ? w.messageWindows.contextHasNewer(id) : w.state.hasNewer) ||
         w.state.highlightedMessageId != null) {

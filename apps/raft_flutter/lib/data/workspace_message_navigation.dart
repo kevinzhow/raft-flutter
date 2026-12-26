@@ -4,6 +4,7 @@ import 'package:raft_client/raft_client.dart';
 
 import 'channel_access_loss.dart';
 import 'conversation_window.dart';
+import 'failed_first_page.dart';
 import 'message_gap_sync.dart';
 import 'message_window_snapshot.dart';
 import 'message_history_pages.dart';
@@ -320,6 +321,7 @@ class WorkspaceMessageNavigation {
             m.presentation.assignError(
               userErrorText(e, where: 'load message context'),
             );
+            FailedFirstPage.note(m);
             settled();
           }
         }
