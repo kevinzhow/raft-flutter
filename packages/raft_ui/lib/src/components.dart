@@ -2385,8 +2385,8 @@ class RaftComposerHandle {
   /// that takes it.
   bool focus({bool toEnd = false}) => _focus?.call(toEnd) ?? false;
 
-  /// Submits the draft as the send button does (Web `requestSubmit`): an
-  /// empty, IME-composing, busy or blocked draft sends nothing.
+  /// Submits the draft as the send button does (Web `requestSubmit`): it ends
+  /// a running composition; an empty, busy or blocked draft sends nothing.
   void submit() {
     final owner = _owner;
     if (owner != null && owner.mounted) unawaited(owner.send());
@@ -3175,10 +3175,12 @@ class _RaftComposerState extends State<RaftComposer> {
 
   /// Releases the live field's insertion handle (the inline field, or the
   /// expanded one while it is open; the other is not mounted).
-  void hideEditorToolbar() {
+  void hideEditorToolbar() => liveEditor?.hideToolbar();
+
+  EditableTextState? get liveEditor {
     final field = activeFocus.context;
-    if (field == null || !field.mounted) return;
-    field.findAncestorStateOfType<EditableTextState>()?.hideToolbar();
+    if (field == null || !field.mounted) return null;
+    return field.findAncestorStateOfType<EditableTextState>();
   }
 
   /// Focuses the draft from a shell or preview tap. Leaving a preview keeps
@@ -3199,6 +3201,19 @@ class _RaftComposerState extends State<RaftComposer> {
     target.requestFocus();
   }
 
+  /// Keeps the composing text as typed, tells the input method it is over and
+  /// lets in a draft that waited for it.
+  void endComposition() {
+    if (!composing) return;
+    controller.clearComposing();
+    if (liveEditor case final editor?) raftResetInputMethod(editor);
+    commitDeferredDraft();
+  }
+
+  /// Sends the visible draft. Send, unlike a key, does not belong to the input
+  /// method: like a browser or a native app it ends a running composition
+  /// (Gboard keeps the last word composing until a space). Key handlers check
+  /// [composing] before they call this.
   Future<void> send({bool forceTask = false}) async {
     if (!composing && deferredDraft != null) {
       commitDeferredDraft();
@@ -3210,9 +3225,20 @@ class _RaftComposerState extends State<RaftComposer> {
     }
     final prepare = widget.dictation?.prepare;
     if (prepare != null && !await prepareDraftForSubmit(prepare)) return;
+    // One change for the input method: told of the end first and of the empty
+    // box second, it could take up the sent word again in between.
+    final editor = composing ? liveEditor : null;
+    editor?.beginBatchEdit();
+    endComposition();
     final draft = draftText;
     final text = draft.trim();
-    if (widget.clearOnSubmit) return handOff(draft, text, forceTask);
+    // The draft that waited may have emptied the box.
+    final ready = maySubmitDraft;
+    final handedOff = ready && widget.clearOnSubmit
+        ? handOff(draft, text, forceTask)
+        : null;
+    editor?.endBatchEdit();
+    if (!ready || handedOff != null) return handedOff;
     setState(() => sending = true);
     updateSuggestionPortal();
     try {
@@ -3252,7 +3278,6 @@ class _RaftComposerState extends State<RaftComposer> {
       presentationActive &&
       !sending &&
       !widget.submitBusy &&
-      !composing &&
       widget.enabled &&
       (hasReplyText ||
           widget.hasAttachments ||

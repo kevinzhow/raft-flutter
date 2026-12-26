@@ -362,8 +362,8 @@ class _MessageInlineEditorState extends State<MessageInlineEditor> {
                           'save': (words) => link(
                             'save',
                             words,
-                            // As the save button: an empty or composing
-                            // draft sends nothing (Web requestSubmit).
+                            // As the save button: an empty draft sends
+                            // nothing (Web requestSubmit).
                             edit.canSave ? handle.submit : null,
                           ),
                         },

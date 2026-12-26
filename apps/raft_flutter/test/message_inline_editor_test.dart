@@ -1109,6 +1109,37 @@ void main() {
       expect(find.text("Couldn't save your edit. Try again."), findsNothing);
     });
 
+    testWidgets('Save by button or line takes a word still composing; Enter '
+        'leaves it to the input method', (t) async {
+      for (final byLine in [false, true]) {
+        await open(t);
+        await pickEdit(t, 'm1');
+        t.testTextInput.updateEditingValue(
+          const TextEditingValue(
+            text: 'On it, thanks',
+            selection: TextSelection.collapsed(offset: 13),
+            composing: TextRange(start: 7, end: 13),
+          ),
+        );
+        await t.pump();
+        await enter(t);
+        expect(patches(), isEmpty);
+        expect(saveButton(t, 'm1').onPressed, isNotNull);
+        await t.tap(
+          byLine
+              ? saveLink('m1')
+              : find.descendant(
+                  of: editor('m1'),
+                  matching: find.byKey(const ValueKey('composer-submit')),
+                ),
+          kind: PointerDeviceKind.mouse,
+        );
+        await answer(t);
+        expect(patches().single['content'], 'On it, thanks');
+        expect(editor('m1'), findsNothing);
+      }
+    });
+
     testWidgets('a row being edited shows no Reply in thread button and '
         'offers no row actions to assistive tech', (t) async {
       await open(t);

@@ -165,7 +165,7 @@ extension _RaftComposerExpansion on _RaftComposerState {
     if (!mounted) return;
     expandedPresentation.value = false;
     // The expanded field is gone: a composition it held has no input
-    // connection any more, and a stale range would block Send and Expand.
+    // connection any more, and a stale range would block Expand.
     if (composing) controller.clearComposing();
     plainController.styled = false;
     updateSuggestionPortal();
