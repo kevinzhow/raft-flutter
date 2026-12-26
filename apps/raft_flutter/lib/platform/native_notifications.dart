@@ -394,6 +394,9 @@ class NativeNotificationService extends ChangeNotifier {
         } catch (_) {
           /* Daemon may be offline. */
         }
+        if (_server case final server? when epoch == _epoch) {
+          await bubbles.showOnly(server);
+        }
       }
     });
     await _tail;
@@ -1076,6 +1079,7 @@ class NativeNotificationService extends ChangeNotifier {
     return bubbles.show({
       'id': id,
       'conversation': conversation,
+      'server': _server,
       'channel': messageChannelId,
       'title': title,
       'body': group && body.startsWith(prefix)

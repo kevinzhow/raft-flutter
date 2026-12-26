@@ -121,6 +121,12 @@ class ConversationBubbles extends ChangeNotifier {
     if (onAndroid) await _ask<Object?>('forget');
   }
 
+  /// Leaves only [server]'s conversations under the launcher's icon: Raft
+  /// opens no other server's.
+  Future<void> showOnly(String server) async {
+    if (onAndroid) await _ask<Object?>('showOnly', {'server': server});
+  }
+
   /// Posts a notification that can bubble; false when this phone refused.
   Future<bool> show(Map<String, Object?> notification) async =>
       onAndroid && (await _ask<bool>('show', notification) ?? false);

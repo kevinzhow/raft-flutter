@@ -92,6 +92,8 @@ class _Bridge {
               shown.add(notification);
               plugin?.active.add(notification['id'] as int);
               return true;
+            case 'showOnly':
+              launcher.add((call.arguments as Map)['server'] as String);
             case 'current':
               return current;
             case 'openSettings' || 'openApp':
@@ -107,6 +109,9 @@ class _Bridge {
   final _Plugin? plugin;
   final calls = <String>[];
   final shown = <Map<Object?, Object?>>[];
+
+  /// The servers whose conversations stayed under the launcher's icon.
+  final launcher = <String>[];
   bool supported = true, allowed = true, refuses = false;
 
   /// The bubble that started the app.
@@ -175,6 +180,7 @@ void main() {
       expect(bridge.shown.single, {
         'id': conversationNotificationId(_scope, 'd1'),
         'conversation': 'd1',
+        'server': 's1',
         'channel': messageChannelId,
         'title': 'Bob',
         'body': 'hi',
@@ -322,6 +328,13 @@ void main() {
     service.bubbleClosed();
     await service.idle;
     expect(plugin.active, isEmpty);
+  });
+
+  test('the launcher keeps the open server\'s conversations only', () async {
+    final (service, _, bridge) = await _service();
+    expect(bridge.launcher, ['s1'], reason: 'an earlier run left others');
+    await service.bind('https://example.invalid\nalice\ns2');
+    expect(bridge.launcher, ['s1', 's2']);
   });
 
   test('signed out while its picture loads: nothing is posted', () async {

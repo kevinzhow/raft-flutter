@@ -61,6 +61,10 @@ internal class NativeBubbleBridge(private val context: Context, engine: FlutterE
                 }
                 "openSettings" -> result.success(openSettings())
                 "openApp" -> result.success(openApp())
+                "showOnly" -> {
+                    showOnly(requireNotNull(call.argument<String>("server")))
+                    result.success(null)
+                }
                 "forget" -> {
                     latest.clear()
                     published.clear()
@@ -144,7 +148,7 @@ internal class NativeBubbleBridge(private val context: Context, engine: FlutterE
             .setAction("SELECT_NOTIFICATION")
             .putExtra("notificationId", id)
             .putExtra("payload", payload)
-        val shortcut = PREFIX + conversation
+        val shortcut = "$PREFIX${call.argument<String>("server")}.$conversation"
         val looks = listOf(title, drawn, if (group) null else person.key).toString()
         if (published[shortcut] != looks || shortcut !in shortcuts()) {
             ShortcutManagerCompat.pushDynamicShortcut(
@@ -221,10 +225,21 @@ internal class NativeBubbleBridge(private val context: Context, engine: FlutterE
         }
     }
 
-    private fun shortcuts() = ShortcutManagerCompat.getShortcuts(
-        context,
-        ShortcutManagerCompat.FLAG_MATCH_DYNAMIC or ShortcutManagerCompat.FLAG_MATCH_CACHED,
-    ).map { it.id }.filter { it.startsWith(PREFIX) }
+    private fun shortcuts(
+        kinds: Int = ShortcutManagerCompat.FLAG_MATCH_DYNAMIC or ShortcutManagerCompat.FLAG_MATCH_CACHED,
+    ) = ShortcutManagerCompat.getShortcuts(context, kinds).map { it.id }.filter { it.startsWith(PREFIX) }
+
+    /** Only [server]'s conversations stay under the launcher's icon: Raft
+     * opens no other's. Android keeps its own copy of the rest, and with it
+     * which of them the person picked to bubble. */
+    private fun showOnly(server: String) {
+        if (Build.VERSION.SDK_INT < 30) return
+        val others = shortcuts(ShortcutManagerCompat.FLAG_MATCH_DYNAMIC)
+            .filter { !it.startsWith("$PREFIX$server.") }
+        if (others.isEmpty()) return
+        published.keys.removeAll(others.toSet())
+        ShortcutManagerCompat.removeDynamicShortcuts(context, others)
+    }
 
     private fun picture(value: Map<String, Any>?) =
         value?.let { drawBubblePicture(context, it) }
