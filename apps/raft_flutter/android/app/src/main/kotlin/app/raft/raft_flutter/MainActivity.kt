@@ -182,6 +182,8 @@ open class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         engine.attached = true
+        // The language may have changed while no window showed this engine.
+        flutterEngine.localizationPlugin.sendLocalesToFlutter(resources.configuration)
         sharing = NativeSharingBridge(this, flutterEngine, ::shareReceiverAttached)
         imageClipboard = NativeImageClipboardBridge(this, flutterEngine)
         clipboardAttachments = NativeClipboardAttachmentsBridge(this, flutterEngine)

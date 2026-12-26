@@ -37,6 +37,10 @@ internal class NativeBubbleBridge(private val context: Context, engine: FlutterE
     private val latest = HashMap<String, String>()
     private var open: Pair<String, String>? = null
 
+    /** How each conversation's shortcut looks now. Android limits how often an
+     * app in the background may publish, so only changes are. */
+    private val published = HashMap<String, String>()
+
     init {
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
@@ -53,11 +57,9 @@ internal class NativeBubbleBridge(private val context: Context, engine: FlutterE
                 "openApp" -> result.success(openApp())
                 "forget" -> {
                     latest.clear()
+                    published.clear()
                     if (Build.VERSION.SDK_INT >= 30) {
-                        val ids = ShortcutManagerCompat.getShortcuts(
-                            context,
-                            ShortcutManagerCompat.FLAG_MATCH_DYNAMIC or ShortcutManagerCompat.FLAG_MATCH_CACHED,
-                        ).map { it.id }.filter { it.startsWith(PREFIX) }
+                        val ids = shortcuts()
                         if (ids.isNotEmpty()) ShortcutManagerCompat.removeLongLivedShortcuts(context, ids)
                     }
                     result.success(null)
@@ -121,9 +123,10 @@ internal class NativeBubbleBridge(private val context: Context, engine: FlutterE
         val payload = requireNotNull(call.argument<String>("payload"))
         val title = call.argument<String>("title").orEmpty()
         val sender = call.argument<String>("sender")?.takeIf { it.isNotBlank() } ?: title.ifBlank { "Raft" }
-        val icon = picture(call, "icon")
+        val picture = call.argument<Map<String, Any>>("icon")
+        val icon = picture(picture)
         val person = Person.Builder().setName(sender).setKey(call.argument<String>("senderId"))
-            .setIcon(picture(call, "senderIcon")).build()
+            .setIcon(picture(call.argument("senderIcon"))).build()
         val group = call.argument<Boolean>("groupConversation") == true
         latest[conversation] = payload
 
@@ -133,18 +136,29 @@ internal class NativeBubbleBridge(private val context: Context, engine: FlutterE
             .putExtra("notificationId", id)
             .putExtra("payload", payload)
         val shortcut = PREFIX + conversation
-        ShortcutManagerCompat.pushDynamicShortcut(
-            context,
-            ShortcutInfoCompat.Builder(context, shortcut)
-                .setLongLived(true)
-                .setIsConversation()
-                .setLocusId(LocusIdCompat(shortcut))
-                .setShortLabel(title.ifBlank { sender })
-                .setIcon(icon)
-                .setPerson(person)
-                .setIntent(tap)
-                .build(),
-        )
+        val drawn = picture?.mapValues { (_, value) ->
+            when (value) {
+                is ByteArray -> value.contentHashCode()
+                is IntArray -> value.contentHashCode()
+                else -> value
+            }
+        }
+        val looks = listOf(title, drawn, if (group) null else person.key).toString()
+        if (published[shortcut] != looks || shortcut !in shortcuts()) {
+            ShortcutManagerCompat.pushDynamicShortcut(
+                context,
+                ShortcutInfoCompat.Builder(context, shortcut)
+                    .setLongLived(true)
+                    .setIsConversation()
+                    .setLocusId(LocusIdCompat(shortcut))
+                    .setShortLabel(title.ifBlank { sender })
+                    .setIcon(icon)
+                    .apply { if (!group) setPerson(person) }
+                    .setIntent(tap)
+                    .build(),
+            )
+            published[shortcut] = looks
+        }
 
         val bubble = PendingIntent.getActivity(
             context, id,
@@ -187,12 +201,22 @@ internal class NativeBubbleBridge(private val context: Context, engine: FlutterE
                 NotificationCompat.BubbleMetadata.Builder(bubble, icon).setDesiredHeight(HEIGHT_DP).build(),
             )
             .build()
+        // The count's quiet notification may have come first. System UI applies
+        // the new channel's importance to it before it has this one, and then
+        // shows a banner. Gone, there is nothing to show but the bubble.
+        if (manager.activeNotifications.any { it.id == id && it.notification.channelId != notification.channelId }) {
+            manager.cancel(id)
+        }
         NotificationManagerCompat.from(context).notify(id, notification)
     }
 
-    private fun picture(call: MethodCall, name: String) =
-        call.argument<Map<String, Any>>(name)
-            ?.let { drawBubblePicture(context, it) }
+    private fun shortcuts() = ShortcutManagerCompat.getShortcuts(
+        context,
+        ShortcutManagerCompat.FLAG_MATCH_DYNAMIC or ShortcutManagerCompat.FLAG_MATCH_CACHED,
+    ).map { it.id }.filter { it.startsWith(PREFIX) }
+
+    private fun picture(value: Map<String, Any>?) =
+        value?.let { drawBubblePicture(context, it) }
             ?.let(IconCompat::createWithAdaptiveBitmap)
             ?: IconCompat.createWithResource(context, R.mipmap.ic_launcher)
 

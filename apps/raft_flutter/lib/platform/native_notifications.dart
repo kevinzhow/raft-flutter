@@ -716,6 +716,9 @@ class NativeNotificationService extends ChangeNotifier {
         final server = _serverOf(payload);
         final conversationId = conversation ?? _conversationOf(payload);
         final id = _notificationId(payload, server, conversationId);
+        // An ordinary notification in its bubble's place closes the bubble
+        // (Raft is in the background while a file picker covers it).
+        if (quiet && id == _openBubble) return;
         final key = conversationId == null
             ? null
             : (server: server, conversation: conversationId);
@@ -1001,9 +1004,12 @@ class NativeNotificationService extends ChangeNotifier {
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
           >();
-      for (final notice in await android?.getActiveNotifications() ?? const []) {
+      for (final notice
+          in await android?.getActiveNotifications() ?? const []) {
         // Removing the group's summary removes the open bubble's too.
-        if (notice.id case final id? when id != _openBubbleSummary) await _cancel(id);
+        if (notice.id case final id? when id != _openBubbleSummary) {
+          await _cancel(id);
+        }
       }
       return;
     }
