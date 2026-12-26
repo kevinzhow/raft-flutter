@@ -1,8 +1,5 @@
 package app.raft.raft_flutter
 
-import android.content.Intent
-import android.os.Bundle
-
 /**
  * One conversation in an Android bubble's window.
  *
@@ -14,7 +11,7 @@ import android.os.Bundle
 class BubbleActivity : MainActivity() {
     /** A screen this one waits for (file picker, camera) covers the bubble: the
      * conversation is still open under it. */
-    private var awaitsResult = false
+    private val awaitsResult get() = awaited.isNotEmpty()
 
     private val conversation get() = intent.getStringExtra(EXTRA_CONVERSATION).orEmpty()
 
@@ -37,16 +34,6 @@ class BubbleActivity : MainActivity() {
     private fun close() {
         raft.bubbles.closed(conversation)
         raft.returnToVisibleHost(this)
-    }
-
-    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
-        super.startActivityForResult(intent, requestCode, options)
-        awaitsResult = requestCode >= 0
-    }
-
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        awaitsResult = false
-        super.onActivityResult(requestCode, resultCode, data)
     }
 
     // Another Activity takes the engine while this one is still open.

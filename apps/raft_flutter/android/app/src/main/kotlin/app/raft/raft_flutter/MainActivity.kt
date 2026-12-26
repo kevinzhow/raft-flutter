@@ -28,6 +28,9 @@ open class MainActivity : FlutterActivity() {
         private set
     internal var visible = false
         private set
+    private var takingBack = false
+    /** Screens this Activity waits for (file picker, camera), by request. */
+    protected val awaited = LinkedHashSet<Int>()
     // This Activity took over an engine that outlived another one.
     private var reattached = false
     // Channels whose handlers use this Activity: cleared when it lets go of the
@@ -53,6 +56,9 @@ open class MainActivity : FlutterActivity() {
         !StayOnlineService.running && engine.hosts.none { it !== this }
 
     override fun detachFromFlutterEngine() {
+        // Its answer would come to a window without the engine, and Dart would
+        // wait for ever: to Dart the person has cancelled the picker.
+        for (request in awaited.toList()) onActivityResult(request, Activity.RESULT_CANCELED, null)
         evicted = true
         super.detachFromFlutterEngine()
     }
@@ -60,6 +66,8 @@ open class MainActivity : FlutterActivity() {
     /** Shows the engine again. FlutterActivity attaches only in onCreate, so
      * the Activity is rebuilt; Dart never notices more than a new window. */
     internal fun takeBack() {
+        if (takingBack) return
+        takingBack = true
         // Not what opened this Activity: Dart has had that link or share.
         setIntent(Intent(Intent.ACTION_MAIN).setClass(this, javaClass).putExtras(intent))
         recreate()
@@ -74,6 +82,18 @@ open class MainActivity : FlutterActivity() {
     override fun onStop() {
         visible = false
         super.onStop()
+    }
+
+    // Raft stayed on the screen behind a bubble. A bubble that is folded away
+    // while a file picker covers it says nothing; Raft having the focus does.
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && evicted && visible) takeBack()
+    }
+
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        super.startActivityForResult(intent, requestCode, options)
+        if (requestCode >= 0) awaited.add(requestCode)
     }
 
     // A kept engine still has its state; nothing saved may be pushed over it.
@@ -574,10 +594,13 @@ open class MainActivity : FlutterActivity() {
         earlyShares.clear()
         super.onDestroy()
         engine.hosts.remove(this)
-        engine.endUnhosted()
+        // Rebuilt to show the engine again ([takeBack]): the next one needs it.
+        if (!isChangingConfigurations) engine.endUnhosted()
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        awaited.remove(requestCode)
+        if (evicted) return
         if (sharing?.onActivityResult(requestCode) == true) return
         if (requestCode == saveRequest) {
             val pending = saveResult
