@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 /// Tells the macOS text input plugin to take key input again after the window
@@ -54,4 +55,24 @@ class RaftTextInputRefresh with WidgetsBindingObserver {
     if (field == null || !field.mounted) return;
     field.requestKeyboard();
   }
+}
+
+/// Makes the input method drop a composition the app has just ended in
+/// [editor] (its controller no longer has a composing range).
+///
+/// Android, iOS and macOS do so when they receive that editing state. The
+/// Linux and Windows engines only update their own text model: GTK and IMM
+/// keep the preedit and type it again with the next key. Hiding (Linux) and
+/// clearing the client (Windows) reset them. What they still commit goes to
+/// the old connection, so [editor] continues on a new one.
+void raftResetInputMethod(EditableTextState editor) {
+  if (defaultTargetPlatform != TargetPlatform.linux &&
+      defaultTargetPlatform != TargetPlatform.windows) {
+    return;
+  }
+  if (!editor.widget.focusNode.hasFocus) return;
+  final last = TextInput.attach(editor, editor.textInputConfiguration);
+  SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+  last.close();
+  editor.requestKeyboard();
 }
