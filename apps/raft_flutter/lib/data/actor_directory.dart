@@ -15,7 +15,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:raft_client/raft_client.dart';
-import 'package:raft_sync/raft_sync.dart' show ActorUpdatedEvent;
+import 'package:raft_sync/raft_sync.dart'
+    show ActorInvalidatedEvent, ActorUpdatedEvent;
 
 /// One resolved actor (shared resolvedActorSchema without `gravatarHash`).
 typedef ActorRow = ({
@@ -176,6 +177,28 @@ class ActorDirectory extends ChangeNotifier {
       displayName: display as String?,
       avatarUrl: avatar as String?,
     );
+  }
+
+  /// `actor:invalidated`: what this client holds for these actors is out of
+  /// date (another server's agent, deleted): drop their rows and forget
+  /// having asked, so whatever shows them resolves them again.
+  void applyInvalidated(ActorInvalidatedEvent event) {
+    if (!_synchronize()) return;
+    var changed = false;
+    for (final actor in event.actors) {
+      final key = _key(actor.kind, actor.id);
+      _asked.remove(key);
+      _pending.remove(key);
+      if (_rows.remove(key) != null) changed = true;
+    }
+    if (changed) notifyListeners();
+  }
+
+  /// After a socket reconnect (Web `forgetAskedActors`): pushes may have been
+  /// missed while it was down, so every ref is asked once more when next
+  /// shown; rows are kept.
+  void forgetAsked() {
+    if (_scope != null) _asked.clear();
   }
 
   /// `actor:updated`: refresh the current scope's row of that agent.

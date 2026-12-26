@@ -113,6 +113,8 @@ class WorkspaceLiveSync {
         if (sync != null && sync.hasCursor) _schedulePull(sync, Duration.zero);
       case ActorUpdatedEvent update:
         ActorDirectory.of(client).applyUpdated(update);
+      case ActorInvalidatedEvent invalidated:
+        ActorDirectory.of(client).applyInvalidated(invalidated);
       case UserProfileUpdatedEvent update:
         // The member row is the entity directory's; the signed-in person's
         // own record follows here, so their other devices update.
@@ -144,6 +146,9 @@ class WorkspaceLiveSync {
     );
     bySync = false;
     if (_connected.add(scope)) return;
+    // An actor:updated / actor:invalidated may have been missed while the
+    // socket was down (Web forgetAskedActors).
+    ActorDirectory.of(client).forgetAsked();
     final sync = _ensureSync(s);
     bySync = true;
     if (sync.hasCursor) {

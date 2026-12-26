@@ -69,6 +69,31 @@ void main() {
       expect(LiveEvent.read('actor:updated', {...ok, 'avatarUrl': 3}), isNull);
     });
 
+    test('actor:invalidated keeps valid agent/human refs, leniently', () {
+      final event = LiveEvent.read('actor:invalidated', {
+        'actors': [
+          {'kind': 'agent', 'id': a, 'future': 1},
+          {'kind': 'human', 'id': s},
+          {'kind': 'machine', 'id': a},
+          {'kind': 'agent', 'id': 'not-a-uuid'},
+          'nope',
+        ],
+      }) as ActorInvalidatedEvent;
+      expect(event.actors, [(kind: 'agent', id: a), (kind: 'human', id: s)]);
+      expect(LiveEvent.read('actor:invalidated', {'actors': []}), isNull);
+      expect(
+        LiveEvent.read('actor:invalidated', {
+          'actors': [
+            {'kind': 'agent', 'id': 'x'},
+          ],
+        }),
+        isNull,
+      );
+      expect(LiveEvent.read('actor:invalidated', {'actors': 'x'}), isNull);
+      expect(LiveEvent.read('actor:invalidated', null), isNull);
+      expect(LiveEvent.names, contains('actor:invalidated'));
+    });
+
     test('user:profile-updated ignores the deprecated gravatarHash', () {
       final event = LiveEvent.read('user:profile-updated', {
         'serverId': s,
