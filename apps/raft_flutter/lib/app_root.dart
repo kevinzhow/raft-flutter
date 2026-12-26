@@ -1648,15 +1648,15 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
       chooserReturn = serverSwitchLocation = serverSwitchReturn = null;
       directoryLoading = false;
       // Binding may open what started the app (a notification, a link): keep it.
-      final unopened = w.location;
       content.bindWorkspace(w);
+      final opening = content.openedByBinding;
       if (uri != null &&
-          w.location == unopened &&
+          opening != ContentOpening.shown &&
           uri.pathSegments.elementAtOrNull(1) == selected.string('slug')) {
         restoreAcceptedLocation(
           w,
           uri,
-          externalLinks: location != null ? content : null,
+          externalLinks: location != null && opening == null ? content : null,
         );
       }
       workspaceChanged();

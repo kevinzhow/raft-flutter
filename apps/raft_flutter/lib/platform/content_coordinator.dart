@@ -50,6 +50,10 @@ import 'native_sharing.dart';
 import 'stay_online.dart';
 import 'windows_tray.dart';
 
+/// How far opening a link or notification is: [waiting] for the server, with
+/// nothing on the screen yet (a task's comments), or [shown] already.
+enum ContentOpening { waiting, shown }
+
 /// Binds platform links and notification clicks to the currently signed-in
 /// principal. Every navigation rechecks server membership and visible context.
 class NativeContentCoordinator with WidgetsBindingObserver {
@@ -129,6 +133,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
   StreamSubscription<RaftEvent>? _events;
   String? _scope;
   int _epoch = 0, _navigation = 0;
+  ContentOpening? _opening;
   bool _closed = false;
   bool _workspaceBindingResolved = false;
   Uri? _pendingLink;
@@ -287,8 +292,15 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     }
   }
 
+  /// What the last [bindWorkspace] opened by itself, in the same turn: the
+  /// notification or link that waited for the workspace. Null when nothing did.
+  /// While it is [ContentOpening.waiting] the last place may show, but not be
+  /// opened with [navigate] (a place with `?msg=`): that would cancel it.
+  ContentOpening? openedByBinding;
+
   void bindWorkspace(WorkspaceController? workspace) {
     _workspaceBindingResolved = true;
+    openedByBinding = null;
     if (identical(workspace, _workspace)) {
       _changed();
       return;
@@ -314,8 +326,10 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     _pendingTap = null;
     _pendingTapInitial = false;
     if (workspace != null) {
+      final before = _navigation;
       if (link != null) receiveLink(link);
       if (tap != null) _tap(tap, replaceInitial: replaceInitial);
+      if (_navigation != before) openedByBinding = _opening;
       // After the app root has restored the last place, in this same turn:
       // that is where closing the bubble goes back to.
       // ignore: raft_lints/avoid_unreviewed_idle_work -- One microtask per workspace a bubble opens into; never reschedules.
@@ -885,6 +899,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     final previous = w.location;
     final previousIndex = w.navigation.index;
     var published = false, replacedEntry = replaceEntry;
+    _opening = ContentOpening.waiting;
     // Verification starts first so it overlaps the page opening below.
     RaftChannel? backChannel;
     final authorization = _authorizeContent(
@@ -924,6 +939,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
         replacedEntry = true;
         w.notifyListeners();
       }
+      if (published) _opening = ContentOpening.shown;
       final (server, channel, resolved) = await authorization;
       if (!valid()) return;
       // Content links never switch the signed-in account or coordinator origin.
