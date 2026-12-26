@@ -20,6 +20,7 @@ sealed class LiveEvent {
     AgentTypingEvent.name,
     AgentActivityStateEvent.name,
     ActorUpdatedEvent.name,
+    ActorInvalidatedEvent.name,
     UserProfileUpdatedEvent.name,
     AppearanceUpdatedEvent.name,
     ActivityChangedEvent.name,
@@ -38,6 +39,7 @@ sealed class LiveEvent {
     AgentTypingEvent.name => AgentTypingEvent.read(payload),
     AgentActivityStateEvent.name => AgentActivityStateEvent.read(payload),
     ActorUpdatedEvent.name => ActorUpdatedEvent.read(payload),
+    ActorInvalidatedEvent.name => ActorInvalidatedEvent.read(payload),
     UserProfileUpdatedEvent.name => UserProfileUpdatedEvent.read(payload),
     AppearanceUpdatedEvent.name => AppearanceUpdatedEvent.read(payload),
     ActivityChangedEvent.name => ActivityChangedEvent.read(payload),
@@ -183,6 +185,36 @@ class ActorUpdatedEvent extends LiveEvent {
       displayName: payload['displayName'] as String?,
       avatarUrl: payload['avatarUrl'] as String?,
     );
+  }
+}
+
+/// `actor:invalidated` (Web localTables/actorResolve applyActorInvalidatedEvent):
+/// what this client holds for these actors (another server's agent, deleted)
+/// is out of date. Malformed refs are skipped; the payload is read leniently
+/// and a frame with no usable ref is dropped.
+class ActorInvalidatedEvent extends LiveEvent {
+  const ActorInvalidatedEvent(this.actors);
+
+  static const name = 'actor:invalidated';
+  final List<({String kind, String id})> actors;
+
+  static ActorInvalidatedEvent? read(Object? payload) {
+    if (payload is! Map) return null;
+    final raw = payload['actors'];
+    if (raw is! List) return null;
+    final actors = <({String kind, String id})>[];
+    for (final actor in raw) {
+      if (actor is! Map) continue;
+      final kind = actor['kind'], id = actor['id'];
+      if ((kind != 'agent' && kind != 'human') ||
+          id is! String ||
+          !_uuid.hasMatch(id)) {
+        continue;
+      }
+      actors.add((kind: kind as String, id: id));
+    }
+    if (actors.isEmpty) return null;
+    return ActorInvalidatedEvent(actors);
   }
 }
 

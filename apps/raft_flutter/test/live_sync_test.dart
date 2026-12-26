@@ -592,6 +592,36 @@ void main() {
     });
 
     test(
+      'actor:invalidated drops the row and asks for the actor again',
+      () async {
+        final c = _Case();
+        addTearDown(c.close);
+        c.w.toString();
+        final actors = ActorDirectory.of(c.client);
+        actors.request([(kind: 'agent', id: _peerA)]);
+        await Future<void>.delayed(const Duration(milliseconds: 80));
+        expect(actors.row('agent', _peerA), isNotNull);
+        expect(c.client.resolved, hasLength(1));
+        c.client.incoming.add(
+          RaftEvent('actor:invalidated', {
+            'actors': [
+              {'kind': 'agent', 'id': _peerA},
+              {'kind': 'machine', 'id': _peerB},
+            ],
+          }),
+        );
+        await c.settle();
+        expect(actors.row('agent', _peerA), isNull);
+        // Shown again: the ref was forgotten as asked, so it resolves once
+        // more and gets what the server now allows.
+        actors.request([(kind: 'agent', id: _peerA)]);
+        await Future<void>.delayed(const Duration(milliseconds: 80));
+        expect(c.client.resolved, hasLength(2));
+        expect(actors.row('agent', _peerA), isNotNull);
+      },
+    );
+
+    test(
       '[BP-RT-072] actor:updated refreshes the row of the current scope',
       () async {
         final c = _Case();
