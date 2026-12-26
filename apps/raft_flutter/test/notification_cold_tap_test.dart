@@ -77,7 +77,10 @@ void main() {
       'light',
       412,
       cachedSession: true,
-      preferences: {'$_memory.last': 'alpha', '$_memory.a': '/s/alpha/channel/ca'},
+      preferences: {
+        '$_memory.last': 'alpha',
+        '$_memory.a': '/s/alpha/channel/ca',
+      },
     );
     for (var i = 0; i < 8; i++) {
       await f.flush(t);
@@ -86,23 +89,21 @@ void main() {
     return f;
   }
 
-  testWidgets(
-    'the tapped message opens, not the place Raft was left at',
-    (t) async {
-      final f = await start(t, 'a');
-      final w = f.workspace(t);
-      expect(w.location.entityId, 'cx');
-      expect(w.location.messageId, 'mx');
-      expect(find.text('Tapped message'), findsOneWidget);
-      expect(find.text('Accepted a'), findsNothing);
-      // The place it replaced was never visited: Back is the server home.
-      await t.binding.handlePopRoute();
-      await f.flush(t);
-      expect(w.location.toString(), '/s/alpha');
-      await f.close(t);
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.android),
-  );
+  testWidgets('the tapped message opens, not the place Raft was left at', (
+    t,
+  ) async {
+    final f = await start(t, 'a');
+    final w = f.workspace(t);
+    expect(w.location.entityId, 'cx');
+    expect(w.location.messageId, 'mx');
+    expect(find.text('Tapped message'), findsOneWidget);
+    expect(find.text('Accepted a'), findsNothing);
+    // The place it replaced was never visited: Back is the server home.
+    await t.binding.handlePopRoute();
+    await f.flush(t);
+    expect(w.location.toString(), '/s/alpha');
+    await f.close(t);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets(
     'a notification of another server is ignored: the last place opens',

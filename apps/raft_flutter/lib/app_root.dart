@@ -1647,8 +1647,7 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
       showServerSelector = false;
       chooserReturn = serverSwitchLocation = serverSwitchReturn = null;
       directoryLoading = false;
-      // Binding opens the notification or link that started the app; the
-      // remembered place must not replace it.
+      // Binding may open what started the app (a notification, a link): keep it.
       final unopened = w.location;
       content.bindWorkspace(w);
       if (uri != null &&
