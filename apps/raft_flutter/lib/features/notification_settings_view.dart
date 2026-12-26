@@ -150,6 +150,7 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
       phoneTestPosted = false;
       batteryExempt = null;
       unawaited(refreshBattery());
+      unawaited(refreshBubbles());
     }
     bindStore();
   }
