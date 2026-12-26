@@ -5,10 +5,11 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_flutter/data/message_window_snapshot.dart';
 import 'package:raft_flutter/platform/content_coordinator.dart';
 import 'package:raft_flutter/platform/conversation_bubbles.dart';
 
-import 'app_global_server_selector_test.dart' show RootFixture;
+import 'app_global_server_selector_test.dart' show RootCache, RootFixture;
 import 'flutter_test_config.dart' show leakDebt;
 import 'workspace_source_location_contract_test.dart' show LocalNotifications;
 
@@ -43,6 +44,56 @@ Map<String, Object?> _channel(String id) => {
   'latestSeq': '1',
 };
 
+const _empty = 'No messages yet', _loading = 'Loading messages…';
+
+const _message = {
+  'id': 'mx',
+  'channelId': 'cx',
+  'seq': '1',
+  'senderId': 'alice',
+  'senderName': 'Alice',
+  'content': 'Tapped message',
+  'createdAt': '2026-10-10T00:00:00Z',
+};
+
+/// What Raft kept on the device: `cx` was open last, with [window] as its
+/// messages, or none read yet.
+RootCache _device({List<Map<String, Object>>? window}) {
+  final cache = RootCache();
+  void keep(String kind, String id, Object value) =>
+      cache.rows[cache.key('https://fixture.invalid', 'alice', 'a', kind, id)] =
+          value;
+  keep('channels', '', {
+    'channels': [_channel('ca'), _channel('cx')],
+    'dms': <Object>[],
+  });
+  keep('selection', '', 'cx');
+  if (window != null) {
+    keep('window', 'cx', {
+      'version': 1,
+      'windowKind': 'tail',
+      'authority': messageWindowAuthority('owner', _channel('cx')),
+      'parentChannelId': 'cx',
+      'messages': window,
+      'hasMore': false,
+      'hasNewer': false,
+      'historyLimited': false,
+      'threadSummaries': <String, Object>{},
+    });
+  }
+  return cache;
+}
+
+/// The timeline states painted since the start, in any frame.
+final _seen = <String>{};
+void _watchTimeline(RootFixture f) {
+  _seen.clear();
+  f.onFrame = () => _seen.addAll([
+    for (final text in [_empty, _loading])
+      if (find.text(text).evaluate().isNotEmpty) text,
+  ]);
+}
+
 void main() {
   // Leak debt (app root): see docs/development.md, Leak tracking.
   leakDebt(const ['LocalNotifications', '_Launched']);
@@ -55,27 +106,19 @@ void main() {
     String last = '/s/alpha/channel/ca',
     Uri? link,
     double width = 412,
+    bool tapped = true,
+    RootCache? cache,
     void Function(RootFixture)? before,
   }) async {
     final content = NativeContentCoordinator(
       notifications: _Launched(
-        link == null ? _payload(server, path: path) : null,
+        tapped && link == null ? _payload(server, path: path) : null,
       ),
       links: link == null ? const Stream.empty() : Stream.value(link),
     );
-    final f = RootFixture(contentOverride: content);
+    final f = RootFixture(contentOverride: content, cache: cache);
     const page = {
-      'messages': [
-        {
-          'id': 'mx',
-          'channelId': 'cx',
-          'seq': '1',
-          'senderId': 'alice',
-          'senderName': 'Alice',
-          'content': 'Tapped message',
-          'createdAt': '2026-10-10T00:00:00Z',
-        },
-      ],
+      'messages': [_message],
       'targetMessageId': 'mx',
       'hasMore': false,
       'hasOlder': false,
@@ -195,9 +238,8 @@ void main() {
     variant: TargetPlatformVariant.only(TargetPlatform.android),
   );
 
-  testWidgets('a bubble that starts Raft shows no server list on the way', (
-    t,
-  ) async {
+  /// Raft is started by the bubble of the conversation `cx`.
+  void startedByBubble(WidgetTester t) {
     const channel = MethodChannel('app.raft/bubbles');
     t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       channel,
@@ -211,6 +253,12 @@ void main() {
       ConversationBubbles.instance = before;
       t.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
     });
+  }
+
+  testWidgets('a bubble that starts Raft shows no server list on the way', (
+    t,
+  ) async {
+    startedByBubble(t);
     final f = await start(
       t,
       'a',
@@ -220,4 +268,59 @@ void main() {
     expect(f.surfaces, isNot(contains('selector')));
     await f.close(t);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  // The timeline takes its rows a few frames after the page is built: until
+  // then it is on its way, not empty.
+  for (final by in ['a notification', 'a bubble', 'its icon']) {
+    testWidgets('Raft started by $by never calls a conversation empty that '
+        'has messages on the device', (t) async {
+      if (by == 'a bubble') startedByBubble(t);
+      final f = await start(
+        t,
+        'a',
+        tapped: by == 'a notification',
+        cache: _device(window: [_message]),
+        last: '/s/alpha/channel/cx',
+        before: _watchTimeline,
+      );
+      expect(find.text('Tapped message'), findsOneWidget);
+      expect(_seen, isNot(contains(_empty)));
+      await f.close(t);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  }
+
+  testWidgets('a conversation no page was read of yet is loading, not empty', (
+    t,
+  ) async {
+    final f = await start(
+      t,
+      'a',
+      tapped: false,
+      width: 1280,
+      cache: _device(),
+      last: '/s/alpha',
+      channelsTake: const Duration(milliseconds: 200),
+      before: _watchTimeline,
+    );
+    expect(_seen, contains(_loading));
+    expect(_seen, isNot(contains(_empty)));
+    expect(find.text('Tapped message'), findsOneWidget);
+    await f.close(t);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  for (final (known, text) in [(true, _empty), (false, _loading)]) {
+    testWidgets('offline, a conversation ${known ? '' : 'not '}known to be '
+        'empty shows "$text"', (t) async {
+      final f = await start(
+        t,
+        'a',
+        tapped: false,
+        cache: _device(window: known ? [] : null),
+        last: '/s/alpha/channel/cx',
+        before: (f) => f.adapter.statuses['GET /messages/channel/cx'] = 503,
+      );
+      expect(find.text(text), findsOneWidget);
+      await f.close(t);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  }
 }

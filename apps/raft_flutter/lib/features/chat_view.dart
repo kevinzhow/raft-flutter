@@ -3027,9 +3027,12 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                   : null,
               onRecenter: (index, alignment) =>
                   recenter(first: messages[index].id, alignment: alignment),
+              // Shown while the timeline has no rows. That is empty only once
+              // the conversation is known to be: its rows arrive here a few
+              // frames after they are read.
               empty: thread
                   ? null
-                  : loading
+                  : loading || !empty || !_messages.pageRead
                   ? Center(
                       child: Text(
                         raftText(context, 'Loading messages…'),

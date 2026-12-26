@@ -298,6 +298,13 @@ class WorkspaceMessages implements WorkspaceMessageHost {
 
   Map<String, Set<String>> get visibleIds => messageWindows.visibleIds;
 
+  /// A page of the open channel was accepted, from the device or the server,
+  /// be it an empty one. Before that nobody knows whether it has messages.
+  bool get pageRead {
+    final channel = presentation.channel;
+    return isPendingDm(channel) || visibleIds.containsKey(channel?.id);
+  }
+
   /// Pending unknown context; cross-channel cached tails are not that context.
   String? get pendingMessageContextChannelId =>
       messageWindows.pendingContextChannelId;

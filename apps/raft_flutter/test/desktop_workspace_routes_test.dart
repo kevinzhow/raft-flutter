@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/data/workspace_message_windows.dart';
 import 'package:raft_flutter/data/raft_navigation_history.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
 import 'package:raft_flutter/features/workspace_settings.dart';
@@ -748,6 +749,8 @@ void main() {
     expect(find.text('Loading messages…'), findsOneWidget);
     expect(find.byType(RaftSpinner), findsNothing);
     final compose = t.state(find.byType(RaftComposer));
+    // Its first page is read, and empty.
+    w.messageWindows.acceptRows(liveWindowWrite, w.channel!.id, const []);
     w.messageDomain.state.channelLoading = false;
     w.notifyListeners();
     await t.pumpAndSettle();

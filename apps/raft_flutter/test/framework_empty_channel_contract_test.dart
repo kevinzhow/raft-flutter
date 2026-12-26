@@ -14,6 +14,9 @@ void main() {
       ) async {
         final (w, api) = await pageFixture(tester);
         api.routes['GET /announcements/active'] = (_) => null;
+        // Empty because its page was read, not because nothing was.
+        api.routes['GET /messages/channel/c1'] = (_) => {'messages': []};
+        await tester.runAsync(() => w.selectChannel(w.channel!));
         addTearDown(() => tester.pumpWidget(const SizedBox()));
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1;
