@@ -19,6 +19,8 @@ import androidx.core.graphics.drawable.IconCompat
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugin.common.StandardMethodCodec
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Android conversation bubbles (lib/platform/conversation_bubbles.dart).
@@ -29,13 +31,17 @@ import io.flutter.plugin.common.MethodChannel
  * Person, BubbleMetadata). The plugin still removes it.
  */
 internal class NativeBubbleBridge(private val context: Context, engine: FlutterEngine) {
-    private val channel = MethodChannel(engine.dartExecutor.binaryMessenger, "app.raft/bubbles")
+    /** Calls come one after another on a thread of their own: a photo is
+     * decoded here. [opened] and [closed] are the main thread's. */
+    private val channel = engine.dartExecutor.binaryMessenger.let {
+        MethodChannel(it, "app.raft/bubbles", StandardMethodCodec.INSTANCE, it.makeBackgroundTaskQueue())
+    }
     private val manager = requireNotNull(ContextCompat.getSystemService(context, NotificationManager::class.java))
 
     /** The newest payload of each conversation: an open bubble's intent is the
      * one it was first started with. */
-    private val latest = HashMap<String, String>()
-    private var open: Pair<String, String>? = null
+    private val latest = ConcurrentHashMap<String, String>()
+    @Volatile private var open: Pair<String, String>? = null
 
     /** How each conversation's shortcut looks now. Android limits how often an
      * app in the background may publish, so only changes are. */
@@ -124,9 +130,12 @@ internal class NativeBubbleBridge(private val context: Context, engine: FlutterE
         val title = call.argument<String>("title").orEmpty()
         val sender = call.argument<String>("sender")?.takeIf { it.isNotBlank() } ?: title.ifBlank { "Raft" }
         val picture = call.argument<Map<String, Any>>("icon")
+        val drawn = picture?.let(::looksOf)
         val icon = picture(picture)
+        // In a DM both are the peer's.
+        val face = call.argument<Map<String, Any>>("senderIcon")
         val person = Person.Builder().setName(sender).setKey(call.argument<String>("senderId"))
-            .setIcon(picture(call.argument("senderIcon"))).build()
+            .setIcon(if (face?.let(::looksOf) == drawn) icon else picture(face)).build()
         val group = call.argument<Boolean>("groupConversation") == true
         latest[conversation] = payload
 
@@ -136,13 +145,6 @@ internal class NativeBubbleBridge(private val context: Context, engine: FlutterE
             .putExtra("notificationId", id)
             .putExtra("payload", payload)
         val shortcut = PREFIX + conversation
-        val drawn = picture?.mapValues { (_, value) ->
-            when (value) {
-                is ByteArray -> value.contentHashCode()
-                is IntArray -> value.contentHashCode()
-                else -> value
-            }
-        }
         val looks = listOf(title, drawn, if (group) null else person.key).toString()
         if (published[shortcut] != looks || shortcut !in shortcuts()) {
             ShortcutManagerCompat.pushDynamicShortcut(
@@ -208,6 +210,15 @@ internal class NativeBubbleBridge(private val context: Context, engine: FlutterE
             manager.cancel(id)
         }
         NotificationManagerCompat.from(context).notify(id, notification)
+    }
+
+    /** Equal for equal pictures. */
+    private fun looksOf(picture: Map<String, Any>) = picture.mapValues { (_, value) ->
+        when (value) {
+            is ByteArray -> value.contentHashCode()
+            is IntArray -> value.contentHashCode()
+            else -> value
+        }
     }
 
     private fun shortcuts() = ShortcutManagerCompat.getShortcuts(

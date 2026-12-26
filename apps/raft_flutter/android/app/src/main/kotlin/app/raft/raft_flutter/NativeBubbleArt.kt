@@ -16,8 +16,29 @@ private const val VISIBLE = 216
 /** Pixel art is square; a circle would cut its corners. */
 private const val PIXELS = 176
 private const val GLYPH = 104
-private val YELLOW = Color.rgb(0xFF, 0xD4, 0x40)
-private val LAVENDER = Color.rgb(0xBB, 0xAF, 0xE6)
+private const val YELLOW = 0xFFFFD440.toInt()
+private const val LAVENDER = 0xFFBBAFE6.toInt()
+
+/** How many pixels of a [width] x [height] photo make one: the shorter side
+ * stays at least [VISIBLE], and a photo of any size costs little memory. */
+internal fun photoSample(width: Int, height: Int): Int {
+    var sample = 1
+    while (minOf(width, height) / (sample * 2) >= VISIBLE) sample *= 2
+    return sample
+}
+
+private fun decodePhoto(bytes: ByteArray): Bitmap? {
+    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+    options.inJustDecodeBounds = false
+    options.inSampleSize = photoSample(options.outWidth, options.outHeight)
+    return try {
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+    } catch (_: OutOfMemoryError) {
+        // A very long, narrow one: the app's icon is good enough.
+        null
+    }
+}
 
 /** Draws a BubblePicture (lib/platform/bubble_avatar.dart); null when it
  * cannot be read. */
@@ -27,7 +48,7 @@ internal fun drawBubblePicture(context: Context, picture: Map<String, Any>): Bit
     fun centered(extent: Int) = ((SIZE - extent) / 2).let { Rect(it, it, it + extent, it + extent) }
 
     (picture["photo"] as? ByteArray)?.let { bytes ->
-        val photo = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+        val photo = decodePhoto(bytes) ?: return null
         val side = minOf(photo.width, photo.height)
         val left = (photo.width - side) / 2
         val top = (photo.height - side) / 2
