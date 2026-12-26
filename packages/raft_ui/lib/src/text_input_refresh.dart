@@ -66,11 +66,14 @@ class RaftTextInputRefresh with WidgetsBindingObserver {
 /// clearing the client (Windows) reset them. What they still commit goes to
 /// the old connection, so [editor] continues on a new one.
 void raftResetInputMethod(EditableTextState editor) {
-  if (defaultTargetPlatform != TargetPlatform.linux &&
-      defaultTargetPlatform != TargetPlatform.windows) {
+  // On the web the platform is the browser's system, and the browser owns the
+  // composition.
+  if (kIsWeb ||
+      defaultTargetPlatform != TargetPlatform.linux &&
+          defaultTargetPlatform != TargetPlatform.windows) {
     return;
   }
-  if (!editor.widget.focusNode.hasFocus) return;
+  if (!editor.mounted || !editor.widget.focusNode.hasFocus) return;
   final last = TextInput.attach(editor, editor.textInputConfiguration);
   SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
   last.close();

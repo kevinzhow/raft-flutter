@@ -3228,16 +3228,22 @@ class _RaftComposerState extends State<RaftComposer> {
     // One change for the input method: told of the end first and of the empty
     // box second, it could take up the sent word again in between.
     final editor = composing ? liveEditor : null;
+    final String draft, text;
+    final bool ready;
+    final Future<void>? handedOff;
     editor?.beginBatchEdit();
-    endComposition();
-    final draft = draftText;
-    final text = draft.trim();
-    // The draft that waited may have emptied the box.
-    final ready = maySubmitDraft;
-    final handedOff = ready && widget.clearOnSubmit
-        ? handOff(draft, text, forceTask)
-        : null;
-    editor?.endBatchEdit();
+    try {
+      endComposition();
+      draft = draftText;
+      text = draft.trim();
+      // The draft that waited may have emptied the box.
+      ready = maySubmitDraft;
+      handedOff = ready && widget.clearOnSubmit
+          ? handOff(draft, text, forceTask)
+          : null;
+    } finally {
+      editor?.endBatchEdit();
+    }
     if (!ready || handedOff != null) return handedOff;
     setState(() => sending = true);
     updateSuggestionPortal();
