@@ -155,12 +155,7 @@ void main() {
     test('not allowed: the ordinary notification, nothing else', () async {
       final (service, plugin, bridge) = await _service();
       bridge.allowed = false;
-      await service.show(
-        title: 'Bob',
-        body: 'hi',
-        payload: _dm,
-        sender: _bob,
-      );
+      await service.show(title: 'Bob', body: 'hi', payload: _dm, sender: _bob);
       expect(plugin.sent, contains(_dm));
       expect(bridge.shown, isEmpty);
     });
@@ -207,12 +202,7 @@ void main() {
     test('refused by the phone: the ordinary notification', () async {
       final (service, plugin, bridge) = await _service();
       bridge.refuses = true;
-      await service.show(
-        title: 'Bob',
-        body: 'hi',
-        payload: _dm,
-        sender: _bob,
-      );
+      await service.show(title: 'Bob', body: 'hi', payload: _dm, sender: _bob);
       expect(plugin.sent, contains(_dm));
     });
 
@@ -270,6 +260,22 @@ void main() {
     expect(plugin.active, contains(conversationNotificationId(_scope, 'd1')));
   });
 
+  test('a count refresh does not take the place of the open bubble', () async {
+    final (service, plugin, bridge) = await _service();
+    await service.show(title: 'Bob', body: 'hi', payload: _dm, sender: _bob);
+    service.bubbleOpened(_dm);
+    await service.cancelConversations(['d1']);
+    // A file picker covers the bubble: Raft counts as in the background, and
+    // the unread rows come back quietly.
+    await service.show(title: 'Bob', body: 'hi', payload: _dm, quiet: true);
+    expect(plugin.sent, isNot(contains(_dm)));
+    await service.show(title: 'Bob', body: 'new', payload: _dm, sender: _bob);
+    expect(bridge.shown.last['body'], 'new');
+    service.bubbleClosed();
+    await service.show(title: 'Bob', body: 'new', payload: _dm, quiet: true);
+    expect(bridge.shown, hasLength(3));
+  });
+
   test('a bubble that started the app stays while the old ones go', () async {
     SharedPreferences.setMockInitialValues({});
     final plugin = _Plugin(), bridge = _Bridge(plugin);
@@ -311,117 +317,152 @@ void main() {
     expect(plugin.active, isEmpty);
   });
 
-  testWidgets('an open bubble shows its conversation alone, then the person is back where they were', (
-    t,
-  ) async {
-    final (w, api) = await pageFixture(t, section: 'chat');
-    notificationRoutes(w, api);
-    final bridge = _Bridge(null);
-    final bubbles = ConversationBubbles(supported: true);
-    final previous = ConversationBubbles.instance;
-    ConversationBubbles.instance = bubbles;
-    addTearDown(() => ConversationBubbles.instance = previous);
-    final n = LocalNotifications();
-    final coordinator = NativeContentCoordinator(
-      notifications: n,
-      links: const Stream.empty(),
-    );
-    await t.runAsync(coordinator.init);
-    coordinator.bindWorkspace(w);
-    await mountPage(t, w, false, width: 390, height: 640);
-    final before = w.location, entries = w.navigation.entries.length;
+  testWidgets(
+    'an open bubble shows its conversation alone, then the person is back where they were',
+    (t) async {
+      final (w, api) = await pageFixture(t, section: 'chat');
+      notificationRoutes(w, api);
+      final bridge = _Bridge(null);
+      final bubbles = ConversationBubbles(supported: true);
+      final previous = ConversationBubbles.instance;
+      ConversationBubbles.instance = bubbles;
+      addTearDown(() => ConversationBubbles.instance = previous);
+      final n = LocalNotifications();
+      final coordinator = NativeContentCoordinator(
+        notifications: n,
+        links: const Stream.empty(),
+      );
+      await t.runAsync(coordinator.init);
+      coordinator.bindWorkspace(w);
+      await mountPage(t, w, false, width: 390, height: 640);
+      final before = w.location, entries = w.navigation.entries.length;
 
-    await bridge.tell('opened', {
-      'conversation': 'c2',
-      'payload': jsonEncode({
-        'origin': w.client.origin,
-        'principal': w.client.user!.id,
-        'serverId': 's1',
-        'uri': 'raft://v1/servers/s1/channels/c2/messages/m2',
-      }),
-    });
-    for (var i = 0; i < 30; i++) {
+      await bridge.tell('opened', {
+        'conversation': 'c2',
+        'payload': jsonEncode({
+          'origin': w.client.origin,
+          'principal': w.client.user!.id,
+          'serverId': 's1',
+          'uri': 'raft://v1/servers/s1/channels/c2/messages/m2',
+        }),
+      });
+      for (var i = 0; i < 30; i++) {
+        await frames(t, () {});
+      }
+      expect(paintedMessage(t, 'm2'), isNotNull);
+      expect(w.navigation.objectWindow, isTrue);
+      // One page: Back is Android's, and closes the bubble.
+      expect(mobilePageStack(w.navigation), [w.location]);
+      expect(find.byType(RaftChannelHeader), findsOneWidget);
+      expect(
+        t.widget<RaftChannelHeader>(find.byType(RaftChannelHeader)).onBack,
+        isNull,
+      );
+      // The name keeps the room: one button, the rest behind it.
+      final header = find.byType(RaftChannelHeader);
+      expect(
+        find.descendant(
+          of: header,
+          matching: find.byType(RaftThreadOverflowAction),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: header,
+          matching: find.byTooltip('Search This Channel'),
+        ),
+        findsNothing,
+      );
+      await t.tap(find.byKey(const Key('bubble-header-menu')));
+      for (var i = 0; i < 5; i++) {
+        await frames(t, () {});
+      }
+      expect(find.text('Search'), findsOneWidget);
+      expect(find.text('Settings'), findsOneWidget);
+      // The next start does not open at the bubble's conversation.
+      expect(coordinator.placeOf(w), before.uri);
+      await t.tap(find.text('Open in Raft'));
       await frames(t, () {});
-    }
-    expect(paintedMessage(t, 'm2'), isNotNull);
-    expect(w.navigation.objectWindow, isTrue);
-    // One page: Back is Android's, and closes the bubble.
-    expect(mobilePageStack(w.navigation), [w.location]);
-    expect(find.byType(RaftChannelHeader), findsOneWidget);
-    expect(t.widget<RaftChannelHeader>(find.byType(RaftChannelHeader)).onBack, isNull);
+      expect(bridge.calls, contains('openApp'));
+      expect(bubbles.leaveFor?.path, w.location.uri.path);
+      bubbles.leaveFor = null;
 
-    await bridge.tell('closed', {'conversation': 'c2'});
-    await frames(t, () {});
-    expect(w.navigation.objectWindow, isFalse);
-    // Raft's own window is there again.
-    t.view.physicalSize = const Size(390, 844);
-    for (var i = 0; i < 5; i++) {
+      await bridge.tell('closed', {'conversation': 'c2'});
       await frames(t, () {});
-    }
-    expect(w.navigation.objectWindow, isFalse);
-    expect(w.location, before);
-    expect(w.navigation.index, entries - 1);
-    await t.runAsync(coordinator.dispose);
-    await t.pumpWidget(const SizedBox());
-    await t.pumpAndSettle();
-    expect(t.takeException(), isNull);
-  });
+      expect(w.navigation.objectWindow, isFalse);
+      // Raft's own window is there again.
+      t.view.physicalSize = const Size(390, 844);
+      for (var i = 0; i < 5; i++) {
+        await frames(t, () {});
+      }
+      expect(w.navigation.objectWindow, isFalse);
+      expect(w.location, before);
+      expect(w.navigation.index, entries - 1);
+      await t.runAsync(coordinator.dispose);
+      await t.pumpWidget(const SizedBox());
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+    },
+  );
 
-  testWidgets('a bubble that starts the app shows its conversation, not the last place', (
-    t,
-  ) async {
-    final (w, api) = await pageFixture(t, section: 'chat');
-    notificationRoutes(w, api);
-    _Bridge(null).current = {
-      'conversation': 'c2',
-      'payload': jsonEncode({
-        'origin': w.client.origin,
-        'principal': w.client.user!.id,
-        'serverId': 's1',
-        'uri': 'raft://v1/servers/s1/channels/c2/messages/m2',
-      }),
-    };
-    final previous = ConversationBubbles.instance;
-    ConversationBubbles.instance = ConversationBubbles(supported: true);
-    addTearDown(() => ConversationBubbles.instance = previous);
-    final coordinator = NativeContentCoordinator(
-      notifications: LocalNotifications(),
-      links: const Stream.empty(),
-    );
-    await t.runAsync(coordinator.init);
-    // As the app root does it: bind, then restore, in one turn.
-    final last = w.location;
-    w.navigation.navigate(
-      RaftLocation.at(serverSlug: last.serverSlug, route: RaftRoute.home),
-      kind: RaftNavigationKind.replace,
-    );
-    coordinator.bindWorkspace(w);
-    restoreAcceptedLocation(w, last.uri);
-    await mountPage(t, w, false, width: 390, height: 640);
-    for (var i = 0; i < 30; i++) {
-      await frames(t, () {});
-    }
-    expect(paintedMessage(t, 'm2'), isNotNull);
-    expect(w.navigation.objectWindow, isTrue);
+  testWidgets(
+    'a bubble that starts the app shows its conversation, not the last place',
+    (t) async {
+      final (w, api) = await pageFixture(t, section: 'chat');
+      notificationRoutes(w, api);
+      _Bridge(null).current = {
+        'conversation': 'c2',
+        'payload': jsonEncode({
+          'origin': w.client.origin,
+          'principal': w.client.user!.id,
+          'serverId': 's1',
+          'uri': 'raft://v1/servers/s1/channels/c2/messages/m2',
+        }),
+      };
+      final previous = ConversationBubbles.instance;
+      ConversationBubbles.instance = ConversationBubbles(supported: true);
+      addTearDown(() => ConversationBubbles.instance = previous);
+      final coordinator = NativeContentCoordinator(
+        notifications: LocalNotifications(),
+        links: const Stream.empty(),
+      );
+      await t.runAsync(coordinator.init);
+      // As the app root does it: bind, then restore, in one turn.
+      final last = w.location;
+      w.navigation.navigate(
+        RaftLocation.at(serverSlug: last.serverSlug, route: RaftRoute.home),
+        kind: RaftNavigationKind.replace,
+      );
+      coordinator.bindWorkspace(w);
+      restoreAcceptedLocation(w, last.uri);
+      await mountPage(t, w, false, width: 390, height: 640);
+      for (var i = 0; i < 30; i++) {
+        await frames(t, () {});
+      }
+      expect(paintedMessage(t, 'm2'), isNotNull);
+      expect(w.navigation.objectWindow, isTrue);
+      expect(coordinator.placeOf(w), last.uri);
 
-    await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .handlePlatformMessage(
-          'app.raft/bubbles',
-          const StandardMethodCodec().encodeMethodCall(
-            const MethodCall('closed'),
-          ),
-          (_) {},
-        );
-    t.view.physicalSize = const Size(390, 844);
-    for (var i = 0; i < 5; i++) {
-      await frames(t, () {});
-    }
-    expect(w.location, last);
-    await t.runAsync(coordinator.dispose);
-    await t.pumpWidget(const SizedBox());
-    await t.pumpAndSettle();
-    expect(t.takeException(), isNull);
-  });
+      await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .handlePlatformMessage(
+            'app.raft/bubbles',
+            const StandardMethodCodec().encodeMethodCall(
+              const MethodCall('closed'),
+            ),
+            (_) {},
+          );
+      t.view.physicalSize = const Size(390, 844);
+      for (var i = 0; i < 5; i++) {
+        await frames(t, () {});
+      }
+      expect(w.location, last);
+      await t.runAsync(coordinator.dispose);
+      await t.pumpWidget(const SizedBox());
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+    },
+  );
 
   group('settings row', () {
     Future<void> pump(WidgetTester t, _Bridge bridge) async {

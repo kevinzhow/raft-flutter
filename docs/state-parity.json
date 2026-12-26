@@ -3921,6 +3921,15 @@
           "justification": "Android only: a browser tab has no foreground service or battery optimization. Off, the phone card points at \"Stay online in the background\"; on, that row offers the battery settings as a fallback, and says so once when the phone itself ended Raft in the background, until \"Got it\". Covered by stay_online_test."
         },
         {
+          "state": "partial",
+          "variant": "Android: bubbles not enabled for Raft (Chat bubbles row; absent on a phone without bubbles)",
+          "web": "no",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "intentional",
+          "justification": "Android only: a browser has no conversation bubbles. The row shows whether Android lets Raft bubble and opens the system page that decides it. The open bubble itself shows the one-conversation window, with the header's buttons behind one menu. Covered by conversation_bubbles_test."
+        },
+        {
           "state": "error",
           "variant": "account settings save failed or changed on another device (409)",
           "web": "yes",
@@ -10860,6 +10869,12 @@
         "familyRefs": [],
         "owner": "W45-10-12",
         "reason": "Shows the glyph until the App's icon loads or when it fails."
+      },
+      "apps/raft_flutter/lib/features/bubble_header_menu.dart#function:bubbleHeaderMenu": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "Android-only: a bubble's conversation header has one RaftDropdownMenu in place of its buttons; resolved builder; real-entry/family/state mapping remains unreviewed."
       },
       "apps/raft_flutter/lib/features/integrations_views.dart#method:_IntegrationsState._openMcpDetail": {
         "role": "entry_composition",
@@ -45320,6 +45335,12 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "WP-NOTIF (Web v1.24 notification settings / levels): resolved builder; real-entry/family/state mapping remains unreviewed."
+      },
+      "apps/raft_flutter/lib/features/notification_settings_view.dart#method:_NotificationSettingsState.bubblesRow": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "Android-only row (chat bubbles) without a Web counterpart: resolved builder; real-entry/family/state mapping remains unreviewed."
       },
       "apps/raft_flutter/lib/features/notification_settings_view.dart#method:_NotificationSettingsState.desktopCard": {
         "role": "unresolved",
