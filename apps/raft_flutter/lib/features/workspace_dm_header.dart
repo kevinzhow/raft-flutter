@@ -6,6 +6,7 @@ import '../data/raft_location.dart';
 import '../data/workspace_controller.dart';
 import 'agent_dm_header_extras.dart';
 import 'agent_hosted_cindy_banner.dart';
+import 'bubble_header_menu.dart';
 import 'channel_details_host.dart';
 import 'channel_side_cards.dart';
 import 'agent_tool_stuck_notice.dart' show agentToolStuckText;
@@ -124,6 +125,12 @@ class WorkspaceDmHeader extends StatelessWidget {
         settingsLabel: raftText(context, 'Channel Details and Settings'),
         activityTextWarning: stuck != null,
         trailingActions: trailingActions,
+        menu: bubbleHeaderMenu(
+          context,
+          controller,
+          onSearch: onSearch,
+          onSettings: onSettings,
+        ),
         middleActions: [
           ...agentDmLoungeActions(context, controller, profile),
           ...channelSideToggles(context, controller),

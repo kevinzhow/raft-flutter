@@ -10,6 +10,7 @@ import '../data/raft_location.dart';
 import '../data/user_error.dart' show userErrorText;
 import '../data/workspace_controller.dart';
 import 'agent_lounge.dart';
+import 'bubble_header_menu.dart';
 import 'channel_side_cards.dart';
 import 'sender_avatar_projection.dart';
 import 'workspace_channel_header.dart' show WorkspaceChannelHeader;
@@ -61,6 +62,12 @@ Widget? loungeHeaderFor(
     onBack: channelBackClosingSide(controller, header.onBack),
     middleActions: channelSideToggles(context, controller),
     trailingActions: header.trailingActions,
+    menu: bubbleHeaderMenu(
+      context,
+      controller,
+      onSearch: header.onSearch,
+      onSettings: header.onSettings,
+    ),
     backKey: header.backKey,
     backLabel: header.backLabel,
     onSearch: header.onSearch,

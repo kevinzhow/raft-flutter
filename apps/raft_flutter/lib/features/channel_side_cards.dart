@@ -12,7 +12,6 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/raft_location.dart';
 import '../data/raft_navigation_history.dart';
 import '../data/workspace_controller.dart';
-import '../platform/conversation_bubbles.dart' show ConversationBubbles;
 import 'channel_artifact_place.dart';
 import 'channel_side_area.dart' show insideChannelSideArea;
 import 'channel_side_flags.dart';
@@ -222,8 +221,6 @@ abstract final class ChannelSideCards {
 /// Task v2 or for a thread.
 List<Widget> channelSideToggles(BuildContext context, WorkspaceController w) {
   if (!ChannelSideCards.enabled(w)) return const [];
-  // An Android bubble is narrow: the name needs the room.
-  if (ConversationBubbles.instance.window != null) return const [];
   assert(() {
     if (insideChannelSideArea(context, requireHost: false) &&
         !insideChannelSideArea(context)) {

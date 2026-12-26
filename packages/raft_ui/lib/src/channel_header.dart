@@ -526,12 +526,17 @@ class RaftChannelHeader extends StatelessWidget {
     this.workingAgents = const [],
     this.middleActions = const [],
     this.trailingActions = const [],
+    this.menu,
   });
   final String name, description, kind, backLabel, searchLabel, settingsLabel;
 
   /// The head's own buttons between Search and Settings (Tasks and Files,
   /// `useChannelHeadToggles`). Empty keeps the head as it was.
   final List<Widget> middleActions;
+
+  /// One menu in place of every button: a window too narrow for them and the
+  /// name (an Android bubble).
+  final Widget? menu;
 
   /// Buttons after Settings (an object window's Open in main window, where
   /// ChatPanel puts the conversation's Expand).
@@ -719,17 +724,19 @@ class RaftChannelHeader extends StatelessWidget {
                       ),
               ),
       ),
-      actions: [
-        ...raftConversationHeaderActions(
-          searchLabel: searchLabel,
-          settingsLabel: settingsLabel,
-          onSearch: onSearch,
-          onSettings: onSettings,
-          settingsPressed: settingsPressed,
-          middleActions: middleActions,
-        ),
-        ...trailingActions,
-      ],
+      actions: menu != null
+          ? [menu!]
+          : [
+              ...raftConversationHeaderActions(
+                searchLabel: searchLabel,
+                settingsLabel: settingsLabel,
+                onSearch: onSearch,
+                onSettings: onSettings,
+                settingsPressed: settingsPressed,
+                middleActions: middleActions,
+              ),
+              ...trailingActions,
+            ],
     );
   }
 
@@ -897,6 +904,7 @@ class RaftDmHeader extends StatelessWidget {
     this.middleActions = const [],
     this.trailingActions = const [],
     this.activityTextWarning = false,
+    this.menu,
   });
 
   final String name;
@@ -918,6 +926,9 @@ class RaftDmHeader extends StatelessWidget {
   /// The conversation head's own buttons between Search and Settings (an agent
   /// DM's Lounge, `useChannelHeadToggles`). Empty keeps the head as it was.
   final List<Widget> middleActions, trailingActions;
+
+  /// As [RaftChannelHeader.menu].
+  final Widget? menu;
 
   /// [activityText] in `warning-strong` (a tool call the agent is stuck on,
   /// AgentDMStatus `text-warning-strong`) instead of the hint colour.
@@ -984,17 +995,19 @@ class RaftDmHeader extends StatelessWidget {
           ),
         ],
       ),
-      actions: [
-        ...raftConversationHeaderActions(
-          searchLabel: searchLabel,
-          settingsLabel: settingsLabel,
-          onSearch: onSearch,
-          onSettings: onSettings,
-          settingsPressed: settingsPressed,
-          middleActions: middleActions,
-        ),
-        ...trailingActions,
-      ],
+      actions: menu != null
+          ? [menu!]
+          : [
+              ...raftConversationHeaderActions(
+                searchLabel: searchLabel,
+                settingsLabel: settingsLabel,
+                onSearch: onSearch,
+                onSettings: onSettings,
+                settingsPressed: settingsPressed,
+                middleActions: middleActions,
+              ),
+              ...trailingActions,
+            ],
     );
   }
 }

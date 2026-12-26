@@ -3,6 +3,7 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/workspace_controller.dart';
+import 'bubble_header_menu.dart';
 import 'channel_details_host.dart';
 import 'channel_side_cards.dart';
 import 'lounge_channel_presentation.dart' show loungeHeaderFor;
@@ -78,6 +79,12 @@ class WorkspaceChannelHeader extends StatelessWidget {
             settingsPressed: pressed,
             middleActions: channelSideToggles(context, controller),
             trailingActions: trailingActions,
+            menu: bubbleHeaderMenu(
+              context,
+              controller,
+              onSearch: onSearch,
+              onSettings: onSettings,
+            ),
             searchLabel: raftText(context, 'Search This Channel'),
             settingsLabel: raftText(context, 'Channel Details and Settings'),
             archivedLabel: channel.archived
