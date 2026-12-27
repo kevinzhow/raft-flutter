@@ -87,6 +87,11 @@ the screen's usable area and restores on a second double-click; before macOS
 15 only the `AppleMiniaturizeOnDoubleClick` bool exists). `setStyle` also sets
 `window.backgroundColor` so a resize shows the strip colour. The transparent compact toolbar only sizes the native control container; it
 is hidden before entering fullscreen so it cannot obscure Flutter content.
+The system's resize border stays AppKit's: a press where `NSThemeFrame`'s hit
+test reports the frame view itself — the rounded top corners and the top edge,
+which lie inside the row, plus the sides and bottom — goes to
+`super.sendEvent`, not to Flutter's header drag, so the window resizes there
+instead of moving.
 
 ### Shared global actions
 
