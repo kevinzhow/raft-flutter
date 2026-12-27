@@ -23,6 +23,13 @@ class RaftAddComputerConnection {
       hostname.trim().isEmpty || (os ?? '').trim().isEmpty;
 }
 
+/// Web AddMachineDialog `alreadyAttached` (#171): the command ran on a
+/// Computer already attached to this server; nothing to approve or wait for.
+class RaftAddComputerAlreadyAttached {
+  const RaftAddComputerAlreadyAttached({this.machineName});
+  final String? machineName;
+}
+
 class RaftAddComputerDialog extends StatefulWidget {
   const RaftAddComputerDialog({
     super.key,
@@ -31,6 +38,8 @@ class RaftAddComputerDialog extends StatefulWidget {
     required this.cancel,
     required this.done,
     this.connected,
+    this.alreadyAttached,
+    this.alreadyDone,
     this.detectedRuntimes,
     this.setupNotice,
     this.setupOutcome,
@@ -38,6 +47,13 @@ class RaftAddComputerDialog extends StatefulWidget {
     this.setupReviewTitle,
     this.setupReviewBusy = false,
   });
+
+  /// Web `alreadyAttached`: the command ran on a Computer already connected to
+  /// this server. Shows the success banner and Done in place of the waiting step.
+  final RaftAddComputerAlreadyAttached? alreadyAttached;
+
+  /// Closes after that Done (opens the attached Computer when known).
+  final Future<void> Function()? alreadyDone;
 
   /// Web `machine.detail.detectedRuntimes` row on the connected step (the
   /// runtime chips of the connected Computer); null or empty hides it.
@@ -159,6 +175,29 @@ class _RaftAddComputerDialogState extends State<RaftAddComputerDialog> {
     }
   }
 
+  Future<void> alreadyAttachedDone() async {
+    if (saving) return;
+    setState(() {
+      saving = true;
+      error = '';
+    });
+    try {
+      await (widget.alreadyDone ?? widget.cancel)();
+      if (mounted) Navigator.of(context).pop();
+    } catch (failure) {
+      if (mounted) {
+        setState(
+          () => error = RaftErrorScope.of(context)(
+            failure,
+            fallback: 'Could not finish computer setup.',
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
   Future<void> done() async {
     if (!canFinish || saving) return;
     setState(() {
@@ -199,7 +238,8 @@ class _RaftAddComputerDialogState extends State<RaftAddComputerDialog> {
     final sheet = RaftFormFrame.sheetOf(context);
     final framed = RaftFormFrame.framedOf(context);
     final review = widget.setupReview;
-    final title = connectedStep
+    final attached = widget.alreadyAttached;
+    final title = connectedStep || attached != null
         ? 'Computer connected'
         : review == null
         ? 'Connect computer'
@@ -221,6 +261,14 @@ class _RaftAddComputerDialogState extends State<RaftAddComputerDialog> {
             disabled: saving || !canFinish,
             onPressed: done,
           )
+        : attached != null
+        ? RaftButton(
+            label: saving ? 'Saving...' : 'Done',
+            uiVariant: RaftButtonVariant.primary,
+            uiSize: sheet ? RaftButtonSize.md : RaftButtonSize.lg,
+            disabled: saving,
+            onPressed: alreadyAttachedDone,
+          )
         : RaftButton(
             label: 'Done',
             uiVariant: RaftButtonVariant.primary,
@@ -237,6 +285,8 @@ class _RaftAddComputerDialogState extends State<RaftAddComputerDialog> {
       sheetCommit: review == null ? commitButton : null,
       child: connectedStep
           ? _connectedStep(t, sheet: sheet, commitButton: commitButton)
+          : attached != null
+          ? _alreadyAttachedStep(attached, commitButton: commitButton)
           : review ?? _waitingStep(t, sheet: sheet, commitButton: commitButton),
     );
 
@@ -272,6 +322,42 @@ class _RaftAddComputerDialogState extends State<RaftAddComputerDialog> {
       const SizedBox(height: 16),
     ],
   ];
+
+  /// Web `add-machine-already-attached`: the success banner and Done.
+  Widget _alreadyAttachedStep(
+    RaftAddComputerAlreadyAttached attached, {
+    required Widget commitButton,
+  }) {
+    final name = attached.machineName;
+    return Column(
+      key: const ValueKey('add-computer-already-attached'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        RaftBanner(
+          status: RaftBannerRecipeStatus.success,
+          title: raftText(context, 'Already connected'),
+          description: name == null
+              ? raftText(
+                  context,
+                  'The Computer you ran the command on is already connected to this server.',
+                )
+              : raftFormat(
+                  context,
+                  'The Computer you ran the command on is already connected to this server: {name}',
+                  {'name': name},
+                ),
+        ),
+        if (!RaftFormFrame.sheetOf(context)) ...[
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [commitButton],
+          ),
+        ],
+      ],
+    );
+  }
 
   Widget _waitingStep(
     RaftTokens t, {

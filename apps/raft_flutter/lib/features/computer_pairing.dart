@@ -98,6 +98,8 @@ class ComputerPairing extends ChangeNotifier {
   final String? _user;
   _Pairing? _pairing;
   ComputerPairingReview? _review;
+  // ignore: raft_lints/avoid_imperative_notice_state -- One code for the pairing's already-attached status; cleared when a new pairing starts.
+  ({String? id, String? name})? _alreadyAttached;
   RaftForegroundPeriodic? _poll, _renew;
   StreamSubscription<RaftEvent>? _events;
   bool _closed = false, _reading = false, _readAgain = false, _conflict = false;
@@ -112,6 +114,11 @@ class ComputerPairing extends ChangeNotifier {
   bool? get approvedMigration => _approvedMigration;
   String? get commandId => _available ? _pairing?.id : null;
   ComputerPairingReview? get review => _available ? _review : null;
+
+  /// Web `alreadyAttached` (#171): the command ran on a Computer already
+  /// attached to this server; `id` is that Computer, its name may be gone
+  /// with it. Kept after the flow closes so the dialog can say so.
+  ({String? id, String? name})? get alreadyAttached => _alreadyAttached;
 
   Future<dynamic> _post(String path, Map<String, Object?> data) =>
       client.requestForAccount('POST', path, data: data, waitOut429: false);
@@ -144,6 +151,7 @@ class ComputerPairing extends ChangeNotifier {
         return;
       }
       _pairing = (id: id, ref: ref);
+      _alreadyAttached = null;
       _events ??= client.events.listen(_onEvent);
       _poll ??= RaftForegroundPeriodic(const Duration(seconds: 10), readStatus);
       _renew ??= RaftForegroundPeriodic(
@@ -168,6 +176,7 @@ class ComputerPairing extends ChangeNotifier {
         data['reason'] == 'conflict') {
       _replace(active, conflict: true);
     } else if (event.name == 'computer_pairing:requested' ||
+        event.name == 'computer_pairing:already_attached' ||
         event.name == 'computer_pairing:voided') {
       readStatus();
     }
@@ -205,6 +214,19 @@ class ComputerPairing extends ChangeNotifier {
           notifyListeners();
         case 'conflict':
           _replace(active, conflict: true);
+        case 'already_attached':
+          final machine = body['machine'];
+          _alreadyAttached = switch (machine) {
+            {'id': final String id} => (
+              id: id,
+              name: switch (machine['name']) {
+                final String name when name.trim().isNotEmpty => name.trim(),
+                _ => null,
+              },
+            ),
+            _ => (id: null, name: null),
+          };
+          close(cancel: false);
         case 'approved':
           _approvedMigration = _review?.migrates ?? false;
           close(cancel: false);
@@ -255,6 +277,7 @@ class ComputerPairing extends ChangeNotifier {
     if (!_current(active)) return;
     _pairing = null;
     _review = null;
+    _alreadyAttached = null;
     _conflict = _conflict || conflict;
     notifyListeners();
     unawaited(start());

@@ -36,7 +36,9 @@ class _Client extends RaftClient {
   final pairingCalls = <(String, dynamic)>[];
   bool pairingEnabled = false,
       pairingUnavailable = false,
-      requestPaired = false;
+      requestPaired = false,
+      alreadyAttached = false,
+      alreadyAttachedNamed = true;
   String? pairingMachineName = 'workstation';
   String? pairingHostname = 'workstation.local';
   int approvalFailures = 0;
@@ -81,7 +83,13 @@ class _Client extends RaftClient {
           'serverId': 's',
           'state': requestPaired && data['pairingId'] == pairId
               ? 'requested'
+              : alreadyAttached && data['pairingId'] == pairId
+              ? 'already_attached'
               : 'waiting',
+          if (alreadyAttached &&
+              alreadyAttachedNamed &&
+              data['pairingId'] == pairId)
+            'machine': {'id': 'existing', 'name': 'studio'},
           if (requestPaired && data['pairingId'] == pairId)
             'request': {
               'userCode': 'ABCD-1234',
@@ -442,6 +450,43 @@ void main() {
       );
     },
   );
+
+  for (final named in [true, false]) {
+    testWidgets('a command run on an attached Computer says so and opens it '
+        '(named: $named)', (t) async {
+      final f = _Fixture();
+      f.c
+        ..pairingEnabled = true
+        ..alreadyAttached = true
+        ..alreadyAttachedNamed = named;
+      final opened = <String>[];
+      await f.open(t, onOpen: opened.add);
+      f.c.stream.add(
+        const RaftEvent('computer_pairing:already_attached', {
+          'pairingRef': 'pair-ref-1',
+        }),
+      );
+      await _settle(t);
+      expect(
+        find.byKey(const ValueKey('add-computer-already-attached')),
+        findsOneWidget,
+      );
+      expect(find.text('Already connected'), findsOneWidget);
+      expect(
+        find.text(
+          named
+              ? 'The Computer you ran the command on is already connected to this server: studio'
+              : 'The Computer you ran the command on is already connected to this server.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('add-computer-waiting')), findsNothing);
+      await t.tap(find.widgetWithText(RaftButton, 'Done'));
+      await _settle(t);
+      expect(opened, named ? ['existing'] : isEmpty);
+      expect(find.byKey(const ValueKey('computer-dialog')), findsNothing);
+    });
+  }
 
   testWidgets('unsupported pairing leaves the existing command', (t) async {
     final f = _Fixture();
