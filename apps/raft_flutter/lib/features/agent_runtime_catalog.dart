@@ -10,10 +10,16 @@ class RuntimeModelInfo {
     this.supportedReasoningEfforts,
     this.defaultReasoningEffort,
     this.verified,
+    this.reasoningEffortDetails,
   });
   final String id, label;
   final List<String>? supportedReasoningEfforts;
   final String? defaultReasoningEffort;
+
+  /// The Computer's own names for the reasoning levels it declares (live
+  /// models only, Web `reasoningEffortDetails`): `{id, label, description}`.
+  final List<({String id, String? label, String? description})>?
+  reasoningEffortDetails;
 
   /// `launchable` or `suggestion_only` (null = not declared).
   final String? verified;
@@ -32,13 +38,29 @@ const reasoningEfforts = <(String, String)>[
   ("xhigh", "Extra high"),
   ("max", "Max"),
   ("ultra", "Ultra"),
+  ("persistent", "Persistent"),
 ];
+
+/// `PASSTHROUGH_REASONING_EFFORT_RUNTIMES`: runtimes whose live reasoning
+/// levels pass through as the Computer declares them.
+const passthroughReasoningEffortRuntimes = <String>{"codex"};
 
 /// `BASE_REASONING_EFFORTS`: the set a model that declares none gets.
 const baseReasoningEfforts = <String>{"low", "medium", "high", "xhigh"};
 
 /// `REASONING_EFFORT_RUNTIMES`.
-const reasoningEffortRuntimes = <String>{"builtin", "claude", "codex", "grok", "antigravity", "copilot", "pi", "pi-sdk", "kimi-sdk", "dsh"};
+const reasoningEffortRuntimes = <String>{
+  "builtin",
+  "claude",
+  "codex",
+  "grok",
+  "antigravity",
+  "copilot",
+  "pi",
+  "pi-sdk",
+  "kimi-sdk",
+  "dsh",
+};
 
 /// `RUNTIME_FAST_MODE_RUNTIMES`.
 const fastModeRuntimes = <String>{"claude", "codex"};
@@ -46,9 +68,50 @@ const fastModeRuntimes = <String>{"claude", "codex"};
 /// `CONTROLLED_RUNTIME_ENV_KEYS` (uppercased for case-insensitive lookup,
 /// Web `isControlledRuntimeEnvKey`).
 const controlledRuntimeEnvKeys = <String, Set<String>>{
-  "claude": {"ANTHROPIC_BASE_URL", "ANTHROPIC_API_KEY", "ANTHROPIC_CUSTOM_MODEL_OPTION"},
+  "claude": {
+    "ANTHROPIC_BASE_URL",
+    "ANTHROPIC_API_KEY",
+    "ANTHROPIC_CUSTOM_MODEL_OPTION",
+  },
   "codex": {"OPENAI_BASE_URL"},
-  "builtin": {"DEEPSEEK_API_KEY", "MINIMAX_API_KEY", "MINIMAX_CN_API_KEY", "ZAI_API_KEY", "ZAI_CODING_CN_API_KEY", "MOONSHOT_API_KEY", "KIMI_API_KEY", "QWEN_TOKEN_PLAN_API_KEY", "QWEN_TOKEN_PLAN_CN_API_KEY", "OPENROUTER_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "XAI_API_KEY", "XIAOMI_API_KEY", "XIAOMI_TOKEN_PLAN_CN_API_KEY", "XIAOMI_TOKEN_PLAN_SGP_API_KEY", "XIAOMI_TOKEN_PLAN_AMS_API_KEY", "ANT_LING_API_KEY", "BASETEN_API_KEY", "CEREBRAS_API_KEY", "FIREWORKS_API_KEY", "GROQ_API_KEY", "META_API_KEY", "MISTRAL_API_KEY", "NVIDIA_API_KEY", "OPENCODE_API_KEY", "TOGETHER_API_KEY", "AI_GATEWAY_API_KEY", "OPENAI_BASE_URL", "ANTHROPIC_BASE_URL", "QWEN_TOKEN_PLAN_TEAM_API_KEY", "QWEN_TOKEN_PLAN_TEAM_CN_API_KEY", "ANTHROPIC_OAUTH_TOKEN", "QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY", "QWEN_TOKEN_PLAN_INDIVIDUAL_CN_API_KEY"},
+  "builtin": {
+    "DEEPSEEK_API_KEY",
+    "MINIMAX_API_KEY",
+    "MINIMAX_CN_API_KEY",
+    "ZAI_API_KEY",
+    "ZAI_CODING_CN_API_KEY",
+    "MOONSHOT_API_KEY",
+    "KIMI_API_KEY",
+    "QWEN_TOKEN_PLAN_API_KEY",
+    "QWEN_TOKEN_PLAN_CN_API_KEY",
+    "OPENROUTER_API_KEY",
+    "OPENAI_API_KEY",
+    "ANTHROPIC_API_KEY",
+    "GEMINI_API_KEY",
+    "XAI_API_KEY",
+    "XIAOMI_API_KEY",
+    "XIAOMI_TOKEN_PLAN_CN_API_KEY",
+    "XIAOMI_TOKEN_PLAN_SGP_API_KEY",
+    "XIAOMI_TOKEN_PLAN_AMS_API_KEY",
+    "ANT_LING_API_KEY",
+    "BASETEN_API_KEY",
+    "CEREBRAS_API_KEY",
+    "FIREWORKS_API_KEY",
+    "GROQ_API_KEY",
+    "META_API_KEY",
+    "MISTRAL_API_KEY",
+    "NVIDIA_API_KEY",
+    "OPENCODE_API_KEY",
+    "TOGETHER_API_KEY",
+    "AI_GATEWAY_API_KEY",
+    "OPENAI_BASE_URL",
+    "ANTHROPIC_BASE_URL",
+    "QWEN_TOKEN_PLAN_TEAM_API_KEY",
+    "QWEN_TOKEN_PLAN_TEAM_CN_API_KEY",
+    "ANTHROPIC_OAUTH_TOKEN",
+    "QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY",
+    "QWEN_TOKEN_PLAN_INDIVIDUAL_CN_API_KEY",
+  },
   "pi": {"DEEPSEEK_API_KEY"},
   "pi-sdk": {"DEEPSEEK_API_KEY"},
 };
@@ -59,28 +122,175 @@ bool isControlledRuntimeEnvKey(String runtime, String key) =>
 
 /// `RUNTIMES` (id, displayName, binary, supported, deprecated, experimental).
 /// `oarOnly` is `isOarOnlyRuntime`: the runtime runs only on the Computer's OAR host.
-const runtimeInfos = <({String id, String name, String binary, bool supported, bool deprecated, bool experimental, bool oarOnly})>[
-  (id: "claude", name: "Claude Code", binary: "claude", supported: true, deprecated: false, experimental: false, oarOnly: false),
-  (id: "codex", name: "Codex CLI", binary: "codex", supported: true, deprecated: false, experimental: false, oarOnly: false),
-  (id: "grok", name: "Grok Build", binary: "grok", supported: true, deprecated: false, experimental: false, oarOnly: false),
-  (id: "builtin", name: "Built-in Pi", binary: "", supported: true, deprecated: false, experimental: false, oarOnly: false),
-  (id: "antigravity", name: "Antigravity CLI", binary: "agy", supported: true, deprecated: false, experimental: true, oarOnly: false),
-  (id: "kimi-sdk", name: "Kimi Code", binary: "", supported: true, deprecated: false, experimental: false, oarOnly: false),
-  (id: "kimi", name: "Kimi CLI", binary: "kimi", supported: true, deprecated: true, experimental: false, oarOnly: false),
-  (id: "copilot", name: "Copilot CLI", binary: "copilot", supported: true, deprecated: true, experimental: false, oarOnly: false),
-  (id: "cursor", name: "Cursor", binary: "cursor-agent", supported: true, deprecated: false, experimental: false, oarOnly: false),
-  (id: "gemini", name: "Gemini CLI", binary: "gemini", supported: true, deprecated: true, experimental: false, oarOnly: false),
-  (id: "opencode", name: "OpenCode", binary: "opencode", supported: true, deprecated: false, experimental: false, oarOnly: false),
-  (id: "pi", name: "Pi", binary: "pi", supported: true, deprecated: false, experimental: false, oarOnly: false),
-  (id: "pi-sdk", name: "Pi (Legacy SDK)", binary: "", supported: true, deprecated: true, experimental: false, oarOnly: false),
-  (id: "qwen", name: "Qwen Code", binary: "qwen", supported: true, deprecated: false, experimental: true, oarOnly: true),
-  (id: "qoder", name: "Qoder", binary: "qodercli", supported: true, deprecated: false, experimental: true, oarOnly: true),
-  (id: "dsh", name: "DeepSeek Harness", binary: "dsh", supported: true, deprecated: false, experimental: true, oarOnly: true),
-];
+const runtimeInfos =
+    <
+      ({
+        String id,
+        String name,
+        String binary,
+        bool supported,
+        bool deprecated,
+        bool experimental,
+        bool oarOnly,
+      })
+    >[
+      (
+        id: "claude",
+        name: "Claude Code",
+        binary: "claude",
+        supported: true,
+        deprecated: false,
+        experimental: false,
+        oarOnly: false,
+      ),
+      (
+        id: "codex",
+        name: "Codex CLI",
+        binary: "codex",
+        supported: true,
+        deprecated: false,
+        experimental: false,
+        oarOnly: false,
+      ),
+      (
+        id: "grok",
+        name: "Grok Build",
+        binary: "grok",
+        supported: true,
+        deprecated: false,
+        experimental: false,
+        oarOnly: false,
+      ),
+      (
+        id: "builtin",
+        name: "Built-in Pi",
+        binary: "",
+        supported: true,
+        deprecated: false,
+        experimental: false,
+        oarOnly: false,
+      ),
+      (
+        id: "antigravity",
+        name: "Antigravity CLI",
+        binary: "agy",
+        supported: true,
+        deprecated: false,
+        experimental: true,
+        oarOnly: false,
+      ),
+      (
+        id: "kimi-sdk",
+        name: "Kimi Code",
+        binary: "",
+        supported: true,
+        deprecated: false,
+        experimental: false,
+        oarOnly: false,
+      ),
+      (
+        id: "kimi",
+        name: "Kimi CLI",
+        binary: "kimi",
+        supported: true,
+        deprecated: true,
+        experimental: false,
+        oarOnly: false,
+      ),
+      (
+        id: "copilot",
+        name: "Copilot CLI",
+        binary: "copilot",
+        supported: true,
+        deprecated: true,
+        experimental: false,
+        oarOnly: false,
+      ),
+      (
+        id: "cursor",
+        name: "Cursor",
+        binary: "cursor-agent",
+        supported: true,
+        deprecated: false,
+        experimental: false,
+        oarOnly: false,
+      ),
+      (
+        id: "gemini",
+        name: "Gemini CLI",
+        binary: "gemini",
+        supported: true,
+        deprecated: true,
+        experimental: false,
+        oarOnly: false,
+      ),
+      (
+        id: "opencode",
+        name: "OpenCode",
+        binary: "opencode",
+        supported: true,
+        deprecated: false,
+        experimental: false,
+        oarOnly: false,
+      ),
+      (
+        id: "pi",
+        name: "Pi",
+        binary: "pi",
+        supported: true,
+        deprecated: false,
+        experimental: false,
+        oarOnly: false,
+      ),
+      (
+        id: "pi-sdk",
+        name: "Pi (Legacy SDK)",
+        binary: "",
+        supported: true,
+        deprecated: true,
+        experimental: false,
+        oarOnly: false,
+      ),
+      (
+        id: "qwen",
+        name: "Qwen Code",
+        binary: "qwen",
+        supported: true,
+        deprecated: false,
+        experimental: true,
+        oarOnly: true,
+      ),
+      (
+        id: "qoder",
+        name: "Qoder",
+        binary: "qodercli",
+        supported: true,
+        deprecated: false,
+        experimental: true,
+        oarOnly: true,
+      ),
+      (
+        id: "dsh",
+        name: "DeepSeek Harness",
+        binary: "dsh",
+        supported: true,
+        deprecated: false,
+        experimental: true,
+        oarOnly: true,
+      ),
+    ];
 
 /// `PI_REASONING_EFFORTS`: every Pi thinking level, offered for every model on
 /// the Pi runtimes (`defaultReasoningEffortsForRuntime`).
-const piReasoningEfforts = <String>["off", "minimal", "low", "medium", "high", "xhigh", "max"];
+const piReasoningEfforts = <String>[
+  "off",
+  "minimal",
+  "low",
+  "medium",
+  "high",
+  "xhigh",
+  "max",
+];
 
 /// The runtimes whose undeclared-effort default is [piReasoningEfforts].
 const piReasoningEffortRuntimes = <String>{"builtin", "pi", "pi-sdk"};
@@ -99,8 +309,8 @@ bool isReasoningEffortOfferedOnRuntime(String runtime, String effort) =>
 /// offers (Pi's full set on Pi runtimes, else the base set).
 List<String> defaultReasoningEffortsForRuntime(String runtime) =>
     piReasoningEffortRuntimes.contains(runtime)
-        ? piReasoningEfforts
-        : baseReasoningEfforts.toList(growable: false);
+    ? piReasoningEfforts
+    : baseReasoningEfforts.toList(growable: false);
 
 /// `runtimeOffersUndeclaredReasoningEfforts`.
 bool runtimeOffersUndeclaredReasoningEfforts(String runtime) =>
@@ -110,34 +320,188 @@ bool runtimeOffersUndeclaredReasoningEfforts(String runtime) =>
 /// is `getDefaultModel`.
 const runtimeModelCatalog = <String, List<RuntimeModelInfo>>{
   "claude": [
-    RuntimeModelInfo(id: "opus", label: "Claude Opus", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"]),
-    RuntimeModelInfo(id: "fable", label: "Claude Fable", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"]),
-    RuntimeModelInfo(id: "sonnet", label: "Claude Sonnet", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"]),
+    RuntimeModelInfo(
+      id: "opus",
+      label: "Claude Opus",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+    ),
+    RuntimeModelInfo(
+      id: "fable",
+      label: "Claude Fable",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+    ),
+    RuntimeModelInfo(
+      id: "sonnet",
+      label: "Claude Sonnet",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+    ),
     RuntimeModelInfo(id: "haiku", label: "Claude Haiku"),
-    RuntimeModelInfo(id: "claude-opus-5-5", label: "Claude Opus 5.5", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"]),
-    RuntimeModelInfo(id: "claude-opus-5", label: "Claude Opus 5", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"]),
-    RuntimeModelInfo(id: "claude-opus-4-8", label: "Claude Opus 4.8", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"]),
-    RuntimeModelInfo(id: "claude-opus-4-7", label: "Claude Opus 4.7", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"]),
-    RuntimeModelInfo(id: "claude-opus-4-6", label: "Claude Opus 4.6", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"]),
-    RuntimeModelInfo(id: "claude-fable-5-2", label: "Claude Fable 5.2", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"]),
-    RuntimeModelInfo(id: "claude-fable-5-1", label: "Claude Fable 5.1", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"]),
-    RuntimeModelInfo(id: "claude-fable-5", label: "Claude Fable 5", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"]),
-    RuntimeModelInfo(id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"]),
-    RuntimeModelInfo(id: "claude-sonnet-5", label: "Claude Sonnet 5", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"]),
-    RuntimeModelInfo(id: "claude-sonnet-4-6", label: "Claude Sonnet 4.6", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"]),
-    RuntimeModelInfo(id: "claude-haiku-5-5", label: "Claude Haiku 5.5", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"]),
+    RuntimeModelInfo(
+      id: "claude-opus-5-5",
+      label: "Claude Opus 5.5",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+    ),
+    RuntimeModelInfo(
+      id: "claude-opus-5",
+      label: "Claude Opus 5",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+    ),
+    RuntimeModelInfo(
+      id: "claude-opus-4-8",
+      label: "Claude Opus 4.8",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+    ),
+    RuntimeModelInfo(
+      id: "claude-opus-4-7",
+      label: "Claude Opus 4.7",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+    ),
+    RuntimeModelInfo(
+      id: "claude-opus-4-6",
+      label: "Claude Opus 4.6",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+    ),
+    RuntimeModelInfo(
+      id: "claude-fable-5-2",
+      label: "Claude Fable 5.2",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+    ),
+    RuntimeModelInfo(
+      id: "claude-fable-5-1",
+      label: "Claude Fable 5.1",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+    ),
+    RuntimeModelInfo(
+      id: "claude-fable-5",
+      label: "Claude Fable 5",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+    ),
+    RuntimeModelInfo(
+      id: "claude-sonnet-5-5",
+      label: "Claude Sonnet 5.5",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+    ),
+    RuntimeModelInfo(
+      id: "claude-sonnet-5",
+      label: "Claude Sonnet 5",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+    ),
+    RuntimeModelInfo(
+      id: "claude-sonnet-4-6",
+      label: "Claude Sonnet 4.6",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+    ),
+    RuntimeModelInfo(
+      id: "claude-haiku-5-5",
+      label: "Claude Haiku 5.5",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+    ),
     RuntimeModelInfo(id: "claude-haiku-4-5", label: "Claude Haiku 4.5"),
   ],
   "codex": [
-    RuntimeModelInfo(id: "gpt-6.2-sol", label: "GPT-6.2 Sol", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max", "ultra"], defaultReasoningEffort: "low"),
-    RuntimeModelInfo(id: "gpt-6.2-astra", label: "GPT-6.2 Astra", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max", "ultra"], defaultReasoningEffort: "low"),
-    RuntimeModelInfo(id: "gpt-6.1-sol", label: "GPT-6.1 Sol", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max", "ultra"], defaultReasoningEffort: "low"),
-    RuntimeModelInfo(id: "gpt-6-astra", label: "GPT-6-Astra", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max", "ultra"], defaultReasoningEffort: "low"),
-    RuntimeModelInfo(id: "gpt-6-sol", label: "GPT-6 Sol", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max", "ultra"], defaultReasoningEffort: "medium"),
-    RuntimeModelInfo(id: "gpt-6-luna", label: "GPT-6 Luna", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"], defaultReasoningEffort: "medium"),
-    RuntimeModelInfo(id: "gpt-5.6-sol", label: "GPT-5.6 Sol", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max", "ultra"], defaultReasoningEffort: "medium"),
-    RuntimeModelInfo(id: "gpt-5.6-terra", label: "GPT-5.6 Terra", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max", "ultra"], defaultReasoningEffort: "medium"),
-    RuntimeModelInfo(id: "gpt-5.6-luna", label: "GPT-5.6 Luna", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"], defaultReasoningEffort: "medium"),
+    RuntimeModelInfo(
+      id: "gpt-6.2-sol",
+      label: "GPT-6.2 Sol",
+      supportedReasoningEfforts: [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra",
+      ],
+      defaultReasoningEffort: "low",
+    ),
+    RuntimeModelInfo(
+      id: "gpt-6.2-astra",
+      label: "GPT-6.2 Astra",
+      supportedReasoningEfforts: [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra",
+      ],
+      defaultReasoningEffort: "low",
+    ),
+    RuntimeModelInfo(
+      id: "gpt-6.1-sol",
+      label: "GPT-6.1 Sol",
+      supportedReasoningEfforts: [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra",
+      ],
+      defaultReasoningEffort: "low",
+    ),
+    RuntimeModelInfo(
+      id: "gpt-6-astra",
+      label: "GPT-6-Astra",
+      supportedReasoningEfforts: [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra",
+      ],
+      defaultReasoningEffort: "low",
+    ),
+    RuntimeModelInfo(
+      id: "gpt-6-sol",
+      label: "GPT-6 Sol",
+      supportedReasoningEfforts: [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra",
+      ],
+      defaultReasoningEffort: "medium",
+    ),
+    RuntimeModelInfo(
+      id: "gpt-6-luna",
+      label: "GPT-6 Luna",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+      defaultReasoningEffort: "medium",
+    ),
+    RuntimeModelInfo(
+      id: "gpt-5.6-sol",
+      label: "GPT-5.6 Sol",
+      supportedReasoningEfforts: [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra",
+      ],
+      defaultReasoningEffort: "medium",
+    ),
+    RuntimeModelInfo(
+      id: "gpt-5.6-terra",
+      label: "GPT-5.6 Terra",
+      supportedReasoningEfforts: [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra",
+      ],
+      defaultReasoningEffort: "medium",
+    ),
+    RuntimeModelInfo(
+      id: "gpt-5.6-luna",
+      label: "GPT-5.6 Luna",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+      defaultReasoningEffort: "medium",
+    ),
     RuntimeModelInfo(id: "gpt-5.5", label: "GPT-5.5"),
     RuntimeModelInfo(id: "gpt-5.4", label: "GPT-5.4"),
     RuntimeModelInfo(id: "gpt-5.3-codex", label: "GPT-5.3 Codex"),
@@ -150,7 +514,12 @@ const runtimeModelCatalog = <String, List<RuntimeModelInfo>>{
     RuntimeModelInfo(id: "gpt-5", label: "GPT-5"),
   ],
   "grok": [
-    RuntimeModelInfo(id: "grok-4.5", label: "Grok 4.5", supportedReasoningEfforts: ["high", "medium", "low"], defaultReasoningEffort: "high"),
+    RuntimeModelInfo(
+      id: "grok-4.5",
+      label: "Grok 4.5",
+      supportedReasoningEfforts: ["high", "medium", "low"],
+      defaultReasoningEffort: "high",
+    ),
     RuntimeModelInfo(id: "grok-4.6", label: "Grok 4.6"),
     RuntimeModelInfo(id: "grok-composer-2.5-fast", label: "Composer 2.5"),
   ],
@@ -167,24 +536,44 @@ const runtimeModelCatalog = <String, List<RuntimeModelInfo>>{
   ],
   "gemini": [
     RuntimeModelInfo(id: "default", label: "Configured Default / Auto"),
-    RuntimeModelInfo(id: "gemini-3.1-pro-preview", label: "Gemini 3.1 Pro (Preview)"),
-    RuntimeModelInfo(id: "gemini-3-flash-preview", label: "Gemini 3 Flash (Preview)"),
+    RuntimeModelInfo(
+      id: "gemini-3.1-pro-preview",
+      label: "Gemini 3.1 Pro (Preview)",
+    ),
+    RuntimeModelInfo(
+      id: "gemini-3-flash-preview",
+      label: "Gemini 3 Flash (Preview)",
+    ),
     RuntimeModelInfo(id: "gemini-2.5-pro", label: "Gemini 2.5 Pro"),
     RuntimeModelInfo(id: "gemini-2.5-flash", label: "Gemini 2.5 Flash"),
   ],
   "opencode": [
     RuntimeModelInfo(id: "default", label: "Configured Default / Auto"),
-    RuntimeModelInfo(id: "deepseek/deepseek-v4-pro", label: "DeepSeek V4 Pro · DeepSeek"),
-    RuntimeModelInfo(id: "openrouter/anthropic/claude-opus-4.5", label: "Claude Opus 4.5 · Anthropic via OpenRouter"),
+    RuntimeModelInfo(
+      id: "deepseek/deepseek-v4-pro",
+      label: "DeepSeek V4 Pro · DeepSeek",
+    ),
+    RuntimeModelInfo(
+      id: "openrouter/anthropic/claude-opus-4.5",
+      label: "Claude Opus 4.5 · Anthropic via OpenRouter",
+    ),
     RuntimeModelInfo(id: "fusecode/opus[1m]", label: "Opus 1M · FuseCode"),
   ],
-  "kimi": [
-    RuntimeModelInfo(id: "default", label: "Configured Default"),
-  ],
+  "kimi": [RuntimeModelInfo(id: "default", label: "Configured Default")],
   "dsh": [
     RuntimeModelInfo(id: "default", label: "Configured Default / Auto"),
-    RuntimeModelInfo(id: "deepseek-official/deepseek-flash", label: "DeepSeek-V4.1-Flash", supportedReasoningEfforts: ["low", "high", "max"], defaultReasoningEffort: "high"),
-    RuntimeModelInfo(id: "deepseek-official/deepseek-v4-pro", label: "DeepSeek-V4-Pro", supportedReasoningEfforts: ["low", "high", "max"], defaultReasoningEffort: "high"),
+    RuntimeModelInfo(
+      id: "deepseek-official/deepseek-flash",
+      label: "DeepSeek-V4.1-Flash",
+      supportedReasoningEfforts: ["low", "high", "max"],
+      defaultReasoningEffort: "high",
+    ),
+    RuntimeModelInfo(
+      id: "deepseek-official/deepseek-v4-pro",
+      label: "DeepSeek-V4-Pro",
+      supportedReasoningEfforts: ["low", "high", "max"],
+      defaultReasoningEffort: "high",
+    ),
   ],
 };
 
@@ -193,35 +582,146 @@ const runtimeModelCatalog = <String, List<RuntimeModelInfo>>{
 /// Computer.
 const staticRuntimeModelSources = <String, List<RuntimeModelInfo>>{
   "claude": [
-    RuntimeModelInfo(id: "opus", label: "Claude Opus", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"], verified: "launchable"),
-    RuntimeModelInfo(id: "fable", label: "Claude Fable", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"], verified: "launchable"),
-    RuntimeModelInfo(id: "sonnet", label: "Claude Sonnet", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"], verified: "launchable"),
-    RuntimeModelInfo(id: "haiku", label: "Claude Haiku", verified: "launchable"),
-    RuntimeModelInfo(id: "claude-opus-5-5", label: "Claude Opus 5.5", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"], verified: "launchable"),
-    RuntimeModelInfo(id: "claude-opus-5", label: "Claude Opus 5", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"], verified: "launchable"),
-    RuntimeModelInfo(id: "claude-opus-4-8", label: "Claude Opus 4.8", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"], verified: "launchable"),
-    RuntimeModelInfo(id: "claude-opus-4-7", label: "Claude Opus 4.7", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"], verified: "launchable"),
-    RuntimeModelInfo(id: "claude-opus-4-6", label: "Claude Opus 4.6", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"], verified: "launchable"),
-    RuntimeModelInfo(id: "claude-fable-5-2", label: "Claude Fable 5.2", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"], verified: "launchable"),
-    RuntimeModelInfo(id: "claude-fable-5-1", label: "Claude Fable 5.1", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"], verified: "launchable"),
-    RuntimeModelInfo(id: "claude-fable-5", label: "Claude Fable 5", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"], verified: "launchable"),
-    RuntimeModelInfo(id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"], verified: "launchable"),
-    RuntimeModelInfo(id: "claude-sonnet-5", label: "Claude Sonnet 5", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"], verified: "launchable"),
-    RuntimeModelInfo(id: "claude-sonnet-4-6", label: "Claude Sonnet 4.6", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"], verified: "launchable"),
-    RuntimeModelInfo(id: "claude-haiku-5-5", label: "Claude Haiku 5.5", supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"], verified: "launchable"),
-    RuntimeModelInfo(id: "claude-haiku-4-5", label: "Claude Haiku 4.5", verified: "launchable"),
+    RuntimeModelInfo(
+      id: "opus",
+      label: "Claude Opus",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+      verified: "launchable",
+    ),
+    RuntimeModelInfo(
+      id: "fable",
+      label: "Claude Fable",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+      verified: "launchable",
+    ),
+    RuntimeModelInfo(
+      id: "sonnet",
+      label: "Claude Sonnet",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+      verified: "launchable",
+    ),
+    RuntimeModelInfo(
+      id: "haiku",
+      label: "Claude Haiku",
+      verified: "launchable",
+    ),
+    RuntimeModelInfo(
+      id: "claude-opus-5-5",
+      label: "Claude Opus 5.5",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+      verified: "launchable",
+    ),
+    RuntimeModelInfo(
+      id: "claude-opus-5",
+      label: "Claude Opus 5",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+      verified: "launchable",
+    ),
+    RuntimeModelInfo(
+      id: "claude-opus-4-8",
+      label: "Claude Opus 4.8",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+      verified: "launchable",
+    ),
+    RuntimeModelInfo(
+      id: "claude-opus-4-7",
+      label: "Claude Opus 4.7",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+      verified: "launchable",
+    ),
+    RuntimeModelInfo(
+      id: "claude-opus-4-6",
+      label: "Claude Opus 4.6",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+      verified: "launchable",
+    ),
+    RuntimeModelInfo(
+      id: "claude-fable-5-2",
+      label: "Claude Fable 5.2",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+      verified: "launchable",
+    ),
+    RuntimeModelInfo(
+      id: "claude-fable-5-1",
+      label: "Claude Fable 5.1",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+      verified: "launchable",
+    ),
+    RuntimeModelInfo(
+      id: "claude-fable-5",
+      label: "Claude Fable 5",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+      verified: "launchable",
+    ),
+    RuntimeModelInfo(
+      id: "claude-sonnet-5-5",
+      label: "Claude Sonnet 5.5",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+      verified: "launchable",
+    ),
+    RuntimeModelInfo(
+      id: "claude-sonnet-5",
+      label: "Claude Sonnet 5",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+      verified: "launchable",
+    ),
+    RuntimeModelInfo(
+      id: "claude-sonnet-4-6",
+      label: "Claude Sonnet 4.6",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+      verified: "launchable",
+    ),
+    RuntimeModelInfo(
+      id: "claude-haiku-5-5",
+      label: "Claude Haiku 5.5",
+      supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
+      verified: "launchable",
+    ),
+    RuntimeModelInfo(
+      id: "claude-haiku-4-5",
+      label: "Claude Haiku 4.5",
+      verified: "launchable",
+    ),
   ],
   "copilot": [
     RuntimeModelInfo(id: "gpt-5.4", label: "GPT-5.4", verified: "launchable"),
     RuntimeModelInfo(id: "gpt-5.2", label: "GPT-5.2", verified: "launchable"),
-    RuntimeModelInfo(id: "claude-4-sonnet", label: "Claude 4 Sonnet", verified: "launchable"),
-    RuntimeModelInfo(id: "claude-4.5-sonnet", label: "Claude 4.5 Sonnet", verified: "launchable"),
+    RuntimeModelInfo(
+      id: "claude-4-sonnet",
+      label: "Claude 4 Sonnet",
+      verified: "launchable",
+    ),
+    RuntimeModelInfo(
+      id: "claude-4.5-sonnet",
+      label: "Claude 4.5 Sonnet",
+      verified: "launchable",
+    ),
   ],
   "gemini": [
-    RuntimeModelInfo(id: "default", label: "Configured Default / Auto", verified: "suggestion_only"),
-    RuntimeModelInfo(id: "gemini-3.1-pro-preview", label: "Gemini 3.1 Pro (Preview)", verified: "suggestion_only"),
-    RuntimeModelInfo(id: "gemini-3-flash-preview", label: "Gemini 3 Flash (Preview)", verified: "suggestion_only"),
-    RuntimeModelInfo(id: "gemini-2.5-pro", label: "Gemini 2.5 Pro", verified: "suggestion_only"),
-    RuntimeModelInfo(id: "gemini-2.5-flash", label: "Gemini 2.5 Flash", verified: "suggestion_only"),
+    RuntimeModelInfo(
+      id: "default",
+      label: "Configured Default / Auto",
+      verified: "suggestion_only",
+    ),
+    RuntimeModelInfo(
+      id: "gemini-3.1-pro-preview",
+      label: "Gemini 3.1 Pro (Preview)",
+      verified: "suggestion_only",
+    ),
+    RuntimeModelInfo(
+      id: "gemini-3-flash-preview",
+      label: "Gemini 3 Flash (Preview)",
+      verified: "suggestion_only",
+    ),
+    RuntimeModelInfo(
+      id: "gemini-2.5-pro",
+      label: "Gemini 2.5 Pro",
+      verified: "suggestion_only",
+    ),
+    RuntimeModelInfo(
+      id: "gemini-2.5-flash",
+      label: "Gemini 2.5 Flash",
+      verified: "suggestion_only",
+    ),
   ],
 };

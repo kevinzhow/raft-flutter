@@ -231,7 +231,99 @@ RuntimeModelInfo _parseModel(Map<dynamic, dynamic> m) => RuntimeModelInfo(
       : null,
   defaultReasoningEffort: m['defaultReasoningEffort'] as String?,
   verified: m['verified'] as String?,
+  reasoningEffortDetails: m['reasoningEffortDetails'] is List
+      ? sanitizeReasoningEffortDetails(m['reasoningEffortDetails'])
+      : null,
 );
+
+/// `parseActivityReasoningEffort`: a runtime-native effort id as the Computer
+/// and the wire carry it.
+final _effortPattern = RegExp(r'^[a-z0-9][a-z0-9._-]{0,31}$');
+
+bool isActivityReasoningEffort(Object? value) =>
+    value is String && _effortPattern.hasMatch(value);
+
+final _reasoningEffortControlChars = RegExp(
+  r'[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]+',
+);
+final _whitespaceRun = RegExp(r'\s+');
+
+/// `runtimeServiceTierText`: one line, control and bidi characters removed,
+/// length-capped with an ellipsis; null when nothing is left.
+String? runtimeServiceTierText(Object? value, int max) {
+  if (value is! String) return null;
+  final text = value
+      .replaceAll(_reasoningEffortControlChars, ' ')
+      .replaceAll(_whitespaceRun, ' ')
+      .trim();
+  if (text.isEmpty) return null;
+  return text.length > max ? '${text.substring(0, max - 1)}…' : text;
+}
+
+/// `sanitizeRuntimeReasoningEffortDetails`: the Computer's own names for the
+/// levels it declares, validated field by field; null when none are left.
+List<({String id, String? label, String? description})>?
+sanitizeReasoningEffortDetails(Object? value, [List<String>? efforts]) {
+  if (value is! List) return null;
+  final details = <({String id, String? label, String? description})>[];
+  final seen = <String>{};
+  for (final candidate in value) {
+    if (details.length >= 32) break;
+    if (candidate is! Map) continue;
+    final id = candidate['id'];
+    if (!isActivityReasoningEffort(id)) continue;
+    final level = id as String;
+    if (seen.contains(level) || (efforts != null && !efforts.contains(level))) {
+      continue;
+    }
+    final label = runtimeServiceTierText(candidate['label'], 40);
+    final description = runtimeServiceTierText(candidate['description'], 200);
+    if (label == null && description == null) continue;
+    seen.add(level);
+    details.add((id: level, label: label, description: description));
+  }
+  return details.isEmpty ? null : details;
+}
+
+/// `isPassthroughReasoningEffort`: a level outside Raft's vocabulary that this
+/// runtime may still take under the Computer's own id.
+bool isPassthroughReasoningEffort(String runtime, Object? value) =>
+    passthroughReasoningEffortRuntimes.contains(runtime) &&
+    isActivityReasoningEffort(value) &&
+    !reasoningEfforts.any((e) => e.$1 == value);
+
+/// `passthroughReasoningEfforts`: the declared levels Raft has no copy for, in
+/// declared order, once each.
+List<String> passthroughReasoningEfforts(
+  String runtime,
+  List<Object?> declared,
+) {
+  final out = <String>[];
+  for (final value in declared) {
+    if (isPassthroughReasoningEffort(runtime, value) && !out.contains(value)) {
+      out.add(value as String);
+    }
+  }
+  return out;
+}
+
+/// `declaredOrderReasoningEfforts`: a live model's levels on a pass-through
+/// runtime in the order its list declares them — known levels the runtime
+/// takes and pass-through ids alike, once each.
+List<String> declaredOrderReasoningEfforts(
+  String runtime,
+  List<Object?> declared,
+) {
+  final out = <String>[];
+  for (final value in declared) {
+    if (value is! String || out.contains(value)) continue;
+    final known =
+        reasoningEfforts.any((e) => e.$1 == value) &&
+        isReasoningEffortOfferedOnRuntime(runtime, value);
+    if (known || isPassthroughReasoningEffort(runtime, value)) out.add(value);
+  }
+  return out;
+}
 
 RuntimeModelSource _fromSet(
   List models,
@@ -389,6 +481,30 @@ List<(String, String)> reasoningOptionsForModel(
   String model,
   List<RuntimeModelInfo> live,
 ) {
+  // A pass-through runtime's live list (#oar-raft:#117): its declared order,
+  // known levels with Raft's copy, the others under the Computer's own name.
+  final liveModel = live.where((m) => m.id == model).firstOrNull;
+  final liveSupported = liveModel?.supportedReasoningEfforts;
+  if (liveModel != null &&
+      liveSupported != null &&
+      passthroughReasoningEffortRuntimes.contains(runtime)) {
+    final ordered = declaredOrderReasoningEfforts(runtime, liveSupported);
+    final names = {
+      for (final detail
+          in liveModel.reasoningEffortDetails ??
+              const <({String id, String? label, String? description})>[])
+        if (ordered.contains(detail.id) && detail.label != null)
+          detail.id: detail.label!,
+    };
+    return [
+      for (final value in ordered)
+        if (reasoningEfforts.where((e) => e.$1 == value).firstOrNull
+            case final known?)
+          known
+        else
+          (value, names[value] ?? value),
+    ];
+  }
   final supported = _resolveModel(
     runtime,
     model,
@@ -405,6 +521,11 @@ List<(String, String)> reasoningOptionsForModel(
       if (offered.contains(e.$1) &&
           (!declared || isReasoningEffortOfferedOnRuntime(runtime, e.$1)))
         e,
+    // Levels the Computer declares that Raft has no copy for, under their own
+    // ids (#oar-raft:#117).
+    if (supported != null)
+      for (final value in passthroughReasoningEfforts(runtime, supported))
+        (value, value),
   ];
 }
 

@@ -222,9 +222,13 @@ final sourceRuntimeDisplayNames = <String, String>{
   for (final r in runtimeInfos) r.id: r.name,
 };
 
-/// Web `reasoningEffortLabelId`: the ladder label, else Default.
-String _reasoningEffortLabel(String? effort) =>
-    reasoningEfforts.where((e) => e.$1 == effort).firstOrNull?.$2 ?? 'Default';
+/// Web `reasoningEffortDisplayLabel`: Default when no level is set, a shared
+/// level's label, otherwise the level as the Computer reported it.
+String _reasoningEffortLabel(String? effort) {
+  final value = effort?.trim() ?? '';
+  if (value.isEmpty) return 'Default';
+  return reasoningEfforts.where((e) => e.$1 == value).firstOrNull?.$2 ?? value;
+}
 
 class AgentDetailPanel extends StatefulWidget {
   const AgentDetailPanel({
