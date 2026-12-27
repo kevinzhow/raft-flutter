@@ -5,67 +5,21 @@ import '../data/voice_dictionary_store.dart';
 import 'server_rollout_flags.dart';
 import 'voice_dictionary_card.dart';
 
-class VoiceDictionarySettingsSection extends StatefulWidget {
+/// Settings > Voice dictation > Personal dictionary (Web v1.71.2: the
+/// dictionary's feature flag is gone; the card always shows).
+class VoiceDictionarySettingsSection extends StatelessWidget {
   const VoiceDictionarySettingsSection({super.key, required this.controller});
   final WorkspaceController controller;
-  @override
-  State<VoiceDictionarySettingsSection> createState() =>
-      _VoiceDictionarySettingsSectionState();
-}
-
-class _VoiceDictionarySettingsSectionState
-    extends State<VoiceDictionarySettingsSection> {
-  late var flags = _DictionaryFlags(widget.controller);
-  late var generation = widget.controller.client.generation;
-  @override
-  void didUpdateWidget(VoiceDictionarySettingsSection oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller != widget.controller ||
-        generation != widget.controller.client.generation) {
-      flags.dispose();
-      flags = _DictionaryFlags(widget.controller);
-      generation = widget.controller.client.generation;
-    }
-  }
 
   @override
-  void dispose() {
-    flags.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: flags,
-    builder: (context, _) => VoiceDictionaryCard(
-      key: ValueKey((
-        widget.controller.client.generation,
-        widget.controller.client.serverId,
-        widget.controller.client.user?.id,
-      )),
-      store: VoiceDictionaryStore.of(widget.controller.client),
-      flagEnabled: flags.enabled,
-    ),
+  Widget build(BuildContext context) => VoiceDictionaryCard(
+    key: ValueKey((
+      controller.client.generation,
+      controller.client.serverId,
+      controller.client.user?.id,
+    )),
+    store: VoiceDictionaryStore.of(controller.client),
   );
-}
-
-class _DictionaryFlags extends ServerRolloutFlags {
-  bool _disposed = false;
-
-  // The settings page and session both own teardown paths.
-  @override
-  void dispose() {
-    if (_disposed) return;
-    _disposed = true;
-    super.dispose();
-  }
-
-  _DictionaryFlags(super.w) {
-    watchWorkspace();
-  }
-  @override
-  List<String> get rolloutKeys => const ['voice_dictation_dictionary_v0'];
-  bool get enabled => rolloutValue(rolloutKeys.single) == true;
 }
 
 /// Web canUseComposerVoiceDictation, independent of audio capture APIs.

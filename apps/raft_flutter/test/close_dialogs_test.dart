@@ -365,7 +365,7 @@ void registerCloseDialogTests(TestPart part) {
           theme: raftTheme(platform: closePlatform(size)),
           home: Scaffold(
             body: SingleChildScrollView(
-              child: VoiceDictionaryCard(store: store, flagEnabled: true),
+              child: VoiceDictionaryCard(store: store),
             ),
           ),
         ),

@@ -34,7 +34,6 @@ import 'package:raft_previews/ui/chat_composition_previews.dart';
 import 'package:raft_previews/ui/combobox_previews.dart';
 import 'package:raft_previews/ui/collapsible_section_previews.dart';
 import 'package:raft_previews/ui/comment_card_previews.dart';
-import 'package:raft_previews/ui/composer_dictation_feedback_previews.dart';
 import 'package:raft_previews/ui/composer_expand_previews.dart';
 import 'package:raft_previews/ui/composer_quote_chip_previews.dart';
 import 'package:raft_previews/ui/computer_connection_previews.dart';
@@ -722,13 +721,6 @@ final auditSurfaces = <AuditSurface>[
     'Comment dictation',
     commentDictationPreview,
     Size(390, 160),
-    representative: true,
-  ),
-  AuditSurface(
-    'composerDictationFeedbackPreview',
-    'Composer dictation feedback',
-    composerDictationFeedbackPreview,
-    Size(390, 300),
     representative: true,
   ),
   AuditSurface(

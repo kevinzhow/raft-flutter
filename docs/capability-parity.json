@@ -25642,11 +25642,11 @@
    "status": "partial",
    "webEntry": "packages/web/src/features/composer/voiceDictationOutcome.ts | Composer voice dictation outcome > feedback via useComposerVoiceDictation",
    "gate": "Feedback available for a completed dictation session",
-   "flutterEntry": "Voice dictation outcome submits bad-case feedback from the native composer",
+   "flutterEntry": "The dictation session submits bad-case feedback (Web v1.71.2 removed the composer feedback prompt; the session API remains)",
    "flutterRefs": [
     {
-     "file": "apps/raft_flutter/lib/features/composer_voice_dictation.dart",
-     "needle": "target.session.submitBadCaseFeedback("
+     "file": "packages/raft_client/lib/src/voice_dictation.dart",
+     "needle": "submitBadCaseFeedback({"
     }
    ],
    "justification": "Evidence is the implemented native direct-dictation surface. Browser dictation is handled in Web.",

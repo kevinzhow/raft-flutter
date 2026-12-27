@@ -13,7 +13,6 @@ import '../data/cause_notice.dart';
 import '../data/source_time_formatter.dart';
 import '../data/workspace_controller.dart';
 import '../platform/dictation_capture.dart';
-import '../platform/raft_deployment_links.dart';
 import 'activity_row_time.dart' show activityRowFormatter;
 import 'dictation_contact_hints.dart';
 import 'server_rollout_flags.dart';
@@ -91,8 +90,6 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
   ({Object scope, DateTime? reset, String tooltip})? _quota;
   Timer? _quotaResetTimer;
   _DictationRollout? _rollout;
-  ({RaftClient client, RaftClientConfig? config})? _feedbackConfig;
-  _DictationFeedbackTarget? _feedback;
   late final AppLifecycleListener _lifecycle;
   RaftDictationSession? _session;
   Future<bool>? _finalized;
@@ -186,7 +183,6 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
       final rollout = _DictationRollout.of(widget.workspace)
         ..addListener(_onRollout);
       setState(() => _rollout = rollout);
-      _checkFeedbackPrivacy();
     } on PlatformException {
       // An unavailable recorder does not expose a composer action.
     }
@@ -197,34 +193,8 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
       _cancel(refresh: false);
       _clearNoticeAndQuota();
     }
-    if (_rollout?.feedbackEnabled != true) _feedback = null;
-    _checkFeedbackPrivacy();
     if (mounted) setState(() {});
   }
-
-  void _checkFeedbackPrivacy() {
-    if (!mounted || _rollout?.feedbackEnabled != true) return;
-    final client = widget.workspace.client;
-    if (identical(_feedbackConfig?.client, client)) return;
-    _feedbackConfig = (client: client, config: null);
-    unawaited(
-      RaftDeploymentLinks.of(client).load().then((config) {
-        if (mounted && identical(widget.workspace.client, client)) {
-          setState(() => _feedbackConfig = (client: client, config: config));
-        }
-      }),
-    );
-  }
-
-  RaftClientConfig? get _feedbackDeployment =>
-      identical(_feedbackConfig?.client, widget.workspace.client)
-      ? _feedbackConfig?.config
-      : null;
-
-  bool get _feedbackAllowed =>
-      _rollout?.feedbackEnabled == true &&
-      _feedbackDeployment?.privacyModeKnown == true &&
-      _feedbackDeployment?.privacyMode == false;
 
   bool get _active {
     final workspace = widget.workspace;
@@ -237,8 +207,6 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
   }
 
   void _cancel({bool refresh = true}) {
-    final hadFeedback = _feedback != null;
-    _feedback = null;
     final hadNotice = !_quotaBlocked && _dictationNotice.isActive;
     if (hadNotice) _dictationNotice.clear();
     final session = _session;
@@ -247,7 +215,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
       _snapshot = null;
       _clearPress();
       if (session != null) unawaited(session.cancel());
-    } else if (!hadNotice && !hadFeedback) {
+    } else if (!hadNotice) {
       return;
     }
     if (!refresh || !mounted) return;
@@ -365,7 +333,6 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
     final language = Localizations.maybeLocaleOf(context)?.languageCode;
     setState(() {
       _clearNoticeAndQuota();
-      _feedback = null;
       _permission = true;
     });
     try {
@@ -437,8 +404,6 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
   ) async {
     final stopWatching = edit.cancelOnEdit(_cancel);
     DateTime? permitReset;
-    String? readySessionId;
-    String? raw;
     try {
       await for (final event in session.events) {
         if (!current()) {
@@ -446,14 +411,8 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
           break;
         }
         if (event is RaftDictationReady) {
-          readySessionId = event.sessionId;
           permitReset = DateTime.tryParse(event.quota.resetsAt);
         } else if (event is RaftDictationSnapshot) {
-          if (_feedbackAllowed &&
-              !event.refined &&
-              event.text.trim().isNotEmpty) {
-            raw = _feedbackText(event.text);
-          }
           setState(() => _snapshot = (event: event, edit: edit));
         }
       }
@@ -461,14 +420,6 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
       final snapshot = _snapshot;
       if (!current() || !confirmed || snapshot == null) return false;
       if (!edit.insert(snapshot.event.text)) return false;
-      if (readySessionId != null && _feedbackAllowed && inScope()) {
-        final refined = _feedbackText(snapshot.event.text);
-        _feedback = _DictationFeedbackTarget(
-          session: session,
-          inScope: inScope,
-          sample: (raw: raw ?? refined, refined: refined, sent: null),
-        );
-      }
       return true;
     } on RaftApiException catch (error) {
       if (current()) {
@@ -587,56 +538,6 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
     _dictationNotice.clear();
   }
 
-  static String _feedbackText(String value) {
-    final text = value.trim();
-    const limit = 2000;
-    if (text.length <= limit) return text;
-    final next = text.codeUnitAt(limit);
-    return text.substring(
-      0,
-      next >= 0xdc00 && next <= 0xdfff ? limit - 1 : limit,
-    );
-  }
-
-  bool _currentFeedback(_DictationFeedbackTarget target) =>
-      identical(_feedback, target) &&
-      target.inScope() &&
-      _feedbackAllowed &&
-      _session == null &&
-      !_permission &&
-      !_quotaBlocked &&
-      _dictationNotice.message == null;
-
-  Widget? _feedbackStrip() {
-    final target = _feedback;
-    if (target == null || !_currentFeedback(target)) return null;
-    return RaftComposerDictationFeedback<RaftDictationFeedbackTag>(
-      key: ObjectKey(target),
-      tags: const {
-        RaftDictationFeedbackTag.wrongWord: 'Wrong words',
-        RaftDictationFeedbackTag.badRefine: 'Over-edited',
-        RaftDictationFeedbackTag.tooSlow: 'Too slow',
-        RaftDictationFeedbackTag.cutOff: 'Cut off',
-        RaftDictationFeedbackTag.other: 'Other',
-      },
-      onDismiss: () {
-        if (identical(_feedback, target)) setState(() => _feedback = null);
-      },
-      onSubmit: (tags, note, consent) {
-        if (!_currentFeedback(target)) return Future.value(false);
-        return target.session.submitBadCaseFeedback(
-          feedbackEnabled: _rollout?.feedbackEnabled == true,
-          deploymentConfig: _feedbackDeployment,
-          feedbackTargetIsCurrent: () => _currentFeedback(target),
-          consent: consent,
-          sample: consent ? target.sample : null,
-          tags: tags,
-          note: note,
-        );
-      },
-    );
-  }
-
   void _notice(String message, {bool quota = false}) {
     if (mounted) {
       setState(
@@ -728,7 +629,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
                     cancel: _cancel,
                   ),
       notice: notice == null
-          ? _feedbackStrip()
+          ? null
           : RaftBanner(
               key: const ValueKey('composer-dictation-notice'),
               status: RaftBannerRecipeStatus.warning,
@@ -742,18 +643,6 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
   }
 }
 
-class _DictationFeedbackTarget {
-  const _DictationFeedbackTarget({
-    required this.session,
-    required this.inScope,
-    required this.sample,
-  });
-
-  final RaftDictationSession session;
-  final bool Function() inScope;
-  final RaftDictationSample sample;
-}
-
 class _DictationRollout extends ServerRolloutFlags {
   _DictationRollout(super.w) {
     watchWorkspace();
@@ -764,11 +653,9 @@ class _DictationRollout extends ServerRolloutFlags {
       _workspaces[workspace] ??= _DictationRollout(workspace);
 
   static const _key = 'voice_dictation_v1';
-  static const _feedbackKey = 'voice_feedback_sample_v0';
 
   bool get enabled => rolloutValue(_key) == true;
-  bool get feedbackEnabled => rolloutValue(_feedbackKey) == true;
 
   @override
-  List<String> get rolloutKeys => const [_key, _feedbackKey];
+  List<String> get rolloutKeys => const [_key];
 }
