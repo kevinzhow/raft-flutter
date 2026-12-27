@@ -8,12 +8,14 @@ RuntimeModelInfo _m(
   List<String>? efforts,
   String? def,
   String? verified,
+  List<({String id, String? label, String? description})>? details,
 }) => RuntimeModelInfo(
   id: id,
   label: id.toUpperCase(),
   supportedReasoningEfforts: efforts,
   defaultReasoningEffort: def,
   verified: verified,
+  reasoningEffortDetails: details,
 );
 
 void main() {
@@ -280,6 +282,87 @@ void main() {
       final labels = {for (final e in reasoningEfforts) e.$1: e.$2};
       expect(labels['off'], 'No reasoning');
       expect(labels['xhigh'], 'Extra high');
+      expect(labels['persistent'], 'Persistent');
+    });
+
+    // Web v1.71.2 shared runtimeConfigPrimitives.ts (#oar-raft:#117).
+    test('a live pass-through level passes through in declared order', () {
+      final options = reasoningOptionsForModel('codex', 'm', [
+        _m(
+          'm',
+          efforts: ['low', 'turbo', 'high', 'turbo', 'ultra'],
+          details: [
+            (id: 'turbo', label: 'Turbo!', description: null),
+            (id: 'other', label: 'Other', description: null),
+          ],
+        ),
+      ]);
+      expect(options, [
+        ('low', 'Low'),
+        ('turbo', 'Turbo!'),
+        ('high', 'High'),
+        ('ultra', 'Ultra'),
+      ]);
+      // A declared level with no name of its own reads as its id.
+      expect(
+        reasoningOptionsForModel('codex', 'm', [
+          _m('m', efforts: ['low', 'warp']),
+        ]),
+        [('low', 'Low'), ('warp', 'warp')],
+      );
+    });
+
+    test('only a pass-through runtime offers undeclared levels', () {
+      expect(
+        reasoningOptionsForModel('claude', 'm', [
+          _m('m', efforts: ['low', 'turbo']),
+        ]),
+        [('low', 'Low')],
+      );
+      // A bundled catalog entry keeps Raft's order (no live list).
+      final bundled = reasoningOptionsForModel(
+        'codex',
+        'gpt-6.2-sol',
+        const [],
+      );
+      expect(bundled.map((o) => o.$1), [
+        'low',
+        'medium',
+        'high',
+        'xhigh',
+        'max',
+        'ultra',
+      ]);
+    });
+
+    test('runtime reasoning level names are read defensively', () {
+      final parsed = parseRuntimeModelSourcePayload({
+        'kind': 'live',
+        'value': {
+          'models': [
+            {
+              'id': 'm',
+              'label': 'M',
+              'supportedReasoningEfforts': ['low', 'turbo'],
+              'reasoningEffortDetails': [
+                {'id': 'turbo', 'label': '  Turbo\n mode ', 'description': 7},
+                {'id': 'bad id', 'label': 'Bad'},
+                {'id': 'turbo', 'label': 'Again'},
+                {'id': 'other', 'description': 'Only a description'},
+              ],
+            },
+          ],
+        },
+      });
+      final model = (parsed as RuntimeModelLive).models.single;
+      expect(model.reasoningEffortDetails, [
+        (id: 'turbo', label: 'Turbo mode', description: null),
+        (id: 'other', label: null, description: 'Only a description'),
+      ]);
+      expect(reasoningOptionsForModel('codex', 'm', [model]), [
+        ('low', 'Low'),
+        ('turbo', 'Turbo mode'),
+      ]);
     });
   });
 
