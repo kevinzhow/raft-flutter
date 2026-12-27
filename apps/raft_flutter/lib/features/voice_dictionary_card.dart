@@ -12,15 +12,10 @@ import 'settings_anchor.dart';
 // This bounds only the scrolling terms viewport; rows remain free to grow.
 const _termsViewportHeight = 216.0;
 
-/// PersonalDictionaryVoiceDictationCard.tsx: flag-off retains cleanup rights.
+/// PersonalDictionaryVoiceDictationCard.tsx (Web v1.71.2: no feature flag).
 class VoiceDictionaryCard extends StatefulWidget {
-  const VoiceDictionaryCard({
-    super.key,
-    required this.store,
-    required this.flagEnabled,
-  });
+  const VoiceDictionaryCard({super.key, required this.store});
   final VoiceDictionaryStore store;
-  final bool flagEnabled;
   @override
   State<VoiceDictionaryCard> createState() => _VoiceDictionaryCardState();
 }
@@ -287,11 +282,6 @@ class _VoiceDictionaryCardState extends State<VoiceDictionaryCard> {
   Widget build(BuildContext context) {
     final s = widget.store;
     final t = RaftTokens.of(context);
-    if (!widget.flagEnabled && s.entries.isEmpty) {
-      return Text(
-        raftText(context, 'The personal dictionary is turned off for now.'),
-      );
-    }
     final loadingInitial =
         (s.loading || (!s.ready && s.loadError == null)) && s.entries.isEmpty;
     final loadFailed =
@@ -318,9 +308,7 @@ class _VoiceDictionaryCardState extends State<VoiceDictionaryCard> {
               Text(
                 raftText(
                   context,
-                  widget.flagEnabled
-                      ? 'Add names, projects and terms you say often, and dictation will get them right.'
-                      : 'The personal dictionary is turned off for now. You can still remove saved terms.',
+                  'Add names, projects and terms you say often, and dictation will get them right.',
                 ),
                 style: noteStyle,
               ),
@@ -328,7 +316,7 @@ class _VoiceDictionaryCardState extends State<VoiceDictionaryCard> {
           ),
           RaftSettingsRowGroup(
             rows: [
-              if (widget.flagEnabled) ...[
+              ...[
                 RaftSettingsRowSpec(
                   title: 'Use personal dictionary',
                   wrapNarrow: false,
@@ -424,74 +412,73 @@ class _VoiceDictionaryCardState extends State<VoiceDictionaryCard> {
                       ],
                     ),
                   ),
-                  if (widget.flagEnabled)
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: RaftSpace.x1_5,
-                      children: [
-                        Row(
-                          spacing: RaftSpace.x2,
-                          children: [
-                            Expanded(
-                              child: RaftTextInput(
-                                controller: draft,
-                                enabled: !_adding,
-                                invalid: _addError != null,
-                                semanticLabel: raftText(context, 'Add a term'),
-                                hintText: 'Name, project or term',
-                                onChanged: (_) {
-                                  s.clearError();
-                                  if (_addError != null) {
-                                    setState(() => _addError = null);
-                                  } else {
-                                    setState(() {});
-                                  }
-                                },
-                                onSubmitted: (_) {
-                                  if (!loadingInitial &&
-                                      s.ready &&
-                                      !_adding &&
-                                      draft.text.trim().isNotEmpty) {
-                                    unawaited(_add());
-                                  }
-                                },
-                              ),
-                            ),
-                            RaftButton(
-                              key: const ValueKey(
-                                'voice-dictation-dictionary-add-button',
-                              ),
-                              label: 'Add',
-                              uiVariant: RaftButtonVariant.outline,
-                              uiSize: RaftButtonSize.md,
-                              leading: _adding
-                                  ? const RaftSpinner(
-                                      recipeSize: RaftSpinnerRecipeSize.xs,
-                                    )
-                                  : null,
-                              onPressed:
-                                  loadingInitial ||
-                                      !s.ready ||
-                                      _adding ||
-                                      draft.text.trim().isEmpty
-                                  ? null
-                                  : _add,
-                            ),
-                          ],
-                        ),
-                        if (_addError case final err?)
-                          Semantics(
-                            liveRegion: true,
-                            child: Text(
-                              err,
-                              key: const ValueKey(
-                                'voice-dictation-dictionary-add-error',
-                              ),
-                              style: dangerStyle,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: RaftSpace.x1_5,
+                    children: [
+                      Row(
+                        spacing: RaftSpace.x2,
+                        children: [
+                          Expanded(
+                            child: RaftTextInput(
+                              controller: draft,
+                              enabled: !_adding,
+                              invalid: _addError != null,
+                              semanticLabel: raftText(context, 'Add a term'),
+                              hintText: 'Name, project or term',
+                              onChanged: (_) {
+                                s.clearError();
+                                if (_addError != null) {
+                                  setState(() => _addError = null);
+                                } else {
+                                  setState(() {});
+                                }
+                              },
+                              onSubmitted: (_) {
+                                if (!loadingInitial &&
+                                    s.ready &&
+                                    !_adding &&
+                                    draft.text.trim().isNotEmpty) {
+                                  unawaited(_add());
+                                }
+                              },
                             ),
                           ),
-                      ],
-                    ),
+                          RaftButton(
+                            key: const ValueKey(
+                              'voice-dictation-dictionary-add-button',
+                            ),
+                            label: 'Add',
+                            uiVariant: RaftButtonVariant.outline,
+                            uiSize: RaftButtonSize.md,
+                            leading: _adding
+                                ? const RaftSpinner(
+                                    recipeSize: RaftSpinnerRecipeSize.xs,
+                                  )
+                                : null,
+                            onPressed:
+                                loadingInitial ||
+                                    !s.ready ||
+                                    _adding ||
+                                    draft.text.trim().isEmpty
+                                ? null
+                                : _add,
+                          ),
+                        ],
+                      ),
+                      if (_addError case final err?)
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            err,
+                            key: const ValueKey(
+                              'voice-dictation-dictionary-add-error',
+                            ),
+                            style: dangerStyle,
+                          ),
+                        ),
+                    ],
+                  ),
                   if (_actionError case final err?)
                     Semantics(
                       liveRegion: true,

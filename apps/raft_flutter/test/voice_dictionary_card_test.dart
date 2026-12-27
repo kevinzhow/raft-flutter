@@ -94,11 +94,7 @@ void main() {
                       builder: (_, show, _) => Column(
                         children: [
                           const SizedBox(height: 1500),
-                          if (show)
-                            VoiceDictionaryCard(
-                              store: store,
-                              flagEnabled: true,
-                            ),
+                          if (show) VoiceDictionaryCard(store: store),
                           const SizedBox(height: 1500),
                         ],
                       ),
@@ -232,11 +228,10 @@ void main() {
                 if (scenario == 'sibling')
                   ListenableBuilder(
                     listenable: store,
-                    builder: (_, _) =>
-                        VoiceDictionaryCard(store: store, flagEnabled: true),
+                    builder: (_, _) => VoiceDictionaryCard(store: store),
                   )
                 else
-                  VoiceDictionaryCard(store: store, flagEnabled: true),
+                  VoiceDictionaryCard(store: store),
               ],
             ),
           ),
@@ -425,7 +420,7 @@ void main() {
               ),
               child: Scaffold(
                 body: SingleChildScrollView(
-                  child: VoiceDictionaryCard(store: store, flagEnabled: true),
+                  child: VoiceDictionaryCard(store: store),
                 ),
               ),
             ),
@@ -538,7 +533,7 @@ void main() {
             theme: raftTheme(),
             home: Scaffold(
               body: SingleChildScrollView(
-                child: VoiceDictionaryCard(store: store, flagEnabled: true),
+                child: VoiceDictionaryCard(store: store),
               ),
             ),
           ),
@@ -676,7 +671,7 @@ void main() {
             theme: raftTheme(),
             home: Scaffold(
               body: SingleChildScrollView(
-                child: VoiceDictionaryCard(store: store, flagEnabled: true),
+                child: VoiceDictionaryCard(store: store),
               ),
             ),
           ),
@@ -751,74 +746,6 @@ void main() {
       },
     );
 
-    testWidgets('flag-off with saved terms retains remove and clear only', (
-      t,
-    ) async {
-      final adapter = _Adapter((r) {
-        if (r.method == 'DELETE') return (200, {'deletedCount': 1});
-        return (
-          200,
-          {
-            'settings': {'enabled': true, 'autoLearnEnabled': true},
-            'entries': [
-              {
-                'id': 'e1',
-                'term': 'LegacyTerm',
-                'source': 'manual',
-                'createdAt': 'now',
-                'updatedAt': 'now',
-              },
-            ],
-            'limits': {
-              'maxEntries': 7,
-              'maxTermCodePoints': 12,
-              'hotwordMaxCodePoints': 8,
-              'maxInjectedHot': 3,
-              'maxInjectedTerms': 5,
-            },
-          },
-        );
-      });
-      final client = RaftClient(
-        origin: 'https://example.invalid',
-        sessionStore: MemorySessionStore(),
-        transport: Dio()..httpClientAdapter = adapter,
-      );
-      final store = VoiceDictionaryStore(client);
-      addTearDown(() async {
-        await t.pumpWidget(const SizedBox());
-        store.dispose();
-        await client.dispose();
-      });
-      await t.pumpWidget(
-        MaterialApp(
-          theme: raftTheme(),
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: VoiceDictionaryCard(store: store, flagEnabled: false),
-            ),
-          ),
-        ),
-      );
-      await t.pumpAndSettle();
-      expect(find.byType(RaftSwitch), findsNothing);
-      expect(find.byType(RaftTextInput), findsNothing);
-      expect(find.text('LegacyTerm'), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('voice-dictation-dictionary-clear-button')),
-        findsOneWidget,
-      );
-      await t.tap(
-        find.byKey(const ValueKey('voice-dictation-dictionary-remove-e1')),
-      );
-      await t.pumpAndSettle();
-      expect(store.entries, isEmpty);
-      expect(
-        find.text('The personal dictionary is turned off for now.'),
-        findsOneWidget,
-      );
-    });
-
     testWidgets(
       'first frame shows Loading instead of flashing No terms yet, and desktop Clear dictionary stays in header without narrowing input',
       (t) async {
@@ -871,7 +798,7 @@ void main() {
             theme: raftTheme(),
             home: Scaffold(
               body: SingleChildScrollView(
-                child: VoiceDictionaryCard(store: store, flagEnabled: true),
+                child: VoiceDictionaryCard(store: store),
               ),
             ),
           ),
@@ -983,8 +910,7 @@ void main() {
               body: SingleChildScrollView(
                 child: ValueListenableBuilder<VoiceDictionaryStore>(
                   valueListenable: activeStore,
-                  builder: (_, s, _) =>
-                      VoiceDictionaryCard(store: s, flagEnabled: true),
+                  builder: (_, s, _) => VoiceDictionaryCard(store: s),
                 ),
               ),
             ),
@@ -1089,7 +1015,7 @@ void main() {
           theme: raftTheme(),
           home: Scaffold(
             body: SingleChildScrollView(
-              child: VoiceDictionaryCard(store: store, flagEnabled: true),
+              child: VoiceDictionaryCard(store: store),
             ),
           ),
         ),
