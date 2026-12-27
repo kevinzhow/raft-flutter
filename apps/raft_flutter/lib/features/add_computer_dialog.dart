@@ -281,52 +281,69 @@ class _AddComputerDialogState extends State<AddComputerDialog> {
   );
 
   @override
-  Widget build(BuildContext context) => RaftAddComputerDialog(
-    commandsFor: (windows) {
-      final c = _commands(windows);
-      return c == null ? null : (c.install, c.setup);
-    },
-    installAndSetupFor: (windows) => _commands(windows)?.installAndSetup,
-    setupNotice: pairing?.conflict == true
-        ? const RaftBanner(
-            status: RaftBannerRecipeStatus.warning,
-            description: 'This command was used more than once, so it can’t be approved here. Copy the new command below.',
-          )
-        : null,
-    setupOutcome: pairing?.approvedMigration != null
-        ? RaftBanner(
-            status: RaftBannerRecipeStatus.success,
-            description: raftFormat(
+  Widget build(BuildContext context) {
+    final attached = pairing?.alreadyAttached;
+    return RaftAddComputerDialog(
+      commandsFor: (windows) {
+        final c = _commands(windows);
+        return c == null ? null : (c.install, c.setup);
+      },
+      installAndSetupFor: (windows) => _commands(windows)?.installAndSetup,
+      setupNotice: pairing?.conflict == true
+          ? const RaftBanner(
+              status: RaftBannerRecipeStatus.warning,
+              description: 'This command was used more than once, so it can’t be approved here. Copy the new command below.',
+            )
+          : null,
+      setupOutcome: pairing?.approvedMigration != null
+          ? RaftBanner(
+              status: RaftBannerRecipeStatus.success,
+              description: raftFormat(
+                context,
+                pairing!.approvedMigration!
+                    ? 'The computer can now move its old connection to {server} over. It shows up here once it connects.'
+                    : 'The computer will be added to {server}. It shows up here once it connects.',
+                {'server': w.server?.string('name') ?? ''},
+              ),
+            )
+          : null,
+      setupReview: switch (pairing?.review) {
+        final review? => _buildPairingReview(context, review),
+        null => null,
+      },
+      setupReviewTitle: pairing?.review?.migrates == true
+          ? raftTextZh(
               context,
-              pairing!.approvedMigration!
-                  ? 'The computer can now move its old connection to {server} over. It shows up here once it connects.'
-                  : 'The computer will be added to {server}. It shows up here once it connects.',
-              {'server': w.server?.string('name') ?? ''},
+              "Move this computer to Raft Computer",
+              "把这台计算机迁移到 Raft Computer",
+            )
+          : raftTextZh(
+              context,
+              "Add this computer to a server",
+              "把这台计算机添加到服务器",
             ),
-          )
-        : null,
-    setupReview: switch (pairing?.review) {
-      final review? => _buildPairingReview(context, review),
-      null => null,
-    },
-    setupReviewTitle: pairing?.review?.migrates == true
-        ? raftTextZh(
-            context,
-            "Move this computer to Raft Computer",
-            "把这台计算机迁移到 Raft Computer",
-          )
-        : raftTextZh(context, "Add this computer to a server", "把这台计算机添加到服务器"),
-    setupReviewBusy: answeringPairing,
-    cancel: cancel,
-    done: done,
-    connected: connected == null
-        ? null
-        : RaftAddComputerConnection(
-            hostname: '${connected!['hostname'] ?? ''}',
-            os: connected!['os'] as String?,
-            requiresConfirmation: requiresConfirmation,
-          ),
-  );
+      setupReviewBusy: answeringPairing,
+      alreadyAttached: attached == null
+          ? null
+          : RaftAddComputerAlreadyAttached(machineName: attached.name),
+      alreadyDone: () async {
+        if (!current) return;
+        pairing?.close(cancel: false);
+        poll?.dispose();
+        poll = null;
+        if (attached?.id case final id?) widget.onOpenComputer?.call(id);
+      },
+      cancel: cancel,
+      done: done,
+      connected: connected == null
+          ? null
+          : RaftAddComputerConnection(
+              hostname: '${connected!['hostname'] ?? ''}',
+              os: connected!['os'] as String?,
+              requiresConfirmation: requiresConfirmation,
+            ),
+    );
+  }
 
   Widget _buildPairingReview(
     BuildContext context,

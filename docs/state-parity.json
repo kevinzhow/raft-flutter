@@ -24455,6 +24455,12 @@
         "owner": "design-system alignment",
         "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
       },
+      "packages/raft_ui/lib/src/add_computer_dialog.dart#method:_RaftAddComputerDialogState._alreadyAttachedStep": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "Resolved builder for Web v1.71.2 AddMachineDialog alreadyAttached (success banner + Done); real-entry/family/state mapping remains unreviewed."
+      },
       "packages/raft_ui/lib/src/add_computer_dialog.dart#method:_RaftAddComputerDialogState._confirmComputer": {
         "role": "unresolved",
         "familyRefs": [],
@@ -24490,6 +24496,12 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "packages/raft_ui/lib/src/add_computer_dialog.dart#method:_RaftAddComputerDialogState.alreadyAttachedDone": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "Resolved render_or_state_owner for Web v1.71.2 AddMachineDialog alreadyAttached Done; real-entry/family/state mapping remains unreviewed."
       },
       "packages/raft_ui/lib/src/add_computer_dialog.dart#method:_RaftAddComputerDialogState.cancel": {
         "role": "unresolved",
