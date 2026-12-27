@@ -230,6 +230,30 @@ private func exerciseFlutterHeaderInput() {
   describeInput("integrated header double-click", recorder,
     expected: headerEvents, before: baseline, after: input.frame)
 
+  // The system resizes from the window border; the rounded top corners and the
+  // top edge sit inside the 48pt Flutter header row. A press there belongs to
+  // AppKit's frame view (NSThemeFrame), not to a Flutter header drag.
+  input.setFrame(baseline, display: false)
+  recorder.received.removeAll()
+  input.dragRequests.removeAll()
+  let corners = [
+    pointFromTop(renderView, x: 1.5, top: 1.5),
+    pointFromTop(renderView, x: renderView.bounds.width - 1.5, top: 1.5),
+  ]
+  let frameView = input.contentView!.superview!
+  for (index, corner) in corners.enumerated() {
+    check(frameView.hitTest(corner) === frameView,
+      "corner \(index) must be inside AppKit's resize region: \(corner)")
+    let cornerEvents = inputSequence(input, [(.leftMouseDown, corner, 1),
+      (.leftMouseUp, corner, 1)], offset: 20 + Double(index))
+    for event in cornerEvents { NSApp.sendEvent(event) }
+    check(recorder.received.isEmpty,
+      "a native resize corner \(index) must stay with AppKit, not Flutter header input")
+  }
+  check(input.frame == baseline, "corner presses must not move the native window")
+  describeInput("native resize corners", recorder,
+    expected: [], before: baseline, after: input.frame)
+
   // Releases and drags remain part of the press that began in Flutter's header,
   // even after the pointer crosses into the body. Reclassifying each event by
   // its current Y would drop the tail of a gesture.

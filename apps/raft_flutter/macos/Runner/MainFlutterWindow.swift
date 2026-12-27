@@ -73,6 +73,7 @@ class MainFlutterWindow: NSWindow, RaftPreferencesWindow, RaftPasteWindow, RaftC
         headerDragHandedOff = false
         appKitMouseSequence = titleBar?.isStandardButtonMouseDown(event) == true
           || mouseDownHitsNativeView(event)
+          || mouseDownHitsResizeBorder(event)
       }
       if appKitMouseSequence,
         [.leftMouseDown, .leftMouseDragged, .leftMouseUp].contains(event.type) {
@@ -181,6 +182,17 @@ class MainFlutterWindow: NSWindow, RaftPreferencesWindow, RaftPasteWindow, RaftC
       ?? content.convert(event.locationInWindow, from: nil)
     guard let hit = DesktopDropPlugin.mouseEventTarget(in: content, at: point) else { return false }
     return hit !== renderView
+  }
+
+  /// The system resizes a window from its border. The rounded top corners and
+  /// the top edge fall inside the 48pt Flutter header row, so a press there
+  /// must stay with AppKit's frame view instead of becoming a header drag.
+  /// NSThemeFrame's hit test is AppKit's own resize region (the same points
+  /// `_resizeDirectionForMouseLocation:` reports a direction for); it takes
+  /// window coordinates because the frame view has no superview.
+  private func mouseDownHitsResizeBorder(_ event: NSEvent) -> Bool {
+    guard let frameView = contentView?.superview else { return false }
+    return frameView.hitTest(event.locationInWindow) === frameView
   }
 
   private func cancelPendingHeaderSequence() {
