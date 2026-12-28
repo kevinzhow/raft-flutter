@@ -280,7 +280,8 @@ AgentAmbientDisplay withRunningWorkers(
       display.activity == 'offline' ||
       display.activity == 'error' ||
       state['deliveryHold'] != null ||
-      state['credentialHold'] != null) {
+      state['credentialHold'] != null ||
+      state['raftCredentialHold'] != null) {
     return display;
   }
   return AgentAmbientDisplay(

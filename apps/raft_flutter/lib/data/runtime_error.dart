@@ -365,6 +365,16 @@ Map<String, dynamic> activityStatusCarriers({
             }.contains(reason)
         ? {'reason': reason}
         : null,
+    // #proj-o11y:#47: the server refuses the agent's Raft credential and its
+    // Computer could not renew it. Rides an idle frame only; older daemons
+    // send none.
+    'raftCredentialHold':
+        detailKind == 'idle' &&
+            payload['raftCredentialHold'] is Map &&
+            (payload['raftCredentialHold'] as Map)['reason'] ==
+                'raft_credential_refused'
+        ? {'reason': 'raft_credential_refused'}
+        : null,
     'activityErrorCode':
         activity == 'error' && isRuntimeErrorCode(payload['errorCode'])
         ? payload['errorCode']
