@@ -10,6 +10,7 @@ import '../data/actor_directory.dart';
 import 'conversation_worker_state.dart' show WorkerV1Flag;
 import 'message_reference_directory.dart';
 import 'sender_avatar_projection.dart';
+import 'task_status_notice.dart';
 import 'worker_ended_record.dart';
 
 typedef HandoffParty = ({
@@ -150,7 +151,7 @@ Widget _systemTile(
     _handoffCard(context, message, rows, directory, clock, key, actors) ??
     RaftSystemMessage(
       key: key == null ? null : ValueKey('message-$key'),
-      content: message.content,
+      content: localizedTaskStatusNotice(context, message) ?? message.content,
       timestamp: message.createdAt == null ? '' : clock(message.createdAt!),
     );
 
