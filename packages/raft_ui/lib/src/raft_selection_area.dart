@@ -66,11 +66,14 @@ class RaftSelectionArea extends StatefulWidget {
   State<RaftSelectionArea> createState() => _RaftSelectionAreaState();
 }
 
-class _RaftSelectionAreaState extends State<RaftSelectionArea> {
+class _RaftSelectionAreaState extends State<RaftSelectionArea>
+    with WidgetsBindingObserver {
   /// Context inside the area: its [SelectableRegionState] is the nearest
   /// ancestor state (no per-row GlobalKey).
   BuildContext? inside;
   SelectionContainerDelegate? selection;
+  final FocusNode _focusNode = FocusNode(debugLabel: 'RaftSelectionArea');
+  bool _observingFocus = false;
 
   Timer? shortcutTimer;
   String selected = '';
@@ -84,6 +87,45 @@ class _RaftSelectionAreaState extends State<RaftSelectionArea> {
       ? inside!.findAncestorStateOfType<SelectableRegionState>()
       : null;
 
+  void _startWatchingFocus() {
+    if (_observingFocus) return;
+    _observingFocus = true;
+    WidgetsBinding.instance.addObserver(this);
+    FocusManager.instance.addListener(_handlePrimaryFocusChanged);
+  }
+
+  void _stopWatchingFocus() {
+    if (!_observingFocus) return;
+    _observingFocus = false;
+    WidgetsBinding.instance.removeObserver(this);
+    FocusManager.instance.removeListener(_handlePrimaryFocusChanged);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || selected.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _clearIfUnfocused();
+    });
+  }
+
+  void _clearIfUnfocused() {
+    if (selected.isEmpty || _focusNode.hasPrimaryFocus) return;
+    hideShortcut();
+    region?.clearSelection();
+  }
+
+  void _handlePrimaryFocusChanged() {
+    if (selected.isEmpty) return;
+    final primary = FocusManager.instance.primaryFocus;
+    if (primary != null &&
+        primary != FocusManager.instance.rootScope &&
+        !_focusNode.hasPrimaryFocus) {
+      hideShortcut();
+      region?.clearSelection();
+    }
+  }
+
   void outsidePress(PointerDownEvent event) {
     hideShortcut();
     if (event.kind == PointerDeviceKind.mouse ||
@@ -96,6 +138,11 @@ class _RaftSelectionAreaState extends State<RaftSelectionArea> {
   void selectionChanged(SelectedContent? content) {
     final hadSelection = selected.isNotEmpty;
     selected = content?.plainText ?? '';
+    if (selected.isNotEmpty) {
+      _startWatchingFocus();
+    } else {
+      _stopWatchingFocus();
+    }
     if (reportsToNativeMenu && hadSelection != selected.isNotEmpty) {
       const RaftSelectionChangedNotification().dispatch(context);
     }
@@ -172,6 +219,8 @@ class _RaftSelectionAreaState extends State<RaftSelectionArea> {
   }
 
   void hideShortcut() {
+    shortcutTimer?.cancel();
+    shortcutTimer = null;
     HardwareKeyboard.instance.removeHandler(escapeShortcut);
     shortcutEntry?.remove();
     shortcutEntry?.dispose();
@@ -180,6 +229,8 @@ class _RaftSelectionAreaState extends State<RaftSelectionArea> {
 
   @override
   void dispose() {
+    _stopWatchingFocus();
+    _focusNode.dispose();
     shortcutTimer?.cancel();
     hideShortcut();
     super.dispose();
@@ -202,13 +253,9 @@ class _RaftSelectionAreaState extends State<RaftSelectionArea> {
       onPointerCancel: (_) => pointerDown = false,
       // ignore: raft_lints/avoid_bare_selection_area -- this is the wrapper
       child: SelectionArea(
+        focusNode: _focusNode,
         contextMenuBuilder: widget.contextMenuBuilder,
-        onSelectionChanged:
-            reportsToNativeMenu ||
-                widget.shortcut != null ||
-                widget.onSelectionChanged != null
-            ? selectionChanged
-            : null,
+        onSelectionChanged: selectionChanged,
         child: Builder(
           builder: (context) {
             inside = context;

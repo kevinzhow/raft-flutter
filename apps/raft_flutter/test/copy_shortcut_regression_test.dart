@@ -240,10 +240,7 @@ void main() {
         final passwordField = find.byType(TextField);
         await t.tap(passwordField);
         await t.pump();
-        secret.selection = const TextSelection(
-          baseOffset: 0,
-          extentOffset: 10,
-        );
+        secret.selection = const TextSelection(baseOffset: 0, extentOffset: 10);
         await t.pump();
         expect(h.canCopy, isFalse);
         expect(await h.invokeNativeCopy(), isFalse);
@@ -474,13 +471,67 @@ void main() {
         await t.pumpAndSettle();
 
         await _dragSelectParagraph(t, find.byType(RaftSelectionArea), 'prose');
+        expect(_visibleSelection(t, find.byType(RaftSelectionArea)), 'prose');
         expect(h.canCopy, isTrue);
 
         await t.tap(find.byType(TextField));
         await t.pumpAndSettle();
 
+        expect(_visibleSelection(t, find.byType(RaftSelectionArea)), isEmpty);
         expect(h.canCopy, isFalse);
         expect(await h.invokeNativeCopy(), isFalse);
+      } finally {
+        await t.pumpWidget(const SizedBox.shrink());
+      }
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.macOS}),
+  );
+
+  testWidgets(
+    'RCA-D1c: AppWindowCommands tracks SelectableText selection after controller replacement while focused',
+    (t) async {
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final h = _CopyHarness(t);
+      final label = ValueNotifier<String>('Initial token');
+      addTearDown(label.dispose);
+
+      await t.pumpWidget(
+        MaterialApp(
+          theme: raftTheme(),
+          home: AppWindowCommands(
+            navigatorKey: GlobalKey<NavigatorState>(),
+            child: Scaffold(
+              body: ValueListenableBuilder<String>(
+                valueListenable: label,
+                builder: (_, text, _) => SelectableText(text),
+              ),
+            ),
+          ),
+        ),
+      );
+      try {
+        await t.pumpAndSettle();
+
+        await t.tap(find.byType(SelectableText));
+        await t.pump();
+        expect(h.canCopy, isFalse);
+
+        label.value = 'Updated token';
+        await t.pumpAndSettle();
+
+        final editable = find.descendant(
+          of: find.byType(SelectableText),
+          matching: find.byType(EditableText),
+        );
+        await _dragSelectBox(t, editable);
+        final state = t.state<EditableTextState>(editable);
+        final selected = state.textEditingValue.selection.textInside(
+          state.textEditingValue.text,
+        );
+        expect(selected, isNotEmpty);
+        expect(h.canCopy, isTrue);
+        expect(await h.invokeNativeCopy(), isTrue);
+        expect(h.copied, [selected]);
       } finally {
         await t.pumpWidget(const SizedBox.shrink());
       }

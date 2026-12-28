@@ -674,7 +674,7 @@ class RaftMessageBody extends StatelessWidget {
           )
         : block;
     final proseSelection =
-        enableProseSelection && chunks.any((c) => c.markdown);
+        enableProseSelection && chunks.any((c) => c.markdown || !c.mermaid);
     Widget selectable(Widget block) =>
         proseSelection ? SelectionContainer.disabled(child: block) : block;
     Widget anchoredOther(String text, Widget child) =>
@@ -2524,7 +2524,14 @@ class _RaftCodeBlockState extends State<RaftCodeBlock>
     }
     final span = raftCodeSpan(source, language, spanStyle, dark: t.dark);
     final text = widget.joinsSelection || touch
-        ? Text.rich(span, style: textStyle, textAlign: TextAlign.left)
+        ? Text.rich(
+            span,
+            style: textStyle,
+            strutStyle: line != null
+                ? StrutStyle.fromTextStyle(textStyle)
+                : null,
+            textAlign: TextAlign.left,
+          )
         : SelectableText.rich(
             span,
             style: textStyle,

@@ -138,14 +138,14 @@ void main() {
           touch: false,
           dark: dark,
         );
-        final text = tester.widget<SelectableText>(
+        final text = tester.widget<Text>(
           find.descendant(
             of: find.byKey(const ValueKey('code-container')),
-            matching: find.byType(SelectableText),
+            matching: find.byType(Text),
           ),
         );
         expect(
-          text.textSpan!.style?.color ?? text.style?.color,
+          text.textSpan?.style?.color ?? text.style?.color,
           dark ? const Color(0xfff0f3f6) : const Color(0xff24292e),
         );
       });

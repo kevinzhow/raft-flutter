@@ -561,7 +561,7 @@ void main() {
           tester
               .widget<RaftCodeBlock>(find.byType(RaftCodeBlock))
               .joinsSelection,
-          mixed,
+          isTrue,
         );
         await _scrollContent(tester);
         final horizontal = _position(tester).pixels;

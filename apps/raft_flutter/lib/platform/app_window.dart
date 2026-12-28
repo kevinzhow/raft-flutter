@@ -77,6 +77,9 @@ class _AppWindowCommandsState extends State<AppWindowCommands> {
   late final _mac = !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS;
   bool _closing = false;
   bool _checkingUpdates = false;
+  TextEditingController? _observedController;
+  bool? _lastPublishedCopy;
+  bool? _lastPublishedPaste;
 
   @override
   void initState() {
@@ -114,14 +117,52 @@ class _AppWindowCommandsState extends State<AppWindowCommands> {
 
   static const _pasteIntent = PasteTextIntent(SelectionChangedCause.keyboard);
 
+  (EditableTextState?, SelectableRegionState?) _nearestCopyOwner(
+    BuildContext context,
+  ) {
+    EditableTextState? editable;
+    SelectableRegionState? region;
+    bool visit(Element element) {
+      if (element is StatefulElement) {
+        final state = element.state;
+        if (state is EditableTextState) {
+          editable = state;
+          return false;
+        }
+        if (state is SelectableRegionState) {
+          region = state;
+          return false;
+        }
+      }
+      return true;
+    }
+
+    if (context is Element && !visit(context)) {
+      return (editable, region);
+    }
+    context.visitAncestorElements(visit);
+    return (editable, region);
+  }
+
   BuildContext? get _copyContext {
     final context = FocusManager.instance.primaryFocus?.context;
     if (context == null || !context.mounted) return null;
-    final region = context.findAncestorStateOfType<SelectableRegionState>();
-    final hasSelection = region?.contextMenuButtonItems.any(
-      (item) => item.type == ContextMenuButtonType.copy,
-    );
-    if (hasSelection != true) return null;
+    final (editable, region) = _nearestCopyOwner(context);
+    if (editable != null) {
+      final editor = editable.widget;
+      final selection = editor.controller.selection;
+      if (editor.obscureText ||
+          !editor.selectionEnabled ||
+          !selection.isValid ||
+          selection.isCollapsed) {
+        return null;
+      }
+    } else {
+      final hasSelection = region?.contextMenuButtonItems.any(
+        (item) => item.type == ContextMenuButtonType.copy,
+      );
+      if (hasSelection != true) return null;
+    }
     final action = Actions.maybeFind<CopySelectionTextIntent>(context);
     return action?.isEnabled(CopySelectionTextIntent.copy) == true
         ? context
@@ -147,6 +188,32 @@ class _AppWindowCommandsState extends State<AppWindowCommands> {
     }
     final action = Actions.maybeFind<PasteTextIntent>(context);
     return action?.isEnabled(_pasteIntent) == true ? context : null;
+  }
+
+  void _syncObservedController() {
+    final context = FocusManager.instance.primaryFocus?.context;
+    final next = context != null && context.mounted
+        ? _nearestCopyOwner(context).$1?.widget.controller
+        : null;
+    if (identical(_observedController, next)) return;
+    _observedController?.removeListener(_controllerChanged);
+    _observedController = next;
+    _observedController?.addListener(_controllerChanged);
+  }
+
+  void _detachObservedController() {
+    _observedController?.removeListener(_controllerChanged);
+    _observedController = null;
+  }
+
+  void _controllerChanged() {
+    if (!mounted) return;
+    final canCopy = _copyContext != null;
+    final canPaste = _pasteContext != null;
+    if (canCopy == _lastPublishedCopy && canPaste == _lastPublishedPaste) {
+      return;
+    }
+    unawaited(_publishState(true));
   }
 
   void _focusChanged() => unawaited(_publishState(true));
@@ -190,12 +257,17 @@ class _AppWindowCommandsState extends State<AppWindowCommands> {
 
   Future<void> _publishState(bool ready) async {
     if (!identical(_handlerOwner, this)) return;
+    if (ready) _syncObservedController();
+    final canCopy = ready && _copyContext != null;
+    final canPaste = ready && _pasteContext != null;
+    _lastPublishedCopy = canCopy;
+    _lastPublishedPaste = canPaste;
     try {
       await _channel.invokeMethod<void>('setWindowCommandsState', {
         'ready': ready,
         'updates': ready && !_checkingUpdates,
-        'copy': ready && _copyContext != null,
-        'paste': ready && _pasteContext != null,
+        'copy': canCopy,
+        'paste': canPaste,
         'preferences': ready && widget.openSection != null,
       });
     } on MissingPluginException {
@@ -245,7 +317,10 @@ class _AppWindowCommandsState extends State<AppWindowCommands> {
 
   @override
   void dispose() {
-    if (_mac) FocusManager.instance.removeListener(_focusChanged);
+    if (_mac) {
+      FocusManager.instance.removeListener(_focusChanged);
+      _detachObservedController();
+    }
     if (_mac && identical(_handlerOwner, this)) {
       unawaited(_publishState(false));
       _channel.setMethodCallHandler(null);
@@ -269,12 +344,16 @@ class _AppWindowCommandsState extends State<AppWindowCommands> {
             unawaited(_close()),
       },
       child: _mac
-          ? NotificationListener<RaftSelectionChangedNotification>(
-              onNotification: (_) {
-                unawaited(_publishState(true));
-                return false;
-              },
-              child: widget.child,
+          ? Listener(
+              behavior: HitTestBehavior.translucent,
+              onPointerDown: (_) => _syncObservedController(),
+              child: NotificationListener<RaftSelectionChangedNotification>(
+                onNotification: (_) {
+                  unawaited(_publishState(true));
+                  return false;
+                },
+                child: widget.child,
+              ),
             )
           : widget.child,
     );
