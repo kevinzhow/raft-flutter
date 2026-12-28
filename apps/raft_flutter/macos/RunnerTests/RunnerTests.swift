@@ -1,5 +1,6 @@
 import Cocoa
 import FlutterMacOS
+import WebKit
 import XCTest
 @testable import Raft
 
@@ -182,4 +183,331 @@ class RunnerTests: XCTestCase {
     now = 7
     XCTAssertFalse(authorization.consume(target))
   }
+
+  func testCopyRoutingPolicyAllowsFlutterRespondersAndDefersToNativeControls() {
+    let window = NSWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 320, height: 240),
+      styleMask: [.titled],
+      backing: .buffered,
+      defer: false
+    )
+    let controllerView = NSView(frame: NSRect(x: 0, y: 0, width: 320, height: 240))
+    let renderView = NSView(frame: controllerView.bounds)
+    let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 100, height: 100))
+    let textView = NSTextView(frame: NSRect(x: 0, y: 0, width: 100, height: 40))
+    let textInputPluginView = NSView(frame: .zero)
+    controllerView.addSubview(renderView)
+    controllerView.addSubview(webView)
+    controllerView.addSubview(textView)
+    controllerView.addSubview(textInputPluginView)
+    window.contentView = controllerView
+
+    XCTAssertTrue(
+      AppDelegate.shouldRouteCopyToFlutter(
+        firstResponder: renderView,
+        window: window,
+        controllerView: controllerView,
+        renderView: renderView
+      )
+    )
+    XCTAssertTrue(
+      AppDelegate.shouldRouteCopyToFlutter(
+        firstResponder: window,
+        window: window,
+        controllerView: controllerView,
+        renderView: renderView
+      )
+    )
+    XCTAssertTrue(
+      AppDelegate.shouldRouteCopyToFlutter(
+        firstResponder: controllerView,
+        window: window,
+        controllerView: controllerView,
+        renderView: renderView
+      )
+    )
+    XCTAssertTrue(
+      AppDelegate.shouldRouteCopyToFlutter(
+        firstResponder: nil,
+        window: window,
+        controllerView: controllerView,
+        renderView: renderView
+      )
+    )
+    XCTAssertFalse(
+      AppDelegate.shouldRouteCopyToFlutter(
+        firstResponder: webView,
+        window: window,
+        controllerView: controllerView,
+        renderView: renderView
+      )
+    )
+    XCTAssertFalse(
+      AppDelegate.shouldRouteCopyToFlutter(
+        firstResponder: textView,
+        window: window,
+        controllerView: controllerView,
+        renderView: renderView
+      )
+    )
+    XCTAssertFalse(
+      AppDelegate.shouldRouteCopyToFlutter(
+        firstResponder: textInputPluginView,
+        window: window,
+        controllerView: controllerView,
+        renderView: renderView
+      )
+    )
+  }
+
+  func testAppDelegateCopyRoutesForRenderViewWindowAndControllerView() throws {
+    let controller = FlutterViewController(project: FlutterDartProject())
+    let window = TestCopyWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 320, height: 240),
+      styleMask: [.titled],
+      backing: .buffered,
+      defer: false
+    )
+    window.contentViewController = controller
+    window.orderBack(nil)
+    defer { window.orderOut(nil) }
+
+    let renderView = try XCTUnwrap(RaftFlutterResponderRestorer.renderView(for: window))
+    let delegate = AppDelegate()
+    delegate.keyWindowProvider = { window }
+    let menuItem = NSMenuItem(
+      title: "Copy",
+      action: #selector(AppDelegate.copyFromFlutter(_:)),
+      keyEquivalent: "c"
+    )
+
+    window.canCopyFromFlutter = true
+    XCTAssertTrue(window.makeFirstResponder(renderView))
+    XCTAssertTrue(delegate.validateMenuItem(menuItem))
+    delegate.copyFromFlutter(menuItem)
+    XCTAssertEqual(window.copyCount, 1)
+
+    XCTAssertTrue(window.makeFirstResponder(nil))
+    XCTAssertTrue(window.firstResponder === window)
+    XCTAssertTrue(delegate.validateMenuItem(menuItem))
+    delegate.copyFromFlutter(menuItem)
+    XCTAssertEqual(window.copyCount, 2)
+
+    XCTAssertTrue(window.makeFirstResponder(controller.view))
+    XCTAssertTrue(delegate.validateMenuItem(menuItem))
+    delegate.copyFromFlutter(menuItem)
+    XCTAssertEqual(window.copyCount, 3)
+
+    window.canCopyFromFlutter = false
+    XCTAssertTrue(window.makeFirstResponder(nil))
+    XCTAssertFalse(delegate.validateMenuItem(menuItem))
+    delegate.copyFromFlutter(menuItem)
+    XCTAssertEqual(window.copyCount, 3)
+  }
+
+  func testAppDelegateCopyDefersToNativeTextAndWebResponders() {
+    let controller = FlutterViewController(project: FlutterDartProject())
+    let window = TestCopyWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 320, height: 240),
+      styleMask: [.titled],
+      backing: .buffered,
+      defer: false
+    )
+    window.contentViewController = controller
+    window.orderBack(nil)
+    defer { window.orderOut(nil) }
+
+    let delegate = AppDelegate()
+    delegate.keyWindowProvider = { window }
+    let menuItem = NSMenuItem(
+      title: "Copy",
+      action: #selector(AppDelegate.copyFromFlutter(_:)),
+      keyEquivalent: "c"
+    )
+    window.canCopyFromFlutter = true
+
+    let textView = NSTextView(frame: NSRect(x: 0, y: 0, width: 120, height: 40))
+    controller.view.addSubview(textView)
+    XCTAssertTrue(window.makeFirstResponder(textView))
+    XCTAssertNil(delegate.copyWindow(for: window))
+    delegate.copyFromFlutter(menuItem)
+    XCTAssertEqual(window.copyCount, 0)
+
+    let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 120, height: 80))
+    controller.view.addSubview(webView)
+    XCTAssertTrue(window.makeFirstResponder(webView))
+    XCTAssertNil(delegate.copyWindow(for: window))
+    delegate.copyFromFlutter(menuItem)
+    XCTAssertEqual(window.copyCount, 0)
+  }
+
+  func testResponderRestorerRecoversRenderViewAfterMidResignRemoval() {
+    let window = NSWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 320, height: 240),
+      styleMask: [.titled],
+      backing: .buffered,
+      defer: false
+    )
+    window.autorecalculatesKeyViewLoop = false
+    let container = NSView(frame: NSRect(x: 0, y: 0, width: 320, height: 240))
+    let renderView = TestAcceptingView(frame: container.bounds)
+    let textInputView = TestAcceptingView(frame: NSRect(x: 0, y: 0, width: 40, height: 20))
+    container.addSubview(renderView)
+    container.addSubview(textInputView)
+    window.contentView = container
+    window.orderBack(nil)
+    defer { window.orderOut(nil) }
+
+    let restorer = RaftFlutterResponderRestorer(window: window) { renderView }
+    withExtendedLifetime(restorer) {
+      XCTAssertTrue(window.makeFirstResponder(textInputView))
+      renderView.canAccept = false
+      _ = window.makeFirstResponder(renderView)
+      XCTAssertFalse(window.firstResponder === renderView)
+      textInputView.removeFromSuperview()
+      XCTAssertTrue(window.firstResponder === window)
+      renderView.canAccept = true
+
+      let restored = expectation(description: "firstResponder restored after remove")
+      DispatchQueue.main.async { restored.fulfill() }
+      wait(for: [restored], timeout: 1.0)
+      XCTAssertTrue(window.firstResponder === renderView)
+    }
+  }
+
+  func testResponderRestorerRecoversRenderViewAfterHideAndWindowReset() {
+    let window = NSWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 320, height: 240),
+      styleMask: [.titled],
+      backing: .buffered,
+      defer: false
+    )
+    window.autorecalculatesKeyViewLoop = false
+    let container = NSView(frame: NSRect(x: 0, y: 0, width: 320, height: 240))
+    let renderView = TestAcceptingView(frame: container.bounds)
+    let subview = TestAcceptingView(frame: NSRect(x: 0, y: 0, width: 40, height: 20))
+    container.addSubview(renderView)
+    container.addSubview(subview)
+    window.contentView = container
+    window.orderBack(nil)
+    defer { window.orderOut(nil) }
+
+    let restorer = RaftFlutterResponderRestorer(window: window) { renderView }
+    withExtendedLifetime(restorer) {
+      XCTAssertTrue(window.makeFirstResponder(subview))
+      subview.isHidden = true
+
+      let afterHide = expectation(description: "firstResponder restored after hide")
+      DispatchQueue.main.async { afterHide.fulfill() }
+      wait(for: [afterHide], timeout: 1.0)
+      XCTAssertTrue(window.firstResponder === renderView)
+
+      XCTAssertTrue(window.makeFirstResponder(nil))
+      XCTAssertTrue(window.firstResponder === window)
+
+      let afterReset = expectation(description: "firstResponder restored after window reset")
+      DispatchQueue.main.async { afterReset.fulfill() }
+      wait(for: [afterReset], timeout: 1.0)
+      XCTAssertTrue(window.firstResponder === renderView)
+    }
+  }
+
+  func testResponderRestorerRespectsNativeResponderDeclineAndHiddenWindow() {
+    let window = NSWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 320, height: 240),
+      styleMask: [.titled],
+      backing: .buffered,
+      defer: false
+    )
+    let container = NSView(frame: NSRect(x: 0, y: 0, width: 320, height: 240))
+    let renderView = TestAcceptingView(frame: container.bounds)
+    let nativeText = NSTextView(frame: NSRect(x: 0, y: 0, width: 100, height: 40))
+    container.addSubview(renderView)
+    container.addSubview(nativeText)
+    window.contentView = container
+    window.orderBack(nil)
+    defer { window.orderOut(nil) }
+
+    let restorer = RaftFlutterResponderRestorer(window: window) { renderView }
+    withExtendedLifetime(restorer) {
+      XCTAssertTrue(window.makeFirstResponder(nativeText))
+      XCTAssertFalse(restorer.restoreNowIfNeeded())
+      XCTAssertTrue(window.firstResponder === nativeText)
+
+      XCTAssertTrue(window.makeFirstResponder(nil))
+      renderView.canAccept = false
+      XCTAssertFalse(restorer.restoreNowIfNeeded())
+      XCTAssertTrue(window.firstResponder === window)
+
+      renderView.canAccept = true
+      window.orderOut(nil)
+      XCTAssertFalse(restorer.restoreNowIfNeeded())
+      XCTAssertTrue(window.firstResponder === window)
+    }
+  }
+
+  func testDesktopBrowserWebViewRetireAndRemoveRestoreFlutterRenderView() throws {
+    let controller = FlutterViewController(project: FlutterDartProject())
+    let window = NSWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 400, height: 300),
+      styleMask: [.titled],
+      backing: .buffered,
+      defer: false
+    )
+    window.contentViewController = controller
+    window.orderBack(nil)
+    defer { window.orderOut(nil) }
+
+    let renderView = try XCTUnwrap(RaftFlutterResponderRestorer.renderView(for: window))
+    let channel1 = FlutterMethodChannel(
+      name: "app.raft/desktop_browser/test1",
+      binaryMessenger: controller.engine.binaryMessenger
+    )
+    let browser1 = DesktopBrowserWebView(
+      configuration: WKWebViewConfiguration(),
+      blockedHosts: [],
+      channel: channel1
+    )
+    browser1.frame = controller.view.bounds
+    let descendant = TestAcceptingView(frame: NSRect(x: 0, y: 0, width: 40, height: 20))
+    browser1.addSubview(descendant)
+    controller.view.addSubview(browser1)
+    XCTAssertTrue(window.makeFirstResponder(descendant))
+    XCTAssertFalse(window.firstResponder === renderView)
+
+    browser1.retire()
+    XCTAssertTrue(window.firstResponder === renderView)
+
+    let channel2 = FlutterMethodChannel(
+      name: "app.raft/desktop_browser/test2",
+      binaryMessenger: controller.engine.binaryMessenger
+    )
+    let browser2 = DesktopBrowserWebView(
+      configuration: WKWebViewConfiguration(),
+      blockedHosts: [],
+      channel: channel2
+    )
+    browser2.frame = controller.view.bounds
+    controller.view.addSubview(browser2)
+    XCTAssertTrue(window.makeFirstResponder(browser2))
+    XCTAssertFalse(window.firstResponder === renderView)
+
+    browser2.removeFromSuperview()
+    XCTAssertTrue(window.firstResponder === renderView)
+  }
+}
+
+private final class TestCopyWindow: NSWindow, RaftCopyWindow {
+  var canCopyFromFlutter = false
+  var copyCount = 0
+
+  func copyFromMenu() {
+    copyCount += 1
+  }
+}
+
+private final class TestAcceptingView: NSView {
+  var canAccept = true
+  override var acceptsFirstResponder: Bool { canAccept }
+  override func becomeFirstResponder() -> Bool { canAccept }
 }

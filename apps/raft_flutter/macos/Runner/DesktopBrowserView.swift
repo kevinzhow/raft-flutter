@@ -186,7 +186,7 @@ final class DesktopBrowserViewFactory: NSObject, FlutterPlatformViewFactory {
   }
 }
 
-private final class DesktopBrowserWebView: WKWebView, WKNavigationDelegate, WKUIDelegate {
+final class DesktopBrowserWebView: WKWebView, WKNavigationDelegate, WKUIDelegate {
   private let channel: FlutterMethodChannel
   private let blockedHosts: Set<String>
   private var observations: [NSKeyValueObservation] = []
@@ -257,6 +257,8 @@ private final class DesktopBrowserWebView: WKWebView, WKNavigationDelegate, WKUI
   required init?(coder: NSCoder) { return nil }
 
   func retire() {
+    let hadKeyboard = ownsKeyboard
+    let hostWindow = window
     observations.removeAll()
     navigationDelegate = nil
     uiDelegate = nil
@@ -269,6 +271,18 @@ private final class DesktopBrowserWebView: WKWebView, WKNavigationDelegate, WKUI
       forName: BrowserDownloadClickHandler.name, contentWorld: BrowserDownloadClickHandler.world
     )
     isHidden = true
+    if hadKeyboard {
+      RaftFlutterResponderRestorer.restoreRenderViewIfNeeded(in: hostWindow)
+    }
+  }
+
+  override func removeFromSuperview() {
+    let hadKeyboard = ownsKeyboard
+    let hostWindow = window
+    super.removeFromSuperview()
+    if hadKeyboard {
+      RaftFlutterResponderRestorer.restoreRenderViewIfNeeded(in: hostWindow)
+    }
   }
 
   deinit {

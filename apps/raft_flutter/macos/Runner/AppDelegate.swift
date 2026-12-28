@@ -34,6 +34,7 @@ class AppDelegate: FlutterAppDelegate, NSMenuItemValidation {
   // the user closes it, so reopening preserves the current workspace and draft.
   private var retainedMainWindow: NSWindow?
   private var terminationPending = false
+  var keyWindowProvider: () -> NSWindow? = { NSApp.keyWindow }
 
   override func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
     if terminationPending { return .terminateLater }
@@ -134,11 +135,33 @@ class AppDelegate: FlutterAppDelegate, NSMenuItemValidation {
     }
   }
 
+  static func shouldRouteCopyToFlutter(
+    firstResponder: NSResponder?,
+    window: NSWindow,
+    controllerView: NSView,
+    renderView: NSView
+  ) -> Bool {
+    guard let firstResponder else { return true }
+    return firstResponder === renderView
+      || firstResponder === window
+      || firstResponder === controllerView
+  }
+
   private var copyWindow: RaftCopyWindow? {
-    guard let window = NSApp.keyWindow,
+    copyWindow(for: keyWindowProvider())
+  }
+
+  func copyWindow(for window: NSWindow?) -> RaftCopyWindow? {
+    guard let window,
+      window.attachedSheet == nil,
       let controller = window.contentViewController as? FlutterViewController,
-      let renderView = controller.registrar(forPlugin: "RaftMenuCopy").view,
-      window.firstResponder === renderView else { return nil }
+      let renderView = RaftFlutterResponderRestorer.renderView(for: window),
+      Self.shouldRouteCopyToFlutter(
+        firstResponder: window.firstResponder,
+        window: window,
+        controllerView: controller.view,
+        renderView: renderView
+      ) else { return nil }
     if let child = RaftChildWindow.commands(for: window) { return child }
     return window as? RaftCopyWindow
   }

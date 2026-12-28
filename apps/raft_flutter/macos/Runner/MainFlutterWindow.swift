@@ -23,6 +23,7 @@ class MainFlutterWindow: NSWindow, RaftPreferencesWindow, RaftPasteWindow, RaftC
   private var videoFrameChannel: FlutterMethodChannel?
   private let videoFrame = RaftVideoFrame()
   private var voiceOverChannel: RaftVoiceOverChannel?
+  private var responderRestorer: RaftFlutterResponderRestorer?
   private struct HeaderMouseSequence {
     let controller: FlutterViewController
     let down: NSEvent
@@ -362,6 +363,8 @@ class MainFlutterWindow: NSWindow, RaftPreferencesWindow, RaftPasteWindow, RaftC
     let windowFrame = self.frame
     self.contentViewController = flutterViewController
     self.setFrame(windowFrame, display: true)
+    responderRestorer = RaftFlutterResponderRestorer(
+      window: self, controller: flutterViewController)
 
     attachmentFilesChannel = AttachmentFilesChannel(
       messenger: flutterViewController.engine.binaryMessenger)
@@ -1237,6 +1240,7 @@ final class RaftChildWindow: NSObject, RaftPreferencesWindow, RaftPasteWindow, R
     guard let window else { return nil }; return children[ObjectIdentifier(window)]
   }
   private var titleBar: RaftTitleBar?
+  private var responderRestorer: RaftFlutterResponderRestorer?
   private var channels: [FlutterMethodChannel] = []
   private var attachment: AttachmentFilesChannel?
   private var voiceOver: RaftVoiceOverChannel?
@@ -1299,6 +1303,8 @@ final class RaftChildWindow: NSObject, RaftPreferencesWindow, RaftPasteWindow, R
     children[identity] = host
     window.title = "Raft"
     host.titleBar = RaftTitleBar(window: window, messenger: messenger)
+    host.responderRestorer = RaftFlutterResponderRestorer(
+      window: window, controller: controller)
     host.attachment = AttachmentFilesChannel(messenger: messenger)
     host.voiceOver = RaftVoiceOverChannel(messenger: messenger)
     host.brokerChannel = brokerHost(controller: controller, window: window)
@@ -1358,7 +1364,8 @@ final class RaftChildWindow: NSObject, RaftPreferencesWindow, RaftPasteWindow, R
       host?.frame.handle(call, result)
     }
     host.closeObserver = NotificationCenter.default.addObserver(
-      forName: NSWindow.willCloseNotification, object: window, queue: .main) { _ in
+      forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak host] _ in
+        host?.responderRestorer = nil
         children.removeValue(forKey: identity)
       }
   }
@@ -1366,5 +1373,83 @@ final class RaftChildWindow: NSObject, RaftPreferencesWindow, RaftPasteWindow, R
   deinit {
     if let closeObserver { NotificationCenter.default.removeObserver(closeObserver) }
     for channel in channels { channel.setMethodCallHandler(nil) }
+  }
+}
+
+/// Restores `renderView` as the window's `firstResponder` when AppKit resets it
+/// back to `window` (for example after `FlutterTextInputPlugin` removes itself
+/// from superview while `renderView` declined the mid-resign handoff, or after
+/// an embedded `WKWebView` hides or detaches).
+final class RaftFlutterResponderRestorer {
+  private weak var window: NSWindow?
+  private let renderViewProvider: () -> NSView?
+  private var observation: NSKeyValueObservation?
+  private var restoreScheduled = false
+  private var restoring = false
+
+  static func renderView(for window: NSWindow) -> NSView? {
+    guard let controller = window.contentViewController as? FlutterViewController else {
+      return nil
+    }
+    return controller.registrar(forPlugin: "RaftMenuCopy").view
+  }
+
+  @discardableResult
+  static func restoreRenderViewIfNeeded(
+    in window: NSWindow?,
+    renderViewProvider: (() -> NSView?)? = nil
+  ) -> Bool {
+    guard let window,
+      window.isVisible,
+      window.attachedSheet == nil,
+      window.firstResponder === window,
+      let renderView = renderViewProvider?() ?? Self.renderView(for: window),
+      renderView.window === window,
+      !renderView.isHiddenOrHasHiddenAncestor,
+      renderView.acceptsFirstResponder
+    else { return false }
+    return window.makeFirstResponder(renderView)
+  }
+
+  init(window: NSWindow, renderViewProvider: @escaping () -> NSView?) {
+    self.window = window
+    self.renderViewProvider = renderViewProvider
+    observation = window.observe(\.firstResponder, options: [.old]) {
+      [weak self] observed, change in
+      guard let self, !self.restoring else { return }
+      guard observed.firstResponder === observed else { return }
+      if let previous = change.oldValue ?? nil, previous === observed { return }
+      self.scheduleRestore()
+    }
+  }
+
+  convenience init(window: NSWindow, controller: FlutterViewController) {
+    self.init(window: window) { [weak controller] in
+      controller?.registrar(forPlugin: "RaftMenuCopy").view
+    }
+  }
+
+  deinit {
+    observation?.invalidate()
+  }
+
+  func scheduleRestore() {
+    guard !restoreScheduled else { return }
+    restoreScheduled = true
+    DispatchQueue.main.async { [weak self] in
+      self?.restoreNowIfNeeded()
+    }
+  }
+
+  @discardableResult
+  func restoreNowIfNeeded() -> Bool {
+    restoreScheduled = false
+    guard !restoring else { return false }
+    restoring = true
+    defer { restoring = false }
+    return Self.restoreRenderViewIfNeeded(
+      in: window,
+      renderViewProvider: renderViewProvider
+    )
   }
 }
