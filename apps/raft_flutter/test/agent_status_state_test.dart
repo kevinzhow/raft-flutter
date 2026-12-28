@@ -1,5 +1,6 @@
 // Web v1.24.0 AgentStatusBadge.tsx and utils/activity.ts, as pure logic.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_flutter/data/runtime_error.dart';
 import 'package:raft_flutter/features/agent_status_state.dart';
 
 AgentStatusChip chip({
@@ -227,6 +228,75 @@ void main() {
       expect(c.light, AgentChipLight.error);
       expect(c.showRetry, isTrue);
       expect(c.credentialReason, 'user_reauth');
+    });
+
+    test('a refused Raft credential on an idle online frame reads as an error '
+        'with Retry', () {
+      const hold = {'reason': 'raft_credential_refused'};
+      final c = chip(row: {'raftCredentialHold': hold});
+      expect(
+        words(c),
+        "Raft credential invalid: this Computer couldn't get it a new one. Restart the agent.",
+      );
+      expect(c.tone, AgentChipTone.warning);
+      expect(c.light, AgentChipLight.error);
+      expect(c.showRetry, isTrue);
+      expect(c.credentialReason, isNull);
+      expect(
+        words(chip(row: {'raftCredentialHold': hold}, showDetail: false)),
+        'Raft credential invalid',
+      );
+      // Only the typed idle carrier: not on another activity or detail kind.
+      expect(
+        raftCredentialRefusedOf(
+          activity: 'thinking',
+          detailKind: 'idle',
+          raftCredentialHold: hold,
+        ),
+        isFalse,
+      );
+      expect(
+        raftCredentialRefusedOf(
+          activity: 'online',
+          detailKind: 'other',
+          raftCredentialHold: hold,
+        ),
+        isFalse,
+      );
+      expect(
+        raftCredentialRefusedOf(
+          activity: 'online',
+          detailKind: 'idle',
+          raftCredentialHold: {'reason': 'nonsense'},
+        ),
+        isFalse,
+      );
+      // A held sign-in shows first, and no hold is an ordinary online chip.
+      final held = chip(
+        row: {
+          'credentialHold': {'reason': 'user_reauth'},
+          'raftCredentialHold': hold,
+        },
+      );
+      expect(held.credentialReason, 'user_reauth');
+      expect(words(chip()), 'Online');
+      // The socket carrier keeps the reason on an idle frame only.
+      expect(
+        activityStatusCarriers(
+          activity: 'online',
+          detailKind: 'idle',
+          payload: const {'raftCredentialHold': hold},
+        )['raftCredentialHold'],
+        hold,
+      );
+      expect(
+        activityStatusCarriers(
+          activity: 'online',
+          detailKind: 'other',
+          payload: const {'raftCredentialHold': hold},
+        )['raftCredentialHold'],
+        isNull,
+      );
     });
 
     test('plan model names the model, or says "this model"', () {

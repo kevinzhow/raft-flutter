@@ -123,6 +123,14 @@ void main() {
         text({
           ...online,
           'runningWorkers': 2,
+          'raftCredentialHold': {'reason': 'raft_credential_refused'},
+        }),
+        'Online',
+      );
+      expect(
+        text({
+          ...online,
+          'runningWorkers': 2,
           'blockedReason': 'computer_access_revoked',
         }),
         startsWith('Computer access revoked'),

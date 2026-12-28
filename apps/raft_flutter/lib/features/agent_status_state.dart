@@ -114,6 +114,20 @@ String? credentialInvalidReasonOf({
   };
 }
 
+/// Web `raftCredentialRefusedOf` (#proj-o11y:#47): the server refuses the
+/// agent's Raft credential and its Computer could not get it a new one, so it
+/// cannot reach Raft until restarted. From the typed idle carrier only (never
+/// the daemon's text); an older daemon sends none: Online, as before.
+bool raftCredentialRefusedOf({
+  required String activity,
+  required String? detailKind,
+  Object? raftCredentialHold,
+}) =>
+    activity == 'online' &&
+    detailKind == 'idle' &&
+    raftCredentialHold is Map &&
+    raftCredentialHold['reason'] == 'raft_credential_refused';
+
 /// Detail kinds of an agent that stays down until someone starts it by hand,
 /// though its chip is not the error light (the server projects them offline).
 const _manualStartDetailKinds = {
@@ -137,6 +151,7 @@ bool agentNeedsManualRestart({
   required String activity,
   required String? activityDetailKind,
   String? credentialReason,
+  bool raftCredentialRefused = false,
   String? spawnFailureReason,
   bool spawnFailurePaused = false,
   String? runtimeErrorClass,
@@ -145,7 +160,7 @@ bool agentNeedsManualRestart({
   bool likelyOnline = false,
 }) {
   if (isExternal || blocked != null || likelyOnline) return false;
-  if (credentialReason != null) return true;
+  if (credentialReason != null || raftCredentialRefused) return true;
   // Every error but a rate limit: a restart cannot lift a limit.
   if (activity == 'error') return runtimeErrorClass != 'RateLimitError';
   if (!_manualStartDetailKinds.contains(activityDetailKind)) return false;
@@ -493,9 +508,22 @@ AgentStatusChip resolveAgentStatusChip(AgentStatusInput i) {
     credentialHold: i.row['credentialHold'],
     lastRuntimeError: typed,
   );
+  // #proj-o11y:#47: its Raft credential is refused and its Computer could not
+  // get it a new one. Every member sees an error; Retry for whoever may
+  // restart it. A delivery hold or a credential hold shows first.
+  final raftCredentialRefused =
+      credentialReason == null &&
+      i.row['deliveryHold'] == null &&
+      raftCredentialRefusedOf(
+        activity: i.activity,
+        detailKind: i.detailKind,
+        raftCredentialHold: i.row['raftCredentialHold'],
+      );
   // Held or not, it cannot run until someone acts: the error light. The reason
   // is a detail of the error, for the viewers who see details only.
-  final chipActivity = credentialReason != null ? 'error' : i.activity;
+  final chipActivity = credentialReason != null || raftCredentialRefused
+      ? 'error'
+      : i.activity;
   // Online, its Workers working: busy, "Working through a Worker" (nothing
   // above holds it).
   final workers = chipActivity == 'online' ? i.runningWorkers : null;
@@ -518,6 +546,14 @@ AgentStatusChip resolveAgentStatusChip(AgentStatusInput i) {
                 modelLabel: i.modelLabel,
               )
             : agentActivityDescriptor('error', '', null))
+      : raftCredentialRefused
+      ? (
+          source: i.showDetail
+              ? "Raft credential invalid: this Computer couldn't get it a new one. Restart the agent."
+              : 'Raft credential invalid',
+          values: const <String, Object?>{},
+          raw: false,
+        )
       : i.showDetail
       ? agentActivityDescriptor(
           i.activity,
@@ -536,6 +572,7 @@ AgentStatusChip resolveAgentStatusChip(AgentStatusInput i) {
         activity: i.activity,
         activityDetailKind: i.detailKind,
         credentialReason: credentialReason,
+        raftCredentialRefused: raftCredentialRefused,
         spawnFailureReason: spawnReason,
         spawnFailurePaused: spawn?['autoRestartPaused'] == true,
         runtimeErrorClass: typed is Map ? typed['errorClass'] as String? : null,
