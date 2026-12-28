@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "repository": "https://github.com/botiverse/raft-source",
-  "pinned": "v1.45.0-source.1",
-  "commit": "8a89bcc6d014470aabf413f457b42b8e77909458",
+  "pinned": "v1.71.2-source.1",
+  "commit": "7745d78334d74597ab0ac28996898be0036bf9a9",
   "history": [
     {
       "tag": "v1.21.2-source.1",
@@ -70,6 +70,19 @@
       "decidedBy": "kevinzhow",
       "date": "2026-12-09",
       "note": "Kevin (dm:@kevinzhow fa0cb017): advance pin to v1.45.0-source.1 and ship v1.45.0+1 release after Web v1.45 alignment landed on cindy/integration.",
+      "report": "",
+      "deferred": [
+        "LiveKit Agent voice call (deferred per Kevin #raft-flutter:fffd0e6a a25a1ef5)"
+      ]
+    },
+    {
+      "tag": "v1.71.2-source.1",
+      "commit": "7745d78334d74597ab0ac28996898be0036bf9a9",
+      "from": "v1.45.0-source.1",
+      "decision": "follow",
+      "decidedBy": "kevinzhow",
+      "date": "2026-12-29",
+      "note": "Kevin (#raft-flutter:#414 165f32ee): advance pin to v1.71.2-source.1 and ship v1.71.2+1 release while remaining Web v1.71.2 parity packages continue on cindy/integration.",
       "report": "",
       "deferred": [
         "LiveKit Agent voice call (deferred per Kevin #raft-flutter:fffd0e6a a25a1ef5)"
