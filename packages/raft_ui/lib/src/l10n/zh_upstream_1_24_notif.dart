@@ -38,6 +38,7 @@ const Map<String, String> zhCatalogUpstream124Notif = <String, String>{
   "{0}: task update": "{0}：任务更新",
   "DM · {0}": "私信 · {0}",
   "Confirm moving {0} to the cloud": "确认把 {0} 迁到云端",
+  "{0} finished moving": "{0} 已迁移完成",
   "Reminder": "提醒",
   "Task": "任务",
   "Assigned to you": "分配给你的任务",

@@ -35,6 +35,7 @@ const notificationCopy = <String, String>{
   'push.title.agent_action_required': '{0} needs your attention',
   'push.title.reminder': 'Reminder',
   'push.title.agent_migration_review': 'Confirm moving {0} to the cloud',
+  'push.title.agent_migration_completed': '{0} finished moving',
   'push.title.test': 'Raft test notification',
   'push.subtitle.dm': 'DM',
   'push.subtitle.dm_server': 'DM · {0}',
