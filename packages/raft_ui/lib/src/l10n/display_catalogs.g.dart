@@ -6889,6 +6889,7 @@ const displayCatalog = <String, List<String?>>{
   "your computer": ["tu computadora", "seu computador", "ваш компьютер", "내 컴퓨터", "自分のコンピューター", "你的電腦"],
   "your connected sign-in provider": ["tu proveedor de inicio de sesión conectado", "seu provedor de login conectado", "подключённого провайдера входа", "연결된 로그인 서비스", "連携中のログインプロバイダー", "你已連結的登入服務"],
   "your server": ["tu servidor", "seu servidor", "ваш сервер", "내 서버", "自分のサーバー", "你的伺服器"],
+  "{0} finished moving": ["{0} terminó de trasladarse", "{0} terminou a mudança", "{0}: перенос завершён", "{0}님의 이전이 완료됐어요", "{0} の移行が完了しました", "{0} 已遷移完成"],
   "{0} is paused until you confirm. Review which files come over before the window closes.": ["{0} está en pausa hasta que confirmes. Revisa qué archivos se trasladan antes de que cierre el plazo.", "{0} está pausado até você confirmar. Revise quais arquivos vão junto antes que o prazo termine.", "Агент {0} приостановлен до вашего подтверждения. Проверьте, какие файлы будут перенесены, пока не истёк срок.", "확정하기 전까지 {0} 일시 중지 상태예요. 기간이 끝나기 전에 옮길 파일을 검토해 주세요.", "{0} は確定するまで一時停止しています。期限が切れる前に、移行するファイルを確認してください。", "{0} 已暫停，等你確認。請在時限結束前檢查要遷移過來的檔案。"],
   "{0} mentioned you": ["{0} te mencionó", "{0} mencionou você", "{0} упоминает вас", "{0}님이 나를 멘션했어요", "{0} があなたをメンションしました", "{0} 提到了你"],
   "{0} needs your attention": ["{0} necesita tu atención", "{0} precisa da sua atenção", "{0}: нужно ваше внимание", "{0}님이 확인을 기다리고 있어요", "{0} が対応を求めています", "{0} 需要你處理"],
