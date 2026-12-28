@@ -940,7 +940,6 @@ const _sharedEnglishFallbacks = <String>{
   "Open Stripe billing portal.",
   "Open Thread",
   "Open attachment {name}",
-  "Open in Raft",
   "Open in web",
   "Open reply by {name}: {preview}",
   "Open shared message",
