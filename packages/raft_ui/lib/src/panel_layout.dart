@@ -19,6 +19,7 @@ import 'package:flutter/rendering.dart';
 import 'agent_info_list.dart' show RaftInfoRowBody;
 import 'agent_profile.dart' show RaftOverflowMenuButton;
 import 'tokens/tokens.dart' show RaftDesktopMetrics, RaftTypeScale;
+import 'raft_selectable_paragraph.dart';
 import 'raft_underline.dart';
 import 'control_typography.dart';
 import 'design_primitives.dart' hide RaftPanelHeaderRecipe;
@@ -1828,11 +1829,12 @@ class RaftCssText extends StatelessWidget {
             softWrap: softWrap,
             strutStyle: strutStyle,
           );
+    final selectable = RaftSelectableParagraph(text: text);
     return RaftCssLineBox(
       style: effective,
       textScaler: MediaQuery.textScalerOf(context),
       // Inside the line box, so the stroke shares the baseline snap shift.
-      child: underline ? RaftUnderlines(child: text) : text,
+      child: underline ? RaftUnderlines(child: selectable) : selectable,
     );
   }
 }

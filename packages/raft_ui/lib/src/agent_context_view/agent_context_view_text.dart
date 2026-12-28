@@ -19,6 +19,7 @@ import '../raft/avatar.dart';
 import '../raft/button.dart';
 import '../raft/css_box.dart';
 import '../raft/ui_tokens.dart';
+import '../raft_selectable_paragraph.dart';
 import '../raft_underline.dart';
 import '../space.dart';
 import '../theme.dart';
@@ -1342,18 +1343,22 @@ class _RaftAgentContextViewMarkdownState
                           scaler,
                         )
                       : spans;
-                  return Text.rich(
-                    TextSpan(style: baseStyle, children: adjusted),
-                    strutStyle: strut,
+                  return RaftSelectableParagraph(
+                    text: Text.rich(
+                      TextSpan(style: baseStyle, children: adjusted),
+                      strutStyle: strut,
+                    ),
                   );
                 },
               ),
             );
           } else {
             widgets.add(
-              Text.rich(
-                TextSpan(style: baseStyle, children: spans),
-                strutStyle: strut,
+              RaftSelectableParagraph(
+                text: Text.rich(
+                  TextSpan(style: baseStyle, children: spans),
+                  strutStyle: strut,
+                ),
               ),
             );
           }
@@ -1372,15 +1377,17 @@ class _RaftAgentContextViewMarkdownState
                     ? 0
                     : RaftSpace.x1,
               ),
-              child: Text.rich(
-                TextSpan(
-                  style: headingStyle,
-                  children: _buildInlines(
-                    context,
-                    children,
-                    headingStyle,
-                    cursor,
-                    breakBudget,
+              child: RaftSelectableParagraph(
+                text: Text.rich(
+                  TextSpan(
+                    style: headingStyle,
+                    children: _buildInlines(
+                      context,
+                      children,
+                      headingStyle,
+                      cursor,
+                      breakBudget,
+                    ),
                   ),
                 ),
               ),

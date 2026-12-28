@@ -18,6 +18,7 @@ import 'message_row_recipe.dart' show RaftMessageSizeTier;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show BoxHeightStyle;
 
 import 'package:flutter/foundation.dart'
     show compute, defaultTargetPlatform, kIsWeb, listEquals;
@@ -35,6 +36,7 @@ import 'package:re_highlight/re_highlight.dart';
 
 import 'panel_layout.dart' show RaftCssLineBox, raftTextMetricsCache;
 import 'raft/button.dart';
+import 'raft_selectable_paragraph.dart';
 import 'raft_selection_area.dart';
 import 'recipe_surface.dart';
 import 'recipes/message_item.g.dart';
@@ -953,7 +955,12 @@ Widget _joinBlock(Widget w) {
     return _joinBlocks(w);
   }
   // A paragraph: its inline runs and reference chips copy side by side.
-  if (w is Text || w is RichText || w is Wrap || w is SizedBox) {
+  if (w is Text ||
+      w is RichText ||
+      w is Wrap ||
+      w is SizedBox ||
+      w is RaftSelectableParagraph ||
+      w is RaftCssLineBox) {
     return _JoinedSelection(separator: '', child: w);
   }
   // Tables and anything else: every cell on its own line.
@@ -1221,9 +1228,8 @@ class _RaftMarkdownState extends State<MarkdownWidget>
                   : entry.value,
           },
           paddingBuilders: markdown.paddingBuilderFactory(),
-          inlineTextWrapper: link?.inlineLinkBuilder != null
-              ? _alignInlineLinks
-              : null,
+          inlineTextWrapper: (run) =>
+              _wrapInlineText(run, alignLinks: link?.inlineLinkBuilder != null),
           blockWrapper: afterLink == null
               ? wrap
               : (element, child) {
@@ -1267,17 +1273,19 @@ class _RaftMarkdownState extends State<MarkdownWidget>
     ];
   }
 
-  Widget _alignInlineLinks(Text run) {
+  Widget _wrapInlineText(Text run, {required bool alignLinks}) {
+    final wrapped = RaftSelectableParagraph(text: run);
+    if (!alignLinks) return wrapped;
     final span = run.textSpan;
     if (span == null ||
         span.visitChildren((child) => child is! _MessageInlineLinkSpan)) {
-      return run;
+      return wrapped;
     }
     return RaftCssLineBox(
       style: span.style ?? markdown.resolvedStyleSheet.p!,
       textScaler: run.textScaler ?? MediaQuery.textScalerOf(context),
       hasInlineWidgets: true,
-      child: run,
+      child: wrapped,
     );
   }
 
@@ -2524,18 +2532,21 @@ class _RaftCodeBlockState extends State<RaftCodeBlock>
     }
     final span = raftCodeSpan(source, language, spanStyle, dark: t.dark);
     final text = widget.joinsSelection || touch
-        ? Text.rich(
-            span,
-            style: textStyle,
-            strutStyle: line != null
-                ? StrutStyle.fromTextStyle(textStyle)
-                : null,
-            textAlign: TextAlign.left,
+        ? RaftSelectableParagraph(
+            text: Text.rich(
+              span,
+              style: textStyle,
+              strutStyle: line != null
+                  ? StrutStyle.fromTextStyle(textStyle)
+                  : null,
+              textAlign: TextAlign.left,
+            ),
           )
         : SelectableText.rich(
             span,
             style: textStyle,
             textAlign: TextAlign.left,
+            selectionHeightStyle: BoxHeightStyle.max,
           );
     Widget scroll = SingleChildScrollView(
       scrollDirection: Axis.horizontal,

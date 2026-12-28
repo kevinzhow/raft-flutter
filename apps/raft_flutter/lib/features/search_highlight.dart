@@ -44,12 +44,14 @@ class SearchHighlight extends StatelessWidget {
       textScaler: MediaQuery.textScalerOf(context),
       physicalBaseline: true,
       child: RaftUnderlines(
-        child: Text.rich(
-          TextSpan(children: spans),
-          semanticsLabel: '${lead?.toPlainText() ?? ''}$text',
-          style: style,
-          maxLines: maxLines,
-          overflow: TextOverflow.ellipsis,
+        child: RaftSelectableParagraph(
+          text: Text.rich(
+            TextSpan(children: spans),
+            semanticsLabel: '${lead?.toPlainText() ?? ''}$text',
+            style: style,
+            maxLines: maxLines,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
       ),
     );

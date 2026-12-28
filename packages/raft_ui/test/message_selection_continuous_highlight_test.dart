@@ -13,20 +13,24 @@ Widget _host(
   Widget child, {
   bool dark = false,
   double width = 760,
+  TextDirection textDirection = TextDirection.ltr,
 }) => MaterialApp(
   theme: raftTheme(dark: dark),
-  home: Scaffold(
-    body: Align(
-      alignment: Alignment.topLeft,
-      child: RepaintBoundary(
-        key: shotKey,
-        child: ColoredBox(
-          color: dark ? const Color(0xFF141413) : Colors.white,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: width),
-              child: child,
+  home: Directionality(
+    textDirection: textDirection,
+    child: Scaffold(
+      body: Align(
+        alignment: Alignment.topLeft,
+        child: RepaintBoundary(
+          key: shotKey,
+          child: ColoredBox(
+            color: dark ? const Color(0xFF141413) : Colors.white,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: width),
+                child: child,
+              ),
             ),
           ),
         ),
@@ -182,218 +186,212 @@ Future<String?> _copied(WidgetTester tester) async {
   return text;
 }
 
+void _testOnLinux(String name, Future<void> Function(WidgetTester) body) =>
+    testWidgets(name, (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      try {
+        await body(tester);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+
 void main() {
   for (final dark in const [false, true]) {
     final mode = dark ? 'dark' : 'light';
-    testWidgets(
-      'selection across bold, regular, and inline code has zero horizontal gaps '
-      'and uniform vertical highlight height ($mode)',
-      (tester) async {
-        debugDefaultTargetPlatformOverride = TargetPlatform.linux;
-        addTearDown(() => debugDefaultTargetPlatformOverride = null);
-        tester.view.physicalSize = const Size(1640, 600);
-        tester.view.devicePixelRatio = 2;
-        addTearDown(tester.view.reset);
-
-        await _loadFonts(tester);
-        final shotKey = GlobalKey();
-        const markdown =
-            '**Bold prefix** `SelectableText` regular middle `EditableText` tail';
-        await tester.pumpWidget(
-          _host(
-            shotKey,
-            const RaftMessageBody(content: markdown, mountedMessage: true),
-            dark: dark,
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        // Unselected inline code preserves 4px left + right padding pill.
-        final fills = [
-          for (final e in find.byType(RaftUnderlines).evaluate())
-            ...((e.renderObject as dynamic).debugBackgrounds as List),
-        ];
-        expect(fills, hasLength(2));
-        final codeRect = _rectOf(shotKey, 'SelectableText');
-        final firstFill = fills.first.rect as Rect;
-        expect(firstFill.width, closeTo(codeRect.width + 8, 1.5));
-        expect(fills.first.radius, 4);
-
-        final (img, before) = await _frame(tester, shotKey);
-        final boldRect = _rectOf(shotKey, 'Bold prefix');
-        final regularRect = _rectOf(shotKey, 'regular middle');
-        final code2Rect = _rectOf(shotKey, 'EditableText');
-        final tailRect = _rectOf(shotKey, 'tail');
-
-        expect((boldRect.center.dy - tailRect.center.dy).abs(), lessThan(4));
-
-        await _drag(
-          tester,
-          Offset(boldRect.left + 1, boldRect.center.dy),
-          Offset(tailRect.right - 1, tailRect.center.dy),
-        );
-        final (_, after) = await _frame(tester, shotKey);
-
-        final copied = await _copied(tester);
-        expect(
-          copied,
-          'Bold prefix SelectableText regular middle EditableText tail',
-        );
-        expect(copied, isNot(contains('\uFFFC')));
-
-        final lineTop = boldRect.top - 8;
-        final lineBottom = boldRect.bottom + 8;
-
-        final fullSpan = _selectionBand(
-          img,
-          before,
-          after,
-          left: boldRect.left + 2,
-          right: tailRect.right - 2,
-          top: lineTop,
-          bottom: lineBottom,
-        );
-        final boldBand = _selectionBand(
-          img,
-          before,
-          after,
-          left: boldRect.left + 2,
-          right: boldRect.right - 2,
-          top: lineTop,
-          bottom: lineBottom,
-        );
-        final codeBand = _selectionBand(
-          img,
-          before,
-          after,
-          left: codeRect.left + 2,
-          right: codeRect.right - 2,
-          top: lineTop,
-          bottom: lineBottom,
-        );
-        final regularBand = _selectionBand(
-          img,
-          before,
-          after,
-          left: regularRect.left + 2,
-          right: regularRect.right - 2,
-          top: lineTop,
-          bottom: lineBottom,
-        );
-        final code2Band = _selectionBand(
-          img,
-          before,
-          after,
-          left: code2Rect.left + 2,
-          right: code2Rect.right - 2,
-          top: lineTop,
-          bottom: lineBottom,
-        );
-
-        expect(
-          fullSpan.gapColumns,
-          0,
-          reason:
-              'Expected 0 unpainted gap columns across inline code padding ($mode), '
-              'got ${fullSpan.gapColumns}; bands: bold=[${boldBand.minY}..${boldBand.maxY}], '
-              'code1=[${codeBand.minY}..${codeBand.maxY}], '
-              'regular=[${regularBand.minY}..${regularBand.maxY}], '
-              'code2=[${code2Band.minY}..${code2Band.maxY}]',
-        );
-        expect(codeBand.minY, equals(boldBand.minY));
-        expect(codeBand.maxY, equals(boldBand.maxY));
-        expect(regularBand.minY, equals(boldBand.minY));
-        expect(regularBand.maxY, equals(boldBand.maxY));
-        expect(code2Band.minY, equals(boldBand.minY));
-        expect(code2Band.maxY, equals(boldBand.maxY));
-      },
-    );
-  }
-
-  testWidgets(
-    'partial selection entering and leaving inline code bridges only crossed padding '
-    'and keeps copied text exact',
-    (tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    _testOnLinux('selection across bold, regular, and inline code has zero horizontal gaps '
+        'and uniform vertical highlight height ($mode)', (tester) async {
       tester.view.physicalSize = const Size(1640, 600);
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
 
       await _loadFonts(tester);
       final shotKey = GlobalKey();
-      const markdown = 'Before `SelectableText` after';
+      const markdown =
+          '**Bold prefix** `SelectableText` regular middle `EditableText` tail';
       await tester.pumpWidget(
         _host(
           shotKey,
           const RaftMessageBody(content: markdown, mountedMessage: true),
+          dark: dark,
         ),
       );
       await tester.pumpAndSettle();
 
+      final fills = [
+        for (final e in find.byType(RaftUnderlines).evaluate())
+          ...((e.renderObject as dynamic).debugBackgrounds as List),
+      ];
+      expect(fills, hasLength(2));
+      final codeRect = _rectOf(shotKey, 'SelectableText');
+      final firstFill = fills.first.rect as Rect;
+      expect(firstFill.width, closeTo(codeRect.width + 8, 1.5));
+      expect(fills.first.radius, 4);
+
       final (img, before) = await _frame(tester, shotKey);
-      final beforeRect = _rectOf(shotKey, 'Before');
-      final selectRect = _rectOf(shotKey, 'Select');
-      final textRect = _rectOf(shotKey, 'Text');
-      final afterRect = _rectOf(shotKey, 'after');
+      final boldRect = _rectOf(shotKey, 'Bold prefix');
+      final regularRect = _rectOf(shotKey, 'regular middle');
+      final code2Rect = _rectOf(shotKey, 'EditableText');
+      final tailRect = _rectOf(shotKey, 'tail');
 
-      // 1. Drag from Before into middle of inline code ("Select").
+      expect((boldRect.center.dy - tailRect.center.dy).abs(), lessThan(4));
+
       await _drag(
         tester,
-        Offset(beforeRect.left + 1, beforeRect.center.dy),
-        Offset(selectRect.right - 1, selectRect.center.dy),
+        Offset(boldRect.left + 1, boldRect.center.dy),
+        Offset(tailRect.right - 1, tailRect.center.dy),
       );
-      final (_, afterLeft) = await _frame(tester, shotKey);
-      expect(await _copied(tester), 'Before Select');
-      final leftBridge = _selectionBand(
-        img,
-        before,
-        afterLeft,
-        left: beforeRect.left + 2,
-        right: selectRect.right - 2,
-        top: beforeRect.top - 8,
-        bottom: beforeRect.bottom + 8,
-      );
-      expect(leftBridge.gapColumns, 0);
-      // Right padding of inline code must remain unselected.
-      final rightPadUnselected = _selectionBand(
-        img,
-        before,
-        afterLeft,
-        left: textRect.right + 1,
-        right: textRect.right + 3.5,
-        top: beforeRect.top - 8,
-        bottom: beforeRect.bottom + 8,
-      );
-      expect(rightPadUnselected.maxY, -1);
+      final (_, after) = await _frame(tester, shotKey);
 
-      // 2. Drag from middle of inline code ("Text") into "after".
-      await _drag(
-        tester,
-        Offset(textRect.left + 1, textRect.center.dy),
-        Offset(afterRect.right - 1, afterRect.center.dy),
+      final copied = await _copied(tester);
+      expect(
+        copied,
+        'Bold prefix SelectableText regular middle EditableText tail',
       );
-      final (_, afterRight) = await _frame(tester, shotKey);
-      expect(await _copied(tester), 'Text after');
-      final rightBridge = _selectionBand(
+      expect(copied, isNot(contains('\uFFFC')));
+
+      final lineTop = boldRect.top - 8;
+      final lineBottom = boldRect.bottom + 8;
+
+      final fullSpan = _selectionBand(
         img,
         before,
-        afterRight,
-        left: textRect.left + 2,
-        right: afterRect.right - 2,
-        top: beforeRect.top - 8,
-        bottom: beforeRect.bottom + 8,
+        after,
+        left: boldRect.left + 2,
+        right: tailRect.right - 2,
+        top: lineTop,
+        bottom: lineBottom,
       );
-      expect(rightBridge.gapColumns, 0);
-    },
-  );
+      final boldBand = _selectionBand(
+        img,
+        before,
+        after,
+        left: boldRect.left + 2,
+        right: boldRect.right - 2,
+        top: lineTop,
+        bottom: lineBottom,
+      );
+      final codeBand = _selectionBand(
+        img,
+        before,
+        after,
+        left: codeRect.left + 2,
+        right: codeRect.right - 2,
+        top: lineTop,
+        bottom: lineBottom,
+      );
+      final regularBand = _selectionBand(
+        img,
+        before,
+        after,
+        left: regularRect.left + 2,
+        right: regularRect.right - 2,
+        top: lineTop,
+        bottom: lineBottom,
+      );
+      final code2Band = _selectionBand(
+        img,
+        before,
+        after,
+        left: code2Rect.left + 2,
+        right: code2Rect.right - 2,
+        top: lineTop,
+        bottom: lineBottom,
+      );
 
-  testWidgets(
+      expect(
+        fullSpan.gapColumns,
+        0,
+        reason:
+            'Expected 0 unpainted gap columns across inline code padding ($mode), '
+            'got ${fullSpan.gapColumns}; bands: bold=[${boldBand.minY}..${boldBand.maxY}], '
+            'code1=[${codeBand.minY}..${codeBand.maxY}], '
+            'regular=[${regularBand.minY}..${regularBand.maxY}], '
+            'code2=[${code2Band.minY}..${code2Band.maxY}]',
+      );
+      expect(codeBand.minY, equals(boldBand.minY));
+      expect(codeBand.maxY, equals(boldBand.maxY));
+      expect(regularBand.minY, equals(boldBand.minY));
+      expect(regularBand.maxY, equals(boldBand.maxY));
+      expect(code2Band.minY, equals(boldBand.minY));
+      expect(code2Band.maxY, equals(boldBand.maxY));
+    });
+  }
+
+  _testOnLinux('partial selection entering and leaving inline code bridges only crossed padding '
+      'and keeps copied text exact', (tester) async {
+    tester.view.physicalSize = const Size(1640, 600);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+
+    await _loadFonts(tester);
+    final shotKey = GlobalKey();
+    const markdown = 'Before `SelectableText` after';
+    await tester.pumpWidget(
+      _host(
+        shotKey,
+        const RaftMessageBody(content: markdown, mountedMessage: true),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final (img, before) = await _frame(tester, shotKey);
+    final beforeRect = _rectOf(shotKey, 'Before');
+    final selectRect = _rectOf(shotKey, 'Select');
+    final textRect = _rectOf(shotKey, 'Text');
+    final afterRect = _rectOf(shotKey, 'after');
+
+    await _drag(
+      tester,
+      Offset(beforeRect.left + 1, beforeRect.center.dy),
+      Offset(selectRect.right - 1, selectRect.center.dy),
+    );
+    final (_, afterLeft) = await _frame(tester, shotKey);
+    expect(await _copied(tester), 'Before Select');
+    final leftBridge = _selectionBand(
+      img,
+      before,
+      afterLeft,
+      left: beforeRect.left + 2,
+      right: selectRect.right - 2,
+      top: beforeRect.top - 8,
+      bottom: beforeRect.bottom + 8,
+    );
+    expect(leftBridge.gapColumns, 0);
+    final rightPadUnselected = _selectionBand(
+      img,
+      before,
+      afterLeft,
+      left: textRect.right + 1,
+      right: textRect.right + 3.5,
+      top: beforeRect.top - 8,
+      bottom: beforeRect.bottom + 8,
+    );
+    expect(rightPadUnselected.maxY, -1);
+
+    await _drag(
+      tester,
+      Offset(textRect.left + 1, textRect.center.dy),
+      Offset(afterRect.right - 1, afterRect.center.dy),
+    );
+    final (_, afterRight) = await _frame(tester, shotKey);
+    expect(await _copied(tester), 'Text after');
+    final rightBridge = _selectionBand(
+      img,
+      before,
+      afterRight,
+      left: textRect.left + 2,
+      right: afterRect.right - 2,
+      top: beforeRect.top - 8,
+      bottom: beforeRect.bottom + 8,
+    );
+    expect(rightBridge.gapColumns, 0);
+  });
+
+  _testOnLinux(
     'adjacent inline codes and multi-line wrapped inline code stay continuous '
     'with uniform height per line',
     (tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
       tester.view.physicalSize = const Size(1200, 600);
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
@@ -414,6 +412,7 @@ void main() {
       final (img, before) = await _frame(tester, shotKey);
       final runRect = _rectOf(shotKey, 'Run');
       final betaRect = _rectOf(shotKey, 'beta');
+      final segRect = _rectOf(shotKey, 'segment');
       final endRect = _rectOf(shotKey, 'end');
 
       await _drag(
@@ -427,7 +426,6 @@ void main() {
       expect(copied, 'Run alpha/beta and long_wrapped_identifier_segment end');
       expect(copied, isNot(contains('\uFFFC')));
 
-      // Adjacent `alpha`/`beta` on the first line have zero gap across padding.
       final firstLine = _selectionBand(
         img,
         before,
@@ -438,128 +436,125 @@ void main() {
         bottom: runRect.bottom + 8,
       );
       expect(firstLine.gapColumns, 0);
+
+      final tailLine = _selectionBand(
+        img,
+        before,
+        after,
+        left: segRect.left + 2,
+        right: endRect.right - 2,
+        top: endRect.top - 8,
+        bottom: endRect.bottom + 8,
+      );
+      expect(tailLine.gapColumns, 0);
     },
   );
 
-  testWidgets(
-    'inline refs, channel chips, and search highlight keep continuous selection '
-    'and chip highlights visible',
-    (tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
-      tester.view.physicalSize = const Size(1640, 600);
-      tester.view.devicePixelRatio = 2;
-      addTearDown(tester.view.reset);
+  _testOnLinux('inline refs and channel chips keep continuous selection across inline code '
+      'while chip highlights remain visible', (tester) async {
+    tester.view.physicalSize = const Size(1640, 600);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
 
-      await _loadFonts(tester);
-      final shotKey = GlobalKey();
-      const refs = [
-        RaftTextReference(
-          text: '@Cindy',
-          href: 'raft-ref://mention/user/cindy',
+    await _loadFonts(tester);
+    final shotKey = GlobalKey();
+    const refs = [
+      RaftTextReference(text: '@Cindy', href: 'raft-ref://mention/user/cindy'),
+      RaftTextReference(text: '#general', href: 'raft-ref://channel/general'),
+    ];
+    RaftReferenceAppearance? appearance(String href) => href.contains('mention')
+        ? const RaftReferenceAppearance(RaftReferenceKind.mention)
+        : const RaftReferenceAppearance(RaftReferenceKind.channel);
+
+    await tester.pumpWidget(
+      _host(
+        shotKey,
+        RaftMessageBody(
+          content: 'Check @Cindy in #general with `code` now',
+          references: refs,
+          referenceAppearance: appearance,
+          mountedMessage: true,
         ),
-        RaftTextReference(text: '#general', href: 'raft-ref://channel/general'),
-      ];
-      RaftReferenceAppearance? appearance(String href) =>
-          href.contains('mention')
-          ? const RaftReferenceAppearance(RaftReferenceKind.mention)
-          : const RaftReferenceAppearance(RaftReferenceKind.channel);
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      await tester.pumpWidget(
-        _host(
-          shotKey,
-          RaftMessageBody(
-            content: 'Check @Cindy in #general with `code` now',
-            references: refs,
-            referenceAppearance: appearance,
-            mountedMessage: true,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
+    final (img, before) = await _frame(tester, shotKey);
+    final checkRect = _rectOf(shotKey, 'Check');
+    final mentionRect = _rectOf(shotKey, '@Cindy');
+    final channelRect = _rectOf(shotKey, '#general');
+    final withRect = _rectOf(shotKey, 'with');
+    final codeRect = _rectOf(shotKey, 'code');
+    final nowRect = _rectOf(shotKey, 'now');
 
-      final (img, before) = await _frame(tester, shotKey);
-      final checkRect = _rectOf(shotKey, 'Check');
-      final mentionRect = _rectOf(shotKey, '@Cindy');
-      final channelRect = _rectOf(shotKey, '#general');
-      final withRect = _rectOf(shotKey, 'with');
-      final codeRect = _rectOf(shotKey, 'code');
-      final nowRect = _rectOf(shotKey, 'now');
+    await _drag(
+      tester,
+      Offset(checkRect.left + 1, checkRect.center.dy),
+      Offset(nowRect.right - 1, nowRect.center.dy),
+    );
+    final (_, after) = await _frame(tester, shotKey);
 
-      await _drag(
-        tester,
-        Offset(checkRect.left + 1, checkRect.center.dy),
-        Offset(nowRect.right - 1, nowRect.center.dy),
-      );
-      final (_, after) = await _frame(tester, shotKey);
+    expect(await _copied(tester), 'Check @Cindy in #general with code now');
 
-      expect(await _copied(tester), 'Check @Cindy in #general with code now');
+    final codeZone = _selectionBand(
+      img,
+      before,
+      after,
+      left: withRect.left + 2,
+      right: nowRect.right - 2,
+      top: withRect.top - 8,
+      bottom: withRect.bottom + 8,
+    );
+    expect(codeZone.gapColumns, 0);
 
-      // Zero gap around `code`.
-      final codeZone = _selectionBand(
-        img,
-        before,
-        after,
-        left: withRect.left + 2,
-        right: nowRect.right - 2,
-        top: withRect.top - 8,
-        bottom: withRect.bottom + 8,
-      );
-      expect(codeZone.gapColumns, 0);
+    final mentionBand = _selectionBand(
+      img,
+      before,
+      after,
+      left: mentionRect.left + 2,
+      right: mentionRect.right - 2,
+      top: checkRect.top - 8,
+      bottom: checkRect.bottom + 8,
+    );
+    final channelBand = _selectionBand(
+      img,
+      before,
+      after,
+      left: channelRect.left + 2,
+      right: channelRect.right - 2,
+      top: checkRect.top - 8,
+      bottom: checkRect.bottom + 8,
+    );
+    final codeBand = _selectionBand(
+      img,
+      before,
+      after,
+      left: codeRect.left + 2,
+      right: codeRect.right - 2,
+      top: checkRect.top - 8,
+      bottom: checkRect.bottom + 8,
+    );
+    final checkBand = _selectionBand(
+      img,
+      before,
+      after,
+      left: checkRect.left + 2,
+      right: checkRect.right - 2,
+      top: checkRect.top - 8,
+      bottom: checkRect.bottom + 8,
+    );
+    expect(mentionBand.gapColumns, 0);
+    expect(channelBand.gapColumns, 0);
+    expect(mentionBand.minY, equals(checkBand.minY));
+    expect(mentionBand.maxY, equals(checkBand.maxY));
+    expect(codeBand.minY, equals(checkBand.minY));
+    expect(codeBand.maxY, equals(checkBand.maxY));
+  });
 
-      // Mention and channel chip both show selection highlight, and @Cindy
-      // shares the surrounding line's uniform selection height.
-      final mentionBand = _selectionBand(
-        img,
-        before,
-        after,
-        left: mentionRect.left + 2,
-        right: mentionRect.right - 2,
-        top: checkRect.top - 8,
-        bottom: checkRect.bottom + 8,
-      );
-      final channelBand = _selectionBand(
-        img,
-        before,
-        after,
-        left: channelRect.left + 2,
-        right: channelRect.right - 2,
-        top: checkRect.top - 8,
-        bottom: checkRect.bottom + 8,
-      );
-      final codeBand = _selectionBand(
-        img,
-        before,
-        after,
-        left: codeRect.left + 2,
-        right: codeRect.right - 2,
-        top: checkRect.top - 8,
-        bottom: checkRect.bottom + 8,
-      );
-      final checkBand = _selectionBand(
-        img,
-        before,
-        after,
-        left: checkRect.left + 2,
-        right: checkRect.right - 2,
-        top: checkRect.top - 8,
-        bottom: checkRect.bottom + 8,
-      );
-      expect(mentionBand.gapColumns, 0);
-      expect(channelBand.gapColumns, 0);
-      expect(mentionBand.minY, equals(checkBand.minY));
-      expect(mentionBand.maxY, equals(checkBand.maxY));
-      expect(codeBand.minY, equals(checkBand.minY));
-      expect(codeBand.maxY, equals(checkBand.maxY));
-    },
-  );
-
-  testWidgets(
+  _testOnLinux(
     'mixed inline code, bold, and regular runs on the same line share uniform '
     'vertical highlight height',
     (tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
       tester.view.physicalSize = const Size(1200, 400);
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
@@ -585,10 +580,12 @@ void main() {
 
       await _drag(
         tester,
-        Offset(regRect.left + 1, regRect.center.dy),
         Offset(wordsRect.right - 1, wordsRect.center.dy),
+        Offset(regRect.left + 1, regRect.center.dy),
       );
       final (_, after) = await _frame(tester, shotKey);
+
+      expect(await _copied(tester), 'Regular code and bold words');
 
       final lineTop = regRect.top - 8;
       final lineBottom = regRect.bottom + 8;
@@ -620,20 +617,175 @@ void main() {
         bottom: lineBottom,
       );
 
-      expect(
-        codeBand.maxY,
-        equals(regBand.maxY),
-        reason:
-            'Inline code bottom (${codeBand.maxY}) != regular bottom (${regBand.maxY})',
-      );
-      expect(
-        codeBand.minY,
-        equals(regBand.minY),
-        reason:
-            'Inline code top (${codeBand.minY}) != regular top (${regBand.minY})',
-      );
+      expect(codeBand.maxY, equals(regBand.maxY));
+      expect(codeBand.minY, equals(regBand.minY));
       expect(boldBand.minY, equals(regBand.minY));
       expect(boldBand.maxY, equals(regBand.maxY));
+    },
+  );
+
+  _testOnLinux(
+    'plain mixed font sizes and zero-height spacers in RaftSelectableParagraph '
+    'paint continuous uniform-height highlights',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 400);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+
+      await _loadFonts(tester);
+      final shotKey = GlobalKey();
+      await tester.pumpWidget(
+        _host(
+          shotKey,
+          const RaftSelectionArea(
+            child: RaftSelectableParagraph(
+              text: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: 'LargeBold',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    WidgetSpan(child: SizedBox(width: 2)),
+                    TextSpan(
+                      text: 'matched',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                    WidgetSpan(child: SizedBox(width: 2)),
+                    TextSpan(
+                      text: 'small regular',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final (img, before) = await _frame(tester, shotKey);
+      final largeRect = _rectOf(shotKey, 'LargeBold');
+      final smallRect = _rectOf(shotKey, 'small regular');
+
+      await _drag(
+        tester,
+        Offset(largeRect.left + 1, largeRect.center.dy),
+        Offset(smallRect.right - 1, smallRect.center.dy),
+      );
+      final (_, after) = await _frame(tester, shotKey);
+
+      expect(await _copied(tester), 'LargeBoldmatchedsmall regular');
+
+      final lineTop = largeRect.top - 8;
+      final lineBottom = largeRect.bottom + 8;
+      final fullBand = _selectionBand(
+        img,
+        before,
+        after,
+        left: largeRect.left + 2,
+        right: smallRect.right - 2,
+        top: lineTop,
+        bottom: lineBottom,
+      );
+      final largeBand = _selectionBand(
+        img,
+        before,
+        after,
+        left: largeRect.left + 2,
+        right: largeRect.right - 2,
+        top: lineTop,
+        bottom: lineBottom,
+      );
+      final smallBand = _selectionBand(
+        img,
+        before,
+        after,
+        left: smallRect.left + 2,
+        right: smallRect.right - 2,
+        top: lineTop,
+        bottom: lineBottom,
+      );
+      expect(fullBand.gapColumns, 0);
+      expect(smallBand.minY, equals(largeBand.minY));
+      expect(smallBand.maxY, equals(largeBand.maxY));
+    },
+  );
+
+  _testOnLinux(
+    'RTL paragraph with inline code bridges both 4px padding slots without gaps',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 400);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+
+      await _loadFonts(tester);
+      final shotKey = GlobalKey();
+      await tester.pumpWidget(
+        _host(
+          shotKey,
+          const RaftMessageBody(
+            content: 'مرحبا `code` عالم',
+            mountedMessage: true,
+          ),
+          textDirection: TextDirection.rtl,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final (img, before) = await _frame(tester, shotKey);
+      final firstRect = _rectOf(shotKey, 'مرحبا');
+      final codeRect = _rectOf(shotKey, 'code');
+      final lastRect = _rectOf(shotKey, 'عالم');
+
+      final leftEdge = [
+        firstRect.left,
+        codeRect.left,
+        lastRect.left,
+      ].reduce((a, b) => a < b ? a : b);
+      final rightEdge = [
+        firstRect.right,
+        codeRect.right,
+        lastRect.right,
+      ].reduce((a, b) => a > b ? a : b);
+
+      for (var i = 0; i < 8; i++) {
+        await tester.pump();
+      }
+      await tester.tapAt(codeRect.center);
+      await tester.pump();
+      final region = tester.state<SelectableRegionState>(
+        find.byType(SelectableRegion),
+      );
+      region.selectAll();
+      await tester.pump();
+      final (_, after) = await _frame(tester, shotKey);
+
+      final copied = await _copied(tester);
+      expect(copied, contains('code'));
+      expect(copied, contains('مرحبا'));
+      expect(copied, contains('عالم'));
+
+      final fullSpan = _selectionBand(
+        img,
+        before,
+        after,
+        left: leftEdge + 2,
+        right: rightEdge - 2,
+        top: codeRect.top - 8,
+        bottom: codeRect.bottom + 8,
+      );
+      expect(fullSpan.gapColumns, 0);
     },
   );
 }

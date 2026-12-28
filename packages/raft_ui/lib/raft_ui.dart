@@ -77,6 +77,7 @@ export 'src/html_region_geometry.dart';
 export 'src/html_region_comments.dart';
 export 'src/html_region_native_types.dart';
 export 'src/native_surface_occlusion.dart' show RaftNativeSurfaceOcclusion;
+export 'src/raft_selectable_paragraph.dart' show RaftSelectableParagraph;
 export 'src/raft_selection_area.dart'
     show RaftSelectionArea, RaftSelectionChangedNotification;
 export 'src/text_selection_toolbar.dart';

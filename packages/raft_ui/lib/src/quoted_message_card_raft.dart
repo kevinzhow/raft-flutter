@@ -15,6 +15,7 @@ import 'localization.dart';
 import 'message_embed_frame.dart' show raftSlotTextStyle;
 import 'quoted_message_card.dart';
 import 'raft/ui_tokens.dart';
+import 'raft_selectable_paragraph.dart';
 import 'raft_underline.dart';
 import 'recipe_surface.dart';
 
@@ -149,15 +150,17 @@ class RaftQuotedMessageCardRaft extends StatelessWidget {
             child: notice,
           )
         : RaftUnderlines(
-            child: Text.rich(
-              raftInlineMarkdownSpan(
-                card.content,
-                text,
-                linkColor: t.colors['foreground-link'] ?? t.ui.foreground,
-                code: text.copyWith(fontFamily: t.monoFont),
+            child: RaftSelectableParagraph(
+              text: Text.rich(
+                raftInlineMarkdownSpan(
+                  card.content,
+                  text,
+                  linkColor: t.colors['foreground-link'] ?? t.ui.foreground,
+                  code: text.copyWith(fontFamily: t.monoFont),
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
             ),
           );
     final attachment = card.attachmentLabel;

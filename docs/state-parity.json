@@ -34042,13 +34042,13 @@
         "owner": "design-system alignment",
         "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
       },
-      "packages/raft_ui/lib/src/message_body.dart#method:_RaftMarkdownState._alignInlineLinks": {
+      "packages/raft_ui/lib/src/message_body.dart#method:_RaftMarkdownState._wrapInlineText": {
         "role": "entry_composition",
         "familyRefs": [
           "app-link-card"
         ],
         "owner": "WP-LINK",
-        "reason": "Applies the shared CSS line box to a completed Markdown run containing an App Link widget."
+        "reason": "Wraps completed Markdown inline runs with RaftSelectableParagraph and applies RaftCssLineBox for App Link widgets."
       },
       "packages/raft_ui/lib/src/message_body.dart#method:_RaftMarkdownState.build": {
         "role": "unresolved",
@@ -37415,6 +37415,30 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
+      },
+      "packages/raft_ui/lib/src/raft_selectable_paragraph.dart#class:RaftSelectableParagraph": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "message-selection",
+        "reason": "Selection highlight wrapper that paints continuous uniform-height selection boxes behind selectable text runs."
+      },
+      "packages/raft_ui/lib/src/raft_selectable_paragraph.dart#class:_ContinuousSelectionPaint": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "message-selection",
+        "reason": "Internal RenderObjectWidget backing RaftSelectableParagraph selection highlight painting."
+      },
+      "packages/raft_ui/lib/src/raft_selectable_paragraph.dart#class:_RenderContinuousSelectionPaint": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "message-selection",
+        "reason": "Internal RenderProxyBox painting uniform-height continuous selection rectangles behind RenderParagraph glyphs."
+      },
+      "packages/raft_ui/lib/src/raft_selectable_paragraph.dart#method:RaftSelectableParagraph.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "message-selection",
+        "reason": "Suppresses stock tight RenderParagraph selection paint when inside a SelectionContainer and delegates to _ContinuousSelectionPaint."
       },
       "packages/raft_ui/lib/src/raft_selection_area.dart#method:RaftSelectionArea.touchToolbarOnly": {
         "role": "unresolved",

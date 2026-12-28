@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
+import 'raft_selectable_paragraph.dart';
 import 'theme.dart';
 import 'message_touch_taps.dart';
 
@@ -221,20 +222,22 @@ class RaftUnderlinedText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => RaftUnderlines(
-    child: Text.rich(
-      RaftUnderlineSpan(
-        text: data,
-        color: underlineColor,
-        active: underline,
-        offset: underlineOffset,
-        thickness: underlineThickness,
+    child: RaftSelectableParagraph(
+      text: Text.rich(
+        RaftUnderlineSpan(
+          text: data,
+          color: underlineColor,
+          active: underline,
+          offset: underlineOffset,
+          thickness: underlineThickness,
+        ),
+        style: style,
+        maxLines: maxLines,
+        overflow: overflow,
+        textAlign: textAlign,
+        softWrap: softWrap,
+        strutStyle: strutStyle,
       ),
-      style: style,
-      maxLines: maxLines,
-      overflow: overflow,
-      textAlign: textAlign,
-      softWrap: softWrap,
-      strutStyle: strutStyle,
     ),
   );
 }
