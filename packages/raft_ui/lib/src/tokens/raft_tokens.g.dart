@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/gen-tokens`.
-// Source: raft-ui-0.118.0/tokens.json, raft-ui-0.118.0/styles.css (@botiverse/raft-ui 0.118.0, MIT)
+// Source: raft-ui-0.119.1/tokens.json, raft-ui-0.119.1/styles.css (@botiverse/raft-ui 0.119.1, MIT)
 // dart format off
 // ignore_for_file: constant_identifier_names, lines_longer_than_80_chars
 
@@ -8,7 +8,7 @@ import 'package:flutter/foundation.dart';
 
 import 'shadows.g.dart';
 
-/// Every raft-ui 0.118.0 token resolved for the light mode (`tokens.json`).
+/// Every raft-ui 0.119.1 token resolved for the light mode (`tokens.json`).
 ///
 /// Keys are the official CSS names without `--` (`layer-canvas`), not the 0.5.52 names;
 /// see [RaftDeprecatedTokenNames]. Opaque colours use the Chromium-exact oklch conversion
@@ -360,7 +360,7 @@ abstract final class RaftLight {
   };
 }
 
-/// Every raft-ui 0.118.0 token resolved for the dark mode (`tokens.json`).
+/// Every raft-ui 0.119.1 token resolved for the dark mode (`tokens.json`).
 ///
 /// Keys are the official CSS names without `--` (`layer-canvas`), not the 0.5.52 names;
 /// see [RaftDeprecatedTokenNames]. Opaque colours use the Chromium-exact oklch conversion
