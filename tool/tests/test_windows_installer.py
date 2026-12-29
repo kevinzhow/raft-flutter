@@ -67,6 +67,14 @@ class WindowsInstallerTests(unittest.TestCase):
         run_entries = re.findall(r'(?m)^Filename:.*$', text)
         self.assertFalse(any('skipifsilent' in line for line in run_entries))  # relaunch after silent update
 
+    def test_script_asks_the_app_to_quit_by_the_names_the_app_uses(self):
+        root = installer.SCRIPT.parents[2]
+        text = installer.SCRIPT.read_text()
+        message = re.search(r'kRaftExplicitQuitMessage\[\] = L"([^"]+)"', (root / 'packages/raft_updater/windows/include/raft_updater/window_lifetime.h').read_text())[1]
+        window = re.search(r'kWindowClassName\[\] = L"([^"]+)"', (root / 'apps/raft_flutter/windows/runner/win32_window.cpp').read_text())[1]
+        self.assertIn(f"RegisterWindowMessage('{message}')", text)
+        self.assertEqual(text.count(f"'{window}'"), 2)
+
 
 if __name__ == '__main__':
     unittest.main()

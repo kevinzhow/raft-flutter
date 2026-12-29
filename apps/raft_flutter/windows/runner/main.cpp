@@ -2,6 +2,8 @@
 #include <flutter/flutter_view_controller.h>
 #include <windows.h>
 
+#include <cstdio>
+
 #include "flutter_window.h"
 #include "utils.h"
 #include "windows_notifications.h"
@@ -50,5 +52,13 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   ShutdownWindowsNotifications();
   ::CoUninitialize();
+  // The app has already shut down in order: WindowsExit saved its state and the
+  // engine went with the window. Returning would now run the static destructors
+  // of every plugin DLL after Windows has ended all other threads. The WebView
+  // plugin releases its Direct3D device there, and an Intel driver then waits
+  // for a dead thread for ever: an invisible process that holds one core and
+  // keeps the installer from replacing files. End the process here instead.
+  std::fflush(nullptr);
+  ::TerminateProcess(::GetCurrentProcess(), EXIT_SUCCESS);
   return EXIT_SUCCESS;
 }
