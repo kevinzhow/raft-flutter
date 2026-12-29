@@ -1,8 +1,8 @@
 {
   "about": "Current Web visual reference and installed raft-ui release hashes. The source path is resolved from docs/source-reference.json or PARITY_RAFT_SOURCE.",
-  "webCommit": "9f157daf46236c7a7b66fa159d5b96db6808250c",
-  "webVersion": "1.63.0",
-  "raftUIVersion": "0.118.0",
+  "webCommit": "7745d78334d74597ab0ac28996898be0036bf9a9",
+  "webVersion": "1.71.2",
+  "raftUIVersion": "0.119.1",
   "raftUIFiles": {
     "dist/cn.mjs": "dac5bdce9dc20749a930e2ba3836ee7950da2639bdb151f1766c7e827f0904fb",
     "dist/components/activity-inbox/activity-inbox-shell.mjs": "08dbfd5308fa05f06f885ac7be7cff1319c5822e87138c7cfbbd19d45c3717b2",
@@ -29,8 +29,8 @@
     "dist/components/choice-list/choice-list.mjs": "e08a67405ce17f67b8086f545894faea17e1e96fc3e5fbcaf3ea690000c11ef3",
     "dist/components/choice-list/choice-list.recipe.mjs": "f5cc91cfd86c2b95af5f6d1973714aed7849df32a3e1dfbb9a787c9c8d659266",
     "dist/components/coach-mark/coach-mark.mjs": "8fe350467ee1fb8f39d8a3931b9a17f708cc808d30536d270748a811a1164410",
-    "dist/components/code-block/code-block.mjs": "1dbaf5a85d6d864e84a34bc0ce9c144bcd51e0866edde55c4abd9f4b6db632e8",
-    "dist/components/code-block/code-block.recipe.mjs": "c45239108ed9246f5448b6734f41a878f925b17757d1f347d0052e511f699334",
+    "dist/components/code-block/code-block.mjs": "a0402dde1e4402f62c73ebc45848115ca0a6d926afce51b0ece23792f3108068",
+    "dist/components/code-block/code-block.recipe.mjs": "7a4fb9b6cb2603471be7c6fe7f7491720b3436064b80d05730e5e171f27f553f",
     "dist/components/combobox/combobox.mjs": "902709d39c7241497342581dcf11d8d3e467798bdafc18e23e1cb2c43e8f74a8",
     "dist/components/combobox-select/combobox-select.css": "55648f2e8d2f8a9461f8713498fb5be4dc12290a77395f7764a56984326142b3",
     "dist/components/combobox-select/combobox-select.list-side.mjs": "d24d698252b5e63af8ec54a05f07807c9bd2f4452ee8471cd4f5e79b502b37ae",
