@@ -58,7 +58,7 @@ String appImageFailureText(
     ),
     AppImageUpdateFailureKind.notWritable => raftFormat(
       context,
-      "Raft can't write to {folder}. Move the AppImage to a folder you own, or download the update from the release page.",
+      "Rafft can't write to {folder}. Move the AppImage to a folder you own, or download the update from the release page.",
       {'folder': detail},
     ),
     AppImageUpdateFailureKind.missingChecksum => raftText(
@@ -71,7 +71,7 @@ String appImageFailureText(
     ),
     AppImageUpdateFailureKind.badSignature => raftText(
       context,
-      "The downloaded update isn't signed by Raft and was discarded. Your current version is unchanged. Download the update from the release page.",
+      "The downloaded update isn't signed by Rafft and was discarded. Your current version is unchanged. Download the update from the release page.",
     ),
     AppImageUpdateFailureKind.verification => raftText(
       context,

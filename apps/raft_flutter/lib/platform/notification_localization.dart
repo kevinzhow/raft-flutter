@@ -11,7 +11,7 @@ library;
 /// key -> English template (the catalog key of its Chinese, see
 /// zh_upstream_1_24_notif.dart).
 const notificationCopy = <String, String>{
-  'push.preview.hidden.title': 'Raft',
+  'push.preview.hidden.title': 'Rafft',
   'push.preview.hidden.message': 'You have a new message',
   'push.preview.hidden.mention': 'You were mentioned',
   'push.preview.sender_only.message': '{0} sent a message',
@@ -36,7 +36,7 @@ const notificationCopy = <String, String>{
   'push.title.reminder': 'Reminder',
   'push.title.agent_migration_review': 'Confirm moving {0} to the cloud',
   'push.title.agent_migration_completed': '{0} finished moving',
-  'push.title.test': 'Raft test notification',
+  'push.title.test': 'Rafft test notification',
   'push.subtitle.dm': 'DM',
   'push.subtitle.dm_server': 'DM · {0}',
   'push.body.attachment': 'Sent an attachment',

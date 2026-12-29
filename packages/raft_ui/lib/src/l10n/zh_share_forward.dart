@@ -23,7 +23,7 @@ const Map<String, String> zhCatalogShareForward = <String, String>{
   "Up to 9 files can be shared at once.": "一次最多分享 9 个文件。",
   "These files are larger than 100 MB together.": "这些文件合计超过 100 MB。",
   "{name} could not be read.": "无法读取 {name}。",
-  "Raft can no longer read {name}.": "Raft 已无权读取 {name}。",
+  "Rafft can no longer read {name}.": "Rafft 已无权读取 {name}。",
   "{name} is empty.": "{name} 是空文件。",
   "Larger than 25 MB": "超过 25 MB",
   "Permission revoked": "权限已撤销",

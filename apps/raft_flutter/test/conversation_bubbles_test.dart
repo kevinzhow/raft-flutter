@@ -444,7 +444,7 @@ void main() {
       expect(find.text('Settings'), findsOneWidget);
       // The next start does not open at the bubble's conversation.
       expect(coordinator.placeOf(w), before.uri);
-      await t.tap(find.text('Open in Raft'));
+      await t.tap(find.text('Open in Rafft'));
       await frames(t, () {});
       expect(bridge.calls, contains('openApp'));
       expect(bubbles.leaveFor?.path, w.location.uri.path);

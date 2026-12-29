@@ -29,8 +29,8 @@ const Map<String, String> zhCatalogDataExport = <String, String>{
       "你已经不是所选的某个服务器的成员了，请重新选择服务器。",
   "You signed in on this device less than a day ago. To keep your data safe, export from a device you've been signed in on for at least a day, or try again tomorrow.":
       "你在这台设备上登录还不到一天。为了保护你的数据，请在已登录满一天的设备上导出，或者明天再试。",
-  "Sign in again on the web or in the Raft app to export your data.":
-      "请在网页或 Raft 应用里重新登录后再导出数据。",
+  "Sign in again on the web or in the Rafft app to export your data.":
+      "请在网页或 Rafft 应用里重新登录后再导出数据。",
   "An export is already being prepared. Wait for it to finish, or delete it.":
       "已经有一个导出正在准备。请等它完成，或者先删除它。",
   "You exported your data in the last 7 days. You can ask again on {date}.":

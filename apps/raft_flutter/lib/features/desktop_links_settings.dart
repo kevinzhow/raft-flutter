@@ -50,7 +50,7 @@ class _DesktopLinksSettingsState extends State<DesktopLinksSettings>
       // no counterpart for this Linux AppImage setting (needs owner wording).
       const label = 'Open raft:// links with this app';
       const description =
-          'Invite and share links that start with raft:// open Raft, even when it is not running.';
+          'Invite and share links that start with raft:// open Rafft, even when it is not running.';
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -94,7 +94,7 @@ class _DesktopLinksSettingsState extends State<DesktopLinksSettings>
                 ),
                 if (other)
                   Text(
-                    'Another app (${service.otherHandler ?? ''}) currently opens raft:// links. Raft leaves it as it is unless you turn this on.',
+                    'Another app (${service.otherHandler ?? ''}) currently opens raft:// links. Rafft leaves it as it is unless you turn this on.',
                     key: const ValueKey('raft-uri-scheme-other'),
                     style: r.description,
                   ),
@@ -104,7 +104,7 @@ class _DesktopLinksSettingsState extends State<DesktopLinksSettings>
                     children: [
                       RaftSettingsRecipeButton(
                         key: const ValueKey('raft-uri-scheme-use'),
-                        label: 'Use Raft',
+                        label: 'Use Rafft',
                         onPressed: service.busy
                             ? null
                             : () => unawaited(service.register()),

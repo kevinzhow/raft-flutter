@@ -8,8 +8,8 @@ const Map<String, String> zhCatalogDesktopWindows = {
   'This window still has unsaved drafts': '这个窗口还有未保存的草稿',
   'Send or remove unsent attachments, or restore the local draft database, then close the window again.':
       '请先发送或移除未发送的附件，或恢复本地草稿数据库，然后再次关闭窗口。',
-  'Desktop windows need the local draft database. Restart Raft and try again.':
-      '独立窗口需要本地草稿数据库。请重启 Raft 后重试。',
+  "Desktop windows need the local draft database. Restart Rafft and try again.":
+      "独立窗口需要本地草稿数据库。请重启 Rafft 后重试。",
   'This server is already open in another window.': '此服务器已在另一个窗口中打开。',
   'Drafts are taking too long to save': '保存草稿耗时过长',
   'This window will stay open. Keep editing, then try closing it again.':

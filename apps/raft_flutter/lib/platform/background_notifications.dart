@@ -196,10 +196,10 @@ const notificationInitialization = InitializationSettings(
     requestSoundPermission: false,
     defaultPresentBadge: false,
   ),
-  linux: LinuxInitializationSettings(defaultActionName: 'Open Raft'),
+  linux: LinuxInitializationSettings(defaultActionName: 'Open Rafft'),
 );
 const messageChannelId = 'raft_messages_v1';
-const messageChannelName = 'Raft messages';
+const messageChannelName = 'Rafft messages';
 const messageChannelDescription =
     'Direct messages, mentions and followed conversations.';
 
@@ -207,7 +207,7 @@ const messageChannelDescription =
 /// they never sound, vibrate or pop up, but they count toward the launcher's
 /// app icon badge exactly like an alert does.
 const quietChannelId = 'raft_unread_v1';
-const quietChannelName = 'Raft unread';
+const quietChannelName = 'Rafft unread';
 const quietChannelDescription =
     'Conversations that still have unread messages, shown without an alert.';
 const notificationDetails = NotificationDetails(

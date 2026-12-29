@@ -44,7 +44,7 @@ class _Android extends AndroidFlutterLocalNotificationsPlugin {
     if (channel != null)
       AndroidNotificationChannel(
         messageChannelId,
-        'Raft messages',
+        'Rafft messages',
         importance: channel!,
       ),
   ];

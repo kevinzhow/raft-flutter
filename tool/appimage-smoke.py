@@ -150,7 +150,7 @@ def main():
                                     re.search(rf'wl_surface[#@]{wl_surface}\.commit\(', text):
                                 window = f'Raft toplevel {toplevel}, painted Wayland surface {wl_surface}'
                     else:
-                        matches = re.findall(r'(0x[0-9a-f]+) "Raft"', capture(['xwininfo', '-root', '-tree']))
+                        matches = re.findall(r'(0x[0-9a-f]+) "Rafft"', capture(['xwininfo', '-root', '-tree']))
                         if matches:
                             window = matches[0]
                     if window:

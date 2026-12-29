@@ -28,7 +28,7 @@ class SessionRecoveryView extends StatelessWidget {
     SessionRestoreFailureKind.network => 'Cannot reach Raft right now',
     SessionRestoreFailureKind.localNetwork => 'Local network access is off',
     SessionRestoreFailureKind.unexpected =>
-      'Raft could not confirm your session',
+      'Rafft could not confirm your session',
   };
 
   String get explanation => switch (failure.kind) {
@@ -36,10 +36,9 @@ class SessionRecoveryView extends StatelessWidget {
       'Your device could not open the secure storage that holds your sign-in. '
           'It is still saved. This usually clears after the device is unlocked.',
     SessionRestoreFailureKind.network =>
-      'You are still signed in. Raft will keep trying to reconnect.',
-    SessionRestoreFailureKind.localNetwork => 'Android blocks Raft from reaching this server on your local network until you allow nearby devices access. You are still signed in.',
-    SessionRestoreFailureKind.unexpected =>
-      'You are still signed in. Raft will keep trying to confirm your session.',
+      'You are still signed in. Rafft will keep trying to reconnect.',
+    SessionRestoreFailureKind.localNetwork => 'Android blocks Rafft from reaching this server on your local network until you allow nearby devices access. You are still signed in.',
+    SessionRestoreFailureKind.unexpected => 'You are still signed in. Rafft will keep trying to confirm your session.',
   };
 
   @override

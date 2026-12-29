@@ -185,7 +185,7 @@ class _StorageSettingsPageState extends State<StorageSettingsPage> {
         title: raftText(context, 'Clear Cache'),
         message: raftText(
           context,
-          'Downloaded attachments and previews, profile pictures and icons, and temporary preview files are removed from this device. They are downloaded again the next time you open them. Files that are open right now are kept, and so are your sign-in, drafts, settings, files you saved and files shared to Raft.',
+          'Downloaded attachments and previews, profile pictures and icons, and temporary preview files are removed from this device. They are downloaded again the next time you open them. Files that are open right now are kept, and so are your sign-in, drafts, settings, files you saved and files shared to Rafft.',
         ),
         confirmLabel: raftText(context, 'Clear Cache'),
         cancelLabel: raftText(context, 'Keep Cache'),

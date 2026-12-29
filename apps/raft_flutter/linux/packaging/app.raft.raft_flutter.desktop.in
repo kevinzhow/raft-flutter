@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=@RAFT_DESKTOP_NAME@
-Comment=Raft collaboration client
+Comment=Rafft collaboration client
 Exec="@RAFT_DESKTOP_EXEC@" %u
 Icon=application-x-executable
 Terminal=false

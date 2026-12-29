@@ -224,7 +224,7 @@ void main() {
       expect(find.textContaining('boom'), findsOneWidget);
     });
 
-    testWidgets('Open Raft home discards saved places and restarts', (
+    testWidgets('Open Rafft home discards saved places and restarts', (
       tester,
     ) async {
       const rail = 'raft.rail-memory.v1.origin.alice.demo.chat';
@@ -241,7 +241,7 @@ void main() {
       await tester.pumpWidget(
         RootErrorBoundary(errors: errors, child: const _Counter()),
       );
-      await tester.tap(find.text('Open Raft home'));
+      await tester.tap(find.text('Open Rafft home'));
       await tester.pumpAndSettle();
       expect(errors.current, isNull);
       expect(find.byType(_Counter), findsOneWidget);

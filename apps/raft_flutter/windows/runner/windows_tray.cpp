@@ -183,7 +183,7 @@ void WindowsTray::Configure(const EncodableMap& args) {
     }
     initialized_ = true;
   }
-  title_ = lab_ ? L"Raft tray lab" : L"Raft";
+  title_ = lab_ ? L"Rafft tray lab" : L"Rafft";
   open_label_ = Text(args, "open", open_label_);
   hide_label_ = Text(args, "hide", hide_label_);
   quit_label_ = Text(args, "quit", quit_label_);

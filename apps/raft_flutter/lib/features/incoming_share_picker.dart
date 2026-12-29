@@ -424,7 +424,7 @@ class _IncomingSharePickerState extends State<IncomingSharePicker> {
       ),
       IncomingShareFailureReason.permission => raftFormat(
         context,
-        'Raft can no longer read {name}.',
+        'Rafft can no longer read {name}.',
         {'name': name},
       ),
       IncomingShareFailureReason.empty => raftFormat(

@@ -285,7 +285,7 @@ class NotificationReconciler {
         return;
       }
       await notifications.show(
-        title: 'Raft',
+        title: 'Rafft',
         body: notifications
             .localize('{count} unread')
             .replaceAll('{count}', '$residual'),

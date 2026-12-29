@@ -279,7 +279,7 @@ static void register_child_window(FlPluginRegistry* registry) {
   auto* title_bar = g_new0(TitleBar, 1);
   title_bar->window = window;
   title_bar->caption = new DesktopCaptionBar(window);
-  gtk_window_set_title(window, "Raft");
+  gtk_window_set_title(window, "Rafft");
   register_window_channels(view, window, title_bar, true);
   raft_desktop_destroy_child_view_after_close(view, window);
 }
@@ -303,7 +303,7 @@ static void my_application_activate(GApplication* application) {
   TitleBar* title_bar = g_new0(TitleBar, 1);
   title_bar->window = window;
   title_bar->caption = new DesktopCaptionBar(window);
-  gtk_window_set_title(window, "Raft");
+  gtk_window_set_title(window, "Rafft");
 
   gtk_window_set_default_size(window, 1280, 720);
 

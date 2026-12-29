@@ -64,7 +64,7 @@ class RaftRootErrorFallback extends StatelessWidget {
         if (onOpenHome != null)
           RaftButton(
             key: const ValueKey('root-error-open-home'),
-            label: raftTextZh(context, 'Open Raft home', '回到 Raft 首页'),
+            label: raftTextZh(context, 'Open Rafft home', '回到 Rafft 首页'),
             variant: RaftControlVariant.ghost,
             size: size,
             physicalHeight: height,

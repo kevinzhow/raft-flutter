@@ -132,7 +132,7 @@ internal class NativeBubbleBridge(private val context: Context, engine: FlutterE
         val conversation = requireNotNull(call.argument<String>("conversation"))
         val payload = requireNotNull(call.argument<String>("payload"))
         val title = call.argument<String>("title").orEmpty()
-        val sender = call.argument<String>("sender")?.takeIf { it.isNotBlank() } ?: title.ifBlank { "Raft" }
+        val sender = call.argument<String>("sender")?.takeIf { it.isNotBlank() } ?: title.ifBlank { "Rafft" }
         val picture = call.argument<Map<String, Any>>("icon")
         val drawn = picture?.let(::looksOf)
         val icon = picture(picture)
@@ -176,7 +176,7 @@ internal class NativeBubbleBridge(private val context: Context, engine: FlutterE
             PendingIntent.FLAG_UPDATE_CURRENT or
                 (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0),
         )
-        val style = NotificationCompat.MessagingStyle(Person.Builder().setName("Raft").build())
+        val style = NotificationCompat.MessagingStyle(Person.Builder().setName("Rafft").build())
             .setGroupConversation(group)
             .setConversationTitle(if (group) title else null)
             .addMessage(call.argument<String>("body").orEmpty(), System.currentTimeMillis(), person)

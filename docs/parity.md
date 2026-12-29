@@ -1224,7 +1224,7 @@ WP-DOCS); against that reference these cases are expected to drop.
 | unavailable brutal / elegant / elegant-dark | 93.7 / 89.6 / 88.3 % |
 
 Sizes, colours, borders and spacing match. What remains is text: the macOS hint
-names "Raft" (the app's display name) where Web says "Raft Desktop"; the `→`
+names "Rafft" (the app's display name) where Web says "Raft Desktop"; the `→`
 glyph comes from a different fallback font in Chromium, which moves the hint's
 line breaks; the description wraps one word differently because Chromium and
 Skia advance widths differ by under 1px at the available width; and the usual
@@ -2268,7 +2268,7 @@ Not owner decisions yet; each is listed so a reviewer can accept or send it back
 
 * **Rail memory is wide-layout only.** Web restores the last location of Chat, Tasks, Members, Computers and Settings on every rail press; the app does the same on the desktop rail and keeps the phone tab bar opening tab roots (`docs/source-navigation-contract.md`, PUSH rule 7, owner decision 2026-10-11). A remembered conversation restores its thread beside it but not a `?msg=` highlight.
 * **"Find a conversation" shows on pointer desktops.** Web shows it in the Electron shell only; the desktop app is that shell's counterpart, so Linux, macOS and Windows windows in the wide layout get it, touch platforms and the phone Home list do not. The results float over the sidebar list as in Web; the visual-parity harness hides the box because its browser reference has none.
-* **Window title text is the OS window name, not a strip label.** `#channel | Workspace | Raft` reaches the task switcher and window list through `setTitle`; the title bar strip stays text-free (`docs/desktop-title-bar.md`). The macOS and Windows handlers were written on a Linux machine and are not compiled there. Pages outside a workspace (the Chinese community page, public pages) keep "Raft" until they send a title of their own.
+* **Window title text is the OS window name, not a strip label.** `#channel | Workspace | Rafft` reaches the task switcher and window list through `setTitle`; the title bar strip stays text-free (`docs/desktop-title-bar.md`). The macOS and Windows handlers were written on a Linux machine and are not compiled there. Pages outside a workspace (the Chinese community page, public pages) keep "Raft" until they send a title of their own.
 * **Cross-workspace message links.** A channel link into another workspace of a joint channel opens the local channel (or thread) through `GET /messages/context/:id`, like Web; DM links of another workspace and links with no readable local projection (404) open in the browser as before.
 * **Search continuation time format.** "Searched messages back to {time}" formats the time as medium date plus short time in the display language (`d MMM y, h:mm a` / `y年M月d日 HH:mm`); Web uses the browser's `Intl` medium/short style, which can differ in punctuation.
 * **Reduced motion is wider than Web.** Web applies `prefers-reduced-motion` to a handful of CSS animations, ImageZoom and three `motion-reduce` spots; the app honours the system setting at all of those and at every one-off transition and looping animation it owns.

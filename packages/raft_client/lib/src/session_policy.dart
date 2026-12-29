@@ -100,7 +100,7 @@ class SessionRestoreException implements Exception {
     SessionRestoreFailureKind.network =>
       'Cannot reach the Raft server right now.',
     SessionRestoreFailureKind.localNetwork =>
-      'Local network access is not allowed for Raft.',
+      'Local network access is not allowed for Rafft.',
     SessionRestoreFailureKind.unexpected =>
       'The Raft server could not confirm the session right now.',
   };

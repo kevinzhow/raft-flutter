@@ -524,7 +524,7 @@ void main() {
       final window = ChatWindowFixture('c1', '/s/demo/channel/c1');
       final (w, _) = await mountWorkspace(t, window);
       expect(workspaceWindowTitle(w, object: window.object), '#test · Alpha');
-      expect(workspaceWindowTitle(w), '#test | Alpha | Raft');
+      expect(workspaceWindowTitle(w), '#test | Alpha | Rafft');
       expect(chatWindowTitle('@Bob', ' '), '@Bob');
       await unmount(t);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));

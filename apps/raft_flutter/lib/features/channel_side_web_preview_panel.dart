@@ -208,7 +208,7 @@ class WebPreviewPanel extends StatelessWidget {
                                   ),
                                   detail: raftText(
                                     context,
-                                    'It uses http://, which isn’t secure, so it can’t be shown inside Raft.',
+                                    'It uses http://, which isn’t secure, so it can’t be shown inside Rafft.',
                                   ),
                                   action: _OpenButton(
                                     keyName: 'web-preview-insecure-open',

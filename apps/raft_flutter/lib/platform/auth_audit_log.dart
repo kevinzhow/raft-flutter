@@ -123,7 +123,7 @@ class AuthAuditLog implements SessionAuditSink {
   Future<String> export({String? appVersion}) async {
     await open();
     await _io;
-    final out = StringBuffer('Raft sign-in diagnostics');
+    final out = StringBuffer('Rafft sign-in diagnostics');
     if (appVersion != null) out.write(' ($appVersion)');
     out.writeln(
       '\nPlatform: ${defaultTargetPlatform.name}. '

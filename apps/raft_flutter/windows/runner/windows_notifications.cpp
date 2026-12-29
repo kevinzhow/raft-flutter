@@ -46,7 +46,7 @@ void RegisterIdentity(const std::string& id, const std::wstring& icon) {
   winrt::check_win32(RegCreateKeyExW(HKEY_CURRENT_USER, path.c_str(), 0,
       nullptr, 0, KEY_SET_VALUE, nullptr, &key, nullptr));
   const auto name = id == "app.raft.raft_flutter.notificationlab"
-      ? std::wstring(L"Raft notification lab") : std::wstring(L"Raft");
+      ? std::wstring(L"Rafft notification lab") : std::wstring(L"Rafft");
   auto status = RegSetValueExW(key, L"DisplayName", 0, REG_SZ,
       reinterpret_cast<const BYTE*>(name.c_str()),
       static_cast<DWORD>((name.size() + 1) * sizeof(wchar_t)));
@@ -59,6 +59,27 @@ void RegisterIdentity(const std::string& id, const std::wstring& icon) {
   winrt::check_win32(status);
 }
 
+// The app was called Raft before it was Rafft. Its old Start Menu entry goes, but
+// only when it carries this app's AUMID: the official Raft app may own that name.
+void RemoveFormerShortcut(const std::wstring& path, const std::string& id) {
+  bool ours = false;
+  {
+    winrt::com_ptr<IShellLinkW> link;
+    if (FAILED(CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER,
+                                IID_PPV_ARGS(link.put())))) {
+      return;
+    }
+    if (FAILED(link.as<IPersistFile>()->Load(path.c_str(), STGM_READ))) return;
+    PROPVARIANT existing = {};
+    ours = SUCCEEDED(link.as<IPropertyStore>()->GetValue(
+               PKEY_AppUserModel_ID, &existing)) &&
+        existing.vt == VT_LPWSTR && existing.pwszVal != nullptr &&
+        winrt::to_hstring(id) == existing.pwszVal;
+    PropVariantClear(&existing);
+  }
+  if (ours) DeleteFileW(path.c_str());
+}
+
 // The desktop Toast contract requires a Start Menu shortcut carrying the AUMID.
 // Use the installer's per-user location so ZIP and installed builds share one
 // entry. Refresh a stale target when a portable bundle moves; leave a matching
@@ -69,7 +90,10 @@ void RegisterShortcut(const std::wstring& executable, const std::string& id) {
                                           nullptr, &programs));
   const auto path = std::wstring(programs) +
       (id == "app.raft.raft_flutter.notificationlab"
-          ? L"\\Raft notification lab.lnk" : L"\\Raft.lnk");
+          ? L"\\Rafft notification lab.lnk" : L"\\Rafft.lnk");
+  if (id == "app.raft.raft_flutter") {
+    RemoveFormerShortcut(std::wstring(programs) + L"\\Raft.lnk", id);
+  }
   CoTaskMemFree(programs);
   winrt::com_ptr<IShellLinkW> link;
   winrt::check_hresult(CoCreateInstance(CLSID_ShellLink, nullptr,
@@ -116,7 +140,7 @@ bool NotificationPermission(const std::string& id) {
     // content, short expiry, immediate removal, then read the real OS setting.
     winrt::Windows::Data::Xml::Dom::XmlDocument xml;
     xml.LoadXml(L"<toast><visual><binding template='ToastGeneric'>"
-                L"<text>Raft</text></binding></visual></toast>");
+                L"<text>Rafft</text></binding></visual></toast>");
     ToastNotification registration(xml);
     registration.SuppressPopup(true);
     registration.Tag(L"raft-registration");
@@ -137,7 +161,7 @@ std::string Configure(const EncodableValue* argument, HWND window) {
   winrt::check_hresult(SetCurrentProcessExplicitAppUserModelID(
       winrt::to_hstring(id).c_str()));
   if (id == "app.raft.raft_flutter.notificationlab") {
-    SetWindowTextW(window, L"Raft notification lab");
+    SetWindowTextW(window, L"Rafft notification lab");
   }
   const auto directory = executable.substr(0, executable.find_last_of(L"\\/"));
   const auto icon = directory + L"\\raft.ico";

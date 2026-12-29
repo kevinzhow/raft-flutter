@@ -41,7 +41,7 @@ class StayOnline extends ChangeNotifier with WidgetsBindingObserver {
 
   static const title = 'Stay online in the background';
   static const _channelDescription =
-      'Shows whether Raft is connected while it stays online in the background.';
+      'Shows whether Rafft is connected while it stays online in the background.';
 
   final MethodChannel _channel;
   final bool supported;

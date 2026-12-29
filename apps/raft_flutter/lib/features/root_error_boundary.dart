@@ -373,7 +373,7 @@ class _RootErrorApp extends StatelessWidget {
     final device = WidgetsBinding.instance.platformDispatcher.locale;
     final chinese = device.languageCode == 'zh';
     return MaterialApp(
-      title: 'Raft',
+      title: 'Rafft',
       debugShowCheckedModeBanner: false,
       locale: chinese ? const Locale('zh', 'CN') : const Locale('en'),
       supportedLocales: const [Locale('en'), Locale('zh', 'CN')],

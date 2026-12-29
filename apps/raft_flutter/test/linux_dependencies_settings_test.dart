@@ -84,7 +84,7 @@ void main() {
       await t.pumpAndSettle();
       expect(
         find.text(
-          'Install the system dependency to use this feature. The rest of Raft remains available.',
+          'Install the system dependency to use this feature. The rest of Rafft remains available.',
         ),
         findsNothing,
       );

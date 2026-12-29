@@ -340,7 +340,7 @@ class _ComposerVoiceDictationState extends State<ComposerVoiceDictation> {
       if (_discardOpening || !current()) return;
       if (!allowed) {
         _notice(
-          "Raft can't use your microphone. Allow microphone access in your system settings, then try again.",
+          "Rafft can't use your microphone. Allow microphone access in your system settings, then try again.",
         );
         return;
       }

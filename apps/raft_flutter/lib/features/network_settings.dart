@@ -313,7 +313,7 @@ class _NetworkSettingsPageState extends State<NetworkSettingsPage> {
         RaftSettingsCard(
           child: RaftSettingsPreference(
             title: 'Proxy',
-            description: 'Choose how Raft reaches the network. Only HTTP proxies are supported.',
+            description: 'Choose how Rafft reaches the network. Only HTTP proxies are supported.',
             child: RaftSegmentedControl<ProxyMode>(
               value: mode,
               label: 'Proxy',

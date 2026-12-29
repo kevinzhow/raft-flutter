@@ -268,7 +268,7 @@ void main() {
     const dictationCopy = [
       'Start voice dictation',
       'Stop voice dictation',
-      "Raft can't use your microphone. Allow microphone access in your system settings, then try again.",
+      "Rafft can't use your microphone. Allow microphone access in your system settings, then try again.",
       "Voice dictation isn't available right now. Try again in a moment.",
       "Today's voice dictation limit is reached. Try again tomorrow.",
       "Today's voice dictation limit is reached. Back at {time}.",

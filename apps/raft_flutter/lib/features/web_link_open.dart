@@ -394,13 +394,13 @@ class WebLinkChoiceDialog extends StatelessWidget {
         Navigator.of(context).pop(choice);
     return RaftDialog.shell(
       surfaceKey: const ValueKey('web-link-choice-dialog'),
-      title: raftText(context, 'Open links in Raft?'),
+      title: raftText(context, 'Open links in Rafft?'),
       maxWidth: desktopBrowser ? 400 : 384,
       onClose: () => choose(null),
       body: Text(
         raftText(
           context,
-          'Raft can show web pages beside the conversation, or hand them to your browser. You can change this in Settings › Appearance.',
+          'Rafft can show web pages beside the conversation, or hand them to your browser. You can change this in Settings › Appearance.',
         ),
         style: t.scale(RaftTypeScale.callout, color: t.ui.foregroundMuted),
       ),
@@ -467,7 +467,7 @@ class HowWebLinksOpenSetting extends StatelessWidget {
             items: [
               RaftSelectItem(
                 value: WebLinkOpenPreference.beside,
-                label: raftText(context, 'In Raft, beside the conversation'),
+                label: raftText(context, 'In Rafft, beside the conversation'),
               ),
               RaftSelectItem(
                 value: WebLinkOpenPreference.browser,

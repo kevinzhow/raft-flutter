@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Raft uses your microphone to turn speech into text.</string>
+	<string>Rafft uses your microphone to turn speech into text.</string>
 	<key>RaftAppLinkHost</key>
 	<string>$(RAFT_APP_LINK_HOST)</string>
 	<key>CFBundleDevelopmentRegion</key>
@@ -25,7 +25,7 @@
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Raft</string>
+	<string>Rafft</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -38,7 +38,7 @@
 		</dict>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Raft connects to the workspace server you choose, including servers on your local network.</string>
+	<string>Rafft connects to the workspace server you choose, including servers on your local network.</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
 	<key>NSHumanReadableCopyright</key>

@@ -21,7 +21,7 @@ import 'oauth_return_page.dart';
 class OAuthCallbackFailure extends RaftApiException {
   OAuthCallbackFailure(String? code)
     : code = _token.hasMatch(code ?? '') ? code!.toLowerCase() : null,
-      super('Authentication was not completed. Return to Raft and try again.');
+      super('Authentication was not completed. Return to Rafft and try again.');
   static final _token = RegExp(r'^[A-Za-z0-9_.-]{1,64}$');
   @override
   final String? code;

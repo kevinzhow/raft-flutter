@@ -352,7 +352,7 @@ void main() {
       expect(sent(), ['start Connected']);
       expect(hint, findsNothing);
       expect(notice, findsOneWidget);
-      expect(find.text('如果还是会断开，把 Raft 设为「不受限制」。'), findsOneWidget);
+      expect(find.text('如果还是会断开，把 Rafft 设为「不受限制」。'), findsOneWidget);
 
       await t.tap(toggle);
       await t.pumpAndSettle();
@@ -373,7 +373,7 @@ void main() {
       );
       expect(closed, findsOneWidget);
       expect(
-        find.text('上次在后台时，手机把 Raft 关掉了。请在手机设置或手机管家里，允许 Raft 后台运行。'),
+        find.text('上次在后台时，手机把 Rafft 关掉了。请在手机设置或手机管家里，允许 Rafft 后台运行。'),
         findsOneWidget,
       );
 

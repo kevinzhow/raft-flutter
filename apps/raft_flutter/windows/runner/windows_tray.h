@@ -49,9 +49,9 @@ class WindowsTray {
   bool commands_ready_ = false, update_pending_ = false;
   std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
   int64_t unread_ = 0;
-  std::wstring open_label_ = L"Open Raft", hide_label_ = L"Hide window";
-  std::wstring quit_label_ = L"Quit Raft", unread_label_ = L"unread";
-  std::wstring title_ = L"Raft";
+  std::wstring open_label_ = L"Open Rafft", hide_label_ = L"Hide window";
+  std::wstring quit_label_ = L"Quit Rafft", unread_label_ = L"unread";
+  std::wstring title_ = L"Rafft";
   std::wstring update_label_ = L"Check for updates\u2026";
   std::wstring update_failed_label_ =
       L"Can't check for a new version right now. Try again later.";

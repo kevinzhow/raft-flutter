@@ -141,7 +141,7 @@ def package(source, stage, entitlements, version, number, arch='arm64', public_k
     checks = verify(app, entitlements, version, number, arch, public_key)
     (stage / 'READ-ME-FIRST.txt').write_text(
         'Raft for macOS 12 or newer, Apple Silicon (ARM64).\n'
-        'Extract the ZIP and move Raft.app to Applications (in-app updates cannot replace\n'
+        'Extract the ZIP and move Rafft.app to Applications (in-app updates cannot replace\n'
         'an app that is still running from Downloads or the extracted ZIP).\n'
         'This build has an ad-hoc signature and is not notarized by Apple.\n'
         'macOS may block the first launch. If you trust this download, try opening it,\n'

@@ -861,14 +861,14 @@ class _WorkspaceAboutSectionState extends State<WorkspaceAboutSection> {
           state: RaftAboutUpdateState.restart,
           message: raftFormat(
             context,
-            'Raft {version} ({build}) is installed',
+            'Rafft {version} ({build}) is installed',
             {'version': release.version, 'build': release.buildNumber},
           ),
           detail: raftText(
             context,
             _restartFailed
-                ? "Raft couldn't restart itself. Quit it and start it again to finish updating."
-                : 'Restart Raft to finish updating.',
+                ? "Rafft couldn't restart itself. Quit it and start it again to finish updating."
+                : 'Restart Rafft to finish updating.',
           ),
           actionLabel: 'Restart to Finish',
           onAction: () async {

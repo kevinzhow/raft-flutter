@@ -78,9 +78,9 @@ class WindowsTray {
     if (!supported || _closed) return;
     final labels = {
       'lab': lab,
-      'open': localize('Open Raft'),
+      'open': localize('Open Rafft'),
       'hide': localize('Hide Window'),
-      'quit': localize('Quit Raft'),
+      'quit': localize('Quit Rafft'),
       'unread': localize('unread'),
       'checkUpdates': '${localize('Check for updates')}…',
       'updateFailed': localize(

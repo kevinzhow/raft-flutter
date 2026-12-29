@@ -3,8 +3,8 @@ const Map<String, String> zhCatalogLinuxDependencies = {
   'Interactive HTML previews': '交互式 HTML 预览',
   'Audio and video playback': '音频和视频播放',
   'PDF previews': 'PDF 预览',
-  'Install the system dependency to use this feature. The rest of Raft remains available.':
-      '安装系统依赖后即可使用此功能。Raft 的其他功能仍可正常使用。',
+  "Install the system dependency to use this feature. The rest of Rafft remains available.":
+      "安装系统依赖后即可使用此功能。Rafft 的其他功能仍可正常使用。",
   'The updated library needs an app restart. Your messages and drafts are kept.':
       '更新后的运行库需要重启应用才能使用。消息和草稿会保留。',
   'This preview component could not be loaded. Check for an app update, then try again.':
