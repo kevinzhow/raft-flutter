@@ -140,7 +140,7 @@ def package(source, stage, entitlements, version, number, arch='arm64', public_k
     run(['codesign', '--force', '--sign', '-', '--timestamp=none', '--entitlements', entitlements, app])
     checks = verify(app, entitlements, version, number, arch, public_key)
     (stage / 'READ-ME-FIRST.txt').write_text(
-        'Raft for macOS 12 or newer, Apple Silicon (ARM64).\n'
+        'Rafft for macOS 12 or newer, Apple Silicon (ARM64).\n'
         'Extract the ZIP and move Rafft.app to Applications (in-app updates cannot replace\n'
         'an app that is still running from Downloads or the extracted ZIP).\n'
         'This build has an ad-hoc signature and is not notarized by Apple.\n'
