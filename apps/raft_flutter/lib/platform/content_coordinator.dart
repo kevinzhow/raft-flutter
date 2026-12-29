@@ -538,7 +538,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
           .catchError((Object _) {
             if (!_closed) {
               notifications.setBackgroundError(
-                'Background Activity checks could not be scheduled. Open Raft to retry.',
+                'Background Activity checks could not be scheduled. Open Rafft to retry.',
               );
             }
           }),

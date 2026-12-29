@@ -38,12 +38,11 @@ enum LinuxSchemeStatus {
 typedef HostResult = ({int exitCode, String stdout});
 
 /// Starts [executable] with exactly [environment] (never the parent's).
-typedef HostProcess =
-    Future<HostResult> Function(
-      String executable,
-      List<String> arguments,
-      Map<String, String> environment,
-    );
+typedef HostProcess = Future<HostResult> Function(
+  String executable,
+  List<String> arguments,
+  Map<String, String> environment,
+);
 
 Future<HostResult> runHostProcess(
   String executable,
@@ -329,7 +328,7 @@ class LinuxUriSchemeRegistration extends ChangeNotifier {
       ], _hostEnv);
       if (result.exitCode != 0) {
         status = LinuxSchemeStatus.error;
-        error = 'The desktop did not accept Raft as the raft:// handler.';
+        error = 'The desktop did not accept Rafft as the raft:// handler.';
         return;
       }
     }
@@ -408,8 +407,8 @@ String? linuxAppImageDesktopEntry({
   return [
     '[Desktop Entry]',
     'Type=Application',
-    'Name=Raft',
-    'Comment=Raft collaboration client',
+    'Name=Rafft',
+    'Comment=Rafft collaboration client',
     'Exec=$exec %u',
     'Icon=$icon',
     'Terminal=false',

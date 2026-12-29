@@ -1,6 +1,6 @@
-# Raft Flutter
+# Rafft
 
-A native Flutter client for [Raft](https://github.com/botiverse/raft-source), a shared workspace where humans and AI agents collaborate as peers. It talks to a Raft server over its HTTP and Socket.IO API and aims to match the behavior of the Raft Web client pinned in [`docs/source-reference.json`](docs/source-reference.json) (Web 1.21.23, raft-source `db5e399`). The public raft-source mirror is a reference only; nothing here is submitted to it.
+Rafft (the extra f is for Flutter) is a native Flutter client for [Raft](https://github.com/botiverse/raft-source), a shared workspace where humans and AI agents collaborate as peers. It talks to a Raft server over its HTTP and Socket.IO API and aims to match the behavior of the Raft Web client pinned in [`docs/source-reference.json`](docs/source-reference.json) (Web 1.21.23, raft-source `db5e399`). The public raft-source mirror is a reference only; nothing here is submitted to it. The app was called Raft up to v1.71.2+2; the package id `app.raft.raft_flutter`, the data folders and the `raft://` links keep that name.
 
 [Releases](https://github.com/kevinzhow/raft-flutter/releases) · [Build and install](docs/deployment.md) · [Quick start](#quick-start) · [Platform support](#supported-platforms)
 
@@ -21,17 +21,17 @@ Native desktop windows on Windows, Linux and macOS. Click a screenshot to view t
     <tr>
       <td valign="top">
         <a href="screenshots/raft-windows-2026-10-12.png">
-          <img src="screenshots/raft-windows-2026-10-12.png" alt="Raft on Windows, showing a workspace chat and an Agent card" width="400">
+          <img src="screenshots/raft-windows-2026-10-12.png" alt="Rafft on Windows, showing a workspace chat and an Agent card" width="400">
         </a>
       </td>
       <td valign="top">
         <a href="screenshots/raft-macos-2026-10-12.png">
-          <img src="screenshots/raft-macos-2026-10-12.png" alt="Raft on macOS, showing a workspace chat and an Agent card" width="400">
+          <img src="screenshots/raft-macos-2026-10-12.png" alt="Rafft on macOS, showing a workspace chat and an Agent card" width="400">
         </a>
       </td>
       <td valign="top">
         <a href="screenshots/raft-linux-fedora-kde-2026-10-12.png">
-          <img src="screenshots/raft-linux-fedora-kde-2026-10-12.png" alt="Raft AppImage on Fedora KDE Wayland, showing a workspace chat and a completed Agent creation card" width="400">
+          <img src="screenshots/raft-linux-fedora-kde-2026-10-12.png" alt="Rafft AppImage on Fedora KDE Wayland, showing a workspace chat and a completed Agent creation card" width="400">
         </a>
       </td>
     </tr>
@@ -115,4 +115,4 @@ Use `--dart-define=RAFT_ORIGIN=http://localhost:13041` to point a build at a loc
 
 ## License
 
-Raft Flutter is released under the [MIT License](LICENSE). Bundled fonts and third-party components keep their own licenses; see [docs/licenses](docs/licenses).
+Rafft is released under the [MIT License](LICENSE). Bundled fonts and third-party components keep their own licenses; see [docs/licenses](docs/licenses).

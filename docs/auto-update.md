@@ -176,11 +176,11 @@ Ad-hoc signing (no Developer ID, not notarized). From Sparkle's source
   ad-hoc but **not seamless** until that is decided.
 
 Archive. Sparkle accepts `.zip`. Our ZIP is `ditto -c -k --keepParent` of a staged
-folder holding `Raft.app` plus docs and `READ-ME-FIRST.txt`. Sparkle's installer
+folder holding `Rafft.app` plus docs and `READ-ME-FIRST.txt`. Sparkle's installer
 enumerates the extracted folder recursively and picks the app matching the running
 app's bundle name (`Autoupdate/SUInstaller.m`, "Search subdirectories for the
 application"), so this layout should work; confirm it on a Mac. If it does not,
-publish a ZIP that contains only `Raft.app` for Sparkle.
+publish a ZIP that contains only `Rafft.app` for Sparkle.
 
 Packaging (`tool/macos_release.py`). Sparkle.framework carries nested bundles the
 old inventory rejected. They are now allowed only inside
@@ -196,15 +196,15 @@ release key (or is absent when the build has none), the launcher-service flag,
 Unit tests here mock `codesign`/`ditto`; none of this has run on macOS.
 
 1. `tool/flutter build macos --release` resolves Sparkle 2.10.0 through SwiftPM
-   and `Raft.app/Contents/Frameworks/Sparkle.framework` exists (with
+   and `Rafft.app/Contents/Frameworks/Sparkle.framework` exists (with
    `Versions/B/XPCServices/Installer.xpc`). If Xcode does not embed the xcframework
    transitively through `FlutterGeneratedPluginSwiftPackage`, add Sparkle to the
    Runner target's embedded frameworks (or disable SPM for this plugin so the
    podspec path runs, then commit `Podfile.lock` from `pod install` with CocoaPods 1.16.2).
 2. `python3 tool/release.py build macos` with `SPARKLE_ED_PUBLIC_KEY=<throwaway
    public key>` passes its own verification; `codesign --verify --deep --strict`
-   passes; `codesign -d --entitlements :- Raft.app` shows the `-spks`/`-spki` names;
-   `plutil -p Raft.app/Contents/Info.plist` shows `SUPublicEDKey`,
+   passes; `codesign -d --entitlements :- Rafft.app` shows the `-spks`/`-spki` names;
+   `plutil -p Rafft.app/Contents/Info.plist` shows `SUPublicEDKey`,
    `SUEnableInstallerLauncherService`. Without the variable: no `SUPublicEDKey`.
 3. Keyless build: app launches, `AppUpdater.instance.available == false`, button
    opens the release page, no Sparkle dialog, no console errors about Sparkle.
@@ -219,7 +219,7 @@ Unit tests here mock `codesign`/`ditto`; none of this has run on macOS.
 5. Negative: tamper one byte of the archive, or sign with a different key: Sparkle
    must refuse ("improperly signed"). Appcast with a lower `sparkle:version`: "up to date".
 6. After the update: Gatekeeper does not prompt again; `spctl -a -vv` result is
-   unchanged from a fresh install; `xattr -l Raft.app` has no `com.apple.quarantine`.
+   unchanged from a fresh install; `xattr -l Rafft.app` has no `com.apple.quarantine`.
 7. Keychain: log in on N, update to N+1, record whether macOS prompts for keychain
    access and whether denying it logs the user out (the risk above).
 8. Writable `~/Downloads` copy updates in place (verified). A translocated or
@@ -234,7 +234,7 @@ WinSparkle downloads an **installer** (`.exe` / `.msi`) and runs it; it never un
 a ZIP. The portable ZIP stays for people who want it, and the minimal mature
 addition is an **Inno Setup** per-user installer (`packaging/windows/raft.iss`):
 
-- `PrivilegesRequired=lowest`, installs to `%LOCALAPPDATA%\Programs\Raft`: silent
+- `PrivilegesRequired=lowest`, installs to `%LOCALAPPDATA%\Programs\Rafft`: silent
   updates need no UAC prompt and no administrator.
 - Fixed `AppId`, so each installer upgrades the previous install in place.
 - WinSparkle starts it silently; `CloseApplications=yes` plus WinSparkle's own

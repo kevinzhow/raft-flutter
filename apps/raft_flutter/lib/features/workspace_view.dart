@@ -2924,7 +2924,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
       tooltips: !placesOn || !RailPlaceDrag.of(w).dragging,
       onSelected: (id) =>
           wide ? selectRailPlace(id) : selectRailDestination(id),
-      workspaceName: w.server?.name ?? 'Raft',
+      workspaceName: w.server?.name ?? 'Rafft',
       workspaceTooltip: tr('Switch Server'),
       workspaceHeader: showWorkspaceTopBar
           ? const SizedBox.shrink()
@@ -3032,7 +3032,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
             ]
           : const [],
       controller: serverMenu,
-      workspaceName: w.server?.name ?? 'Raft',
+      workspaceName: w.server?.name ?? 'Rafft',
       workspaceAvatarUrl: raftPublicAvatarUrl(
         w.client.origin,
         w.server?.json['avatarUrl'] as String?,

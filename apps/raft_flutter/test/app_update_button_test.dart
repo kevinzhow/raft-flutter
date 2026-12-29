@@ -279,15 +279,15 @@ void main() {
       final (_, _, image, _) = await mount(t);
       image.notifier.value = const AppImageUpdateStatus.ready();
       await t.pump();
-      expect(find.text('Raft 0.1.0 (37) is installed'), findsOneWidget);
-      expect(find.text('Restart Raft to finish updating.'), findsOneWidget);
+      expect(find.text('Rafft 0.1.0 (37) is installed'), findsOneWidget);
+      expect(find.text('Restart Rafft to finish updating.'), findsOneWidget);
       image.restartWorks = false;
       await t.tap(_action);
       await t.pumpAndSettle();
       expect(image.restarts, 1);
       expect(
         find.text(
-          "Raft couldn't restart itself. Quit it and start it again to finish updating.",
+          "Rafft couldn't restart itself. Quit it and start it again to finish updating.",
         ),
         findsOneWidget,
       );
@@ -308,7 +308,7 @@ void main() {
         expect(find.text("Couldn't install the update"), findsOneWidget);
         expect(
           find.text(
-            "Raft can't write to /opt/apps. Move the AppImage to a folder you own, or download the update from the release page.",
+            "Rafft can't write to /opt/apps. Move the AppImage to a folder you own, or download the update from the release page.",
           ),
           findsOneWidget,
         );

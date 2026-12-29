@@ -78,7 +78,7 @@ String dataExportRefusalText(
   ),
   DataExportRefusalKind.signInAgain => raftText(
     context,
-    'Sign in again on the web or in the Raft app to export your data.',
+    'Sign in again on the web or in the Rafft app to export your data.',
   ),
   DataExportRefusalKind.inFlight => raftText(
     context,

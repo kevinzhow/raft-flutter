@@ -89,7 +89,7 @@ final class RaftSharingBridge: NSObject, FlutterPlugin {
       guard let arguments = call.arguments as? [String: Any],
             let scene = UIApplication.shared.connectedScenes.first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene,
             var controller = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController else {
-        result(FlutterError(code: "sharing_unavailable", message: "Open Raft before sharing.", details: nil)); return
+        result(FlutterError(code: "sharing_unavailable", message: "Open Rafft before sharing.", details: nil)); return
       }
       while let presented = controller.presentedViewController { controller = presented }
       var items: [Any] = []

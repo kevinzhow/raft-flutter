@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Raft uses your microphone to turn speech into text.</string>
+	<string>Rafft uses your microphone to turn speech into text.</string>
 	<!-- app_links and the authenticated content coordinator own OS URLs. -->
 	<key>FlutterDeepLinkingEnabled</key>
 	<false/>
@@ -16,7 +16,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Raft</string>
+	<string>Rafft</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -49,9 +49,9 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Connect to the Raft server you choose on your local network.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Select photos and videos to share in Raft.</string>
+	<string>Select photos and videos to share in Rafft.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Save images from Raft to your photo library.</string>
+	<string>Save images from Rafft to your photo library.</string>
 	<key>RaftAppGroup</key>
 	<string>$(RAFT_APP_GROUP)</string>
 	<key>RaftShareKeychainGroup</key>

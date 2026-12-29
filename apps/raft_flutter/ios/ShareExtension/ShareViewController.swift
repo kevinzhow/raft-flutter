@@ -24,7 +24,7 @@ final class ShareViewController: UIViewController {
     status.text = NSLocalizedString("Preparing share…", comment: "Copying incoming content")
     status.numberOfLines = 0
     status.textAlignment = .center
-    retry.setTitle(NSLocalizedString("Open Raft", comment: "Retry main-app handoff"), for: .normal)
+    retry.setTitle(NSLocalizedString("Open Rafft", comment: "Retry main-app handoff"), for: .normal)
     retry.addTarget(self, action: #selector(retryOpen), for: .touchUpInside)
     retry.isHidden = true
     close.setTitle(NSLocalizedString("Cancel", comment: "Cancel incoming copy"), for: .normal)
@@ -203,7 +203,7 @@ final class ShareViewController: UIViewController {
     let attempt = openAttempt
     retry.isHidden = true
     progress.startAnimating()
-    status.text = NSLocalizedString("Opening Raft…", comment: "Incoming handoff")
+    status.text = NSLocalizedString("Opening Rafft…", comment: "Incoming handoff")
     let completion: (Bool) -> Void = { [weak self] opened in
       DispatchQueue.main.async {
         guard let self, !self.cancelled, self.openAttempt == attempt else { return }
@@ -246,7 +246,7 @@ final class ShareViewController: UIViewController {
 
   private func showOpenFailure() {
     progress.stopAnimating()
-    status.text = NSLocalizedString("Your share is saved. Open Raft to continue.", comment: "Main-app handoff rejected")
+    status.text = NSLocalizedString("Your share is saved. Open Rafft to continue.", comment: "Main-app handoff rejected")
     retry.isHidden = false
   }
 

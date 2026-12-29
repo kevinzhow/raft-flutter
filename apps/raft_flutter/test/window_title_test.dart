@@ -23,18 +23,18 @@ void main() {
             channelLabel: channel,
             threadChannelLabel: thread,
           );
-      expect(title(), 'Acme | Raft');
-      expect(title(channel: '#general'), '#general | Acme | Raft');
+      expect(title(), 'Acme | Rafft');
+      expect(title(channel: '#general'), '#general | Acme | Rafft');
       expect(
         title(channel: '#general', thread: '#general'),
-        '#general - Thread | Acme | Raft',
+        '#general - Thread | Acme | Rafft',
       );
       // A thread names its parent channel even when the page is not that
       // channel; blank labels are as good as none.
-      expect(title(thread: '@ada'), '@ada - Thread | Acme | Raft');
-      expect(title(channel: '  ', thread: ''), 'Acme | Raft');
+      expect(title(thread: '@ada'), '@ada - Thread | Acme | Rafft');
+      expect(title(channel: '  ', thread: ''), 'Acme | Rafft');
       // A blank workspace name falls back to the slug.
-      expect(title(name: '   '), 'acme-slug | Raft');
+      expect(title(name: '   '), 'acme-slug | Rafft');
     });
 
     test('DMs read @peer, channels #name, unknown or unnamed nothing', () {
@@ -123,26 +123,26 @@ void main() {
         ),
       ),
     );
-    expect(titles.last, '#general | Alpha | Raft');
+    expect(titles.last, '#general | Alpha | Rafft');
 
     w.navigation.navigate(RaftLocation.parse('/s/demo/dm/d1'));
     w.notifyListeners();
     await tester.pump();
-    expect(titles.last, '@ada | Alpha | Raft');
+    expect(titles.last, '@ada | Alpha | Rafft');
 
     w.navigation.navigate(
       RaftLocation.parse('/s/demo/channel/c2?thread=c2%3Aroot'),
     );
     w.notifyListeners();
     await tester.pump();
-    expect(titles.last, '#design - Thread | Alpha | Raft');
+    expect(titles.last, '#design - Thread | Alpha | Rafft');
 
     w.navigation.navigate(
       RaftLocation.parse('/s/demo/artifacts?thread=c2%3Aroot'),
     );
     w.notifyListeners();
     await tester.pump();
-    expect(titles.last, 'Artifacts | Alpha | Raft');
+    expect(titles.last, 'Artifacts | Alpha | Rafft');
 
     // A page that is no conversation names the workspace only; an unchanged
     // title is not sent twice.
@@ -150,7 +150,7 @@ void main() {
     w.notifyListeners();
     await tester.pump();
     final count = titles.length;
-    expect(titles.last, 'Alpha | Raft');
+    expect(titles.last, 'Alpha | Rafft');
     w.notifyListeners();
     await tester.pump();
     expect(titles, hasLength(count));
@@ -165,7 +165,7 @@ void main() {
         ),
       ),
     );
-    expect(titles.last, 'Raft');
+    expect(titles.last, 'Rafft');
   });
 
   testWidgets('phone and web shells never address a runner', (tester) async {

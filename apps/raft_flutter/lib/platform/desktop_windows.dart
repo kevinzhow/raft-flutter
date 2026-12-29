@@ -511,7 +511,7 @@ class DesktopSessionBroker implements DesktopWindows, DesktopObjectWindowHost {
     }
     if (!_drafts.available) {
       throw const RaftApiException(
-        'Desktop windows need the local draft database. Restart Raft and try again.',
+        'Desktop windows need the local draft database. Restart Rafft and try again.',
       );
     }
     final servers = await client.accountServers();

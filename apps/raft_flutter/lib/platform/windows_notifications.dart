@@ -82,7 +82,7 @@ class WindowsNotifications {
       'guid': lab ? labActivationGuid : activationGuid,
     });
     return WindowsInitializationSettings(
-      appName: lab ? 'Raft notification lab' : 'Raft',
+      appName: lab ? 'Rafft notification lab' : 'Rafft',
       appUserModelId: lab ? labAppId : appId,
       guid: lab ? labActivationGuid : activationGuid,
       iconPath: icon,

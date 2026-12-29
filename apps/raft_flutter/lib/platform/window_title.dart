@@ -7,7 +7,7 @@ import '../features/agent_metadata_projection.dart' show agentRowName;
 import 'desktop_object_windows.dart';
 
 /// Web `genericAppDocumentTitle`: the title outside a workspace.
-const appWindowTitle = 'Raft';
+const appWindowTitle = 'Rafft';
 
 /// Web `getServerRouteDocumentTitle` (browserDocumentTitle.ts): `#channel |
 /// Workspace | Raft`, `#channel - Thread | Workspace | Raft` while a thread is

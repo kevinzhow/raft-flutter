@@ -898,7 +898,7 @@ class NativeNotificationService extends ChangeNotifier {
     final label = localize('{count} unread').replaceAll('{count}', '$total');
     await _plugin.show(
       id: id,
-      title: 'Raft',
+      title: 'Rafft',
       body: label,
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
@@ -918,7 +918,7 @@ class NativeNotificationService extends ChangeNotifier {
               for (final live in _live.values.take(7))
                 '${live.title}: ${live.body}',
             ],
-            contentTitle: 'Raft',
+            contentTitle: 'Rafft',
             summaryText: label,
           ),
         ),
@@ -934,7 +934,7 @@ class NativeNotificationService extends ChangeNotifier {
   /// by the system, and a phone only needs the permission to be granted.
   Future<bool> test({
     String title = 'Test notification',
-    String body = 'System notifications are enabled. Click to return to Raft.',
+    String body = 'System notifications are enabled. Click to return to Rafft.',
   }) async {
     await initialize();
     if (!available) return false;

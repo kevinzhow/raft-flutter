@@ -2,7 +2,7 @@ import Cocoa
 import FlutterMacOS
 import WebKit
 import XCTest
-@testable import Raft
+@testable import Rafft
 
 class RunnerTests: XCTestCase {
 

@@ -90,11 +90,13 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "app.raft" "\0"
-            VALUE "FileDescription", "Raft" "\0"
+            VALUE "FileDescription", "Rafft" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "raft_flutter" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 app.raft. All rights reserved." "\0"
             VALUE "OriginalFilename", "raft_flutter.exe" "\0"
+            // Not shown to people: %APPDATA%\app.raft\Raft holds the user's data and
+            // is found through this name, so it stays although the app is Rafft.
             VALUE "ProductName", "Raft" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END

@@ -42,7 +42,7 @@ Widget? bubbleHeaderMenu(
       entry('Settings', RaftGlyph.settings, onSettings),
       const RaftMenuEntry.separator(),
       entry(
-        'Open in Raft',
+        'Open in Rafft',
         RaftGlyph.panelsTopLeft,
         () => unawaited(
           openObjectWindowInMain(

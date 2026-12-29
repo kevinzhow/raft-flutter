@@ -1500,7 +1500,7 @@ void main() {
         expect(find.byKey(notice, skipOffstage: false), findsOneWidget);
         expect(
           tester.widget<RaftBanner>(banner).description,
-          "Raft can't use your microphone. Allow microphone access in your system settings, then try again.",
+          "Rafft can't use your microphone. Allow microphone access in your system settings, then try again.",
         );
         expect(tester.getRect(banner).bottom, lessThanOrEqualTo(544));
         final dismiss = find.bySemanticsLabel('Dismiss dictation notice');
@@ -1542,7 +1542,7 @@ void main() {
       expect(banner, findsOneWidget);
       expect(
         tester.widget<RaftBanner>(banner).description,
-        "Raft can't use your microphone. Allow microphone access in your system settings, then try again.",
+        "Rafft can't use your microphone. Allow microphone access in your system settings, then try again.",
       );
       expect(wire.permits, 0);
       expect(recorder.calls, ['available', 'requestPermission']);

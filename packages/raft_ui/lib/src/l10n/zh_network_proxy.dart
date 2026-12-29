@@ -3,8 +3,8 @@
 const Map<String, String> zhCatalogNetworkProxy = <String, String>{
   'Network': '网络',
   'Proxy': '代理',
-  'Choose how Raft reaches the network. Only HTTP proxies are supported.':
-      '选择 Raft 如何连接网络。仅支持 HTTP 代理。',
+  "Choose how Rafft reaches the network. Only HTTP proxies are supported.":
+      "选择 Rafft 如何连接网络。仅支持 HTTP 代理。",
   'Use System Proxy': '自动检测',
   'Manual Setup': '手动配置',
   'No Proxy': '不使用代理',

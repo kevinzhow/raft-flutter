@@ -675,7 +675,7 @@ void main() {
         );
         for (final expected in [
           'Test notification shown on this device.',
-          'The test was sent, but the system didn’t show it. Allow notifications for Raft in the system’s notification settings, and check that Do Not Disturb or Focus is off.',
+          'The test was sent, but the system didn’t show it. Allow notifications for Rafft in the system’s notification settings, and check that Do Not Disturb or Focus is off.',
           'Couldn’t send the test notification (no_socket).',
         ]) {
           await t.tap(find.byKey(const ValueKey('send-test-notification')));

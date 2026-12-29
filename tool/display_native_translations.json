@@ -87,14 +87,6 @@
     "ja": "このリクエストを開始したデバイスやプログラムに戻ってください。",
     "zh-tw": "返回發起此請求的裝置或程式。"
   },
-  "Finish verifying in your browser, then return to Raft.": {
-    "es": "Completa la verificación en el navegador y vuelve a Raft.",
-    "pt-br": "Conclua a verificação no navegador e volte ao Raft.",
-    "ru": "Завершите проверку в браузере, затем вернитесь в Raft.",
-    "ko": "브라우저에서 확인을 마친 뒤 Raft로 돌아오세요.",
-    "ja": "ブラウザーで確認を完了してから Raft に戻ってください。",
-    "zh-tw": "在瀏覽器中完成驗證，再返回 Raft。"
-  },
   "Passkey verification isn't available here. Use another way, or open Raft in a browser that has your passkey.": {
     "es": "No se puede verificar con una llave de acceso aquí. Prueba otro método o abre Raft en un navegador que tenga tu llave de acceso.",
     "pt-br": "Não é possível verificar com uma chave de acesso aqui. Use outro método ou abra o Raft em um navegador que tenha a sua chave.",
@@ -126,14 +118,6 @@
     "ko": "음성 입력 중지",
     "ja": "音声入力を停止",
     "zh-tw": "停止語音輸入"
-  },
-  "Raft can't use your microphone. Allow microphone access in your system settings, then try again.": {
-    "es": "Raft no puede usar tu micrófono. Permite el acceso al micrófono en la configuración del sistema y vuelve a intentarlo.",
-    "pt-br": "O Raft não consegue usar seu microfone. Permita o acesso ao microfone nas configurações do sistema e tente novamente.",
-    "ru": "Raft не может использовать ваш микрофон. Разрешите доступ к микрофону в системных настройках и попробуйте снова.",
-    "ko": "Raft에서 마이크를 사용할 수 없어요. 시스템 설정에서 마이크 사용을 허용한 후 다시 시도해 주세요.",
-    "ja": "Raft がマイクを使用できません。システム設定でマイクへのアクセスを許可してから、もう一度お試しください。",
-    "zh-tw": "Raft 無法使用你的麥克風。請在系統設定中允許 Raft 使用麥克風，然後重試。"
   },
   "Voice dictation isn't available right now. Try again in a moment.": {
     "es": "El dictado por voz no está disponible en este momento. Vuelve a intentarlo en un momento.",
@@ -1042,5 +1026,93 @@
   "_webKeys": {
     "message.failedTurn.reason.runtime": "something went wrong",
     "message.failedTurn.duration.days": "{count}d"
+  },
+  "Finish verifying in your browser, then return to Rafft.": {
+    "es": "Completa la verificación en el navegador y vuelve a Rafft.",
+    "pt-br": "Conclua a verificação no navegador e volte ao Rafft.",
+    "ru": "Завершите проверку в браузере, затем вернитесь в Rafft.",
+    "ko": "브라우저에서 확인을 마친 뒤 Rafft로 돌아오세요.",
+    "ja": "ブラウザーで確認を完了してから Rafft に戻ってください。",
+    "zh-tw": "在瀏覽器中完成驗證，再返回 Rafft。"
+  },
+  "In Rafft, beside the conversation": {
+    "es": "En Rafft, junto a la conversación",
+    "pt-br": "No Rafft, ao lado da conversa",
+    "ru": "В Rafft, рядом с беседой",
+    "ko": "Rafft에서 대화 옆에 열기",
+    "ja": "Rafft 内で会話の横に開く",
+    "zh-tw": "在 Rafft 裡，對話旁邊"
+  },
+  "It uses http://, which isn’t secure, so it can’t be shown inside Rafft.": {
+    "es": "Usa http://, que no es seguro, así que no se puede mostrar dentro de Rafft.",
+    "pt-br": "Ela usa http://, que não é seguro, então não pode ser exibida dentro do Rafft.",
+    "ru": "Она открыта по http://, без защиты, поэтому её нельзя показать внутри Rafft.",
+    "ko": "안전하지 않은 http://를 사용하므로 Rafft 안에서 표시할 수 없어요.",
+    "ja": "安全ではない http:// を使っているため、Rafft の中では表示できません。",
+    "zh-tw": "它使用不安全的 http://，因此無法在 Rafft 中顯示。"
+  },
+  "Open in Rafft": {
+    "es": "Abrir en Rafft",
+    "pt-br": "Abrir no Rafft",
+    "ru": "Открыть в Rafft",
+    "ko": "Rafft에서 열기",
+    "ja": "Rafft で開く",
+    "zh-tw": "在 Rafft 中開啟"
+  },
+  "Open links in Rafft?": {
+    "es": "¿Abrir los enlaces en Rafft?",
+    "pt-br": "Abrir links no Rafft?",
+    "ru": "Открывать ссылки в Rafft?",
+    "ko": "링크를 Rafft에서 열까요?",
+    "ja": "リンクを Rafft で開きますか？",
+    "zh-tw": "在 Rafft 裡開啟連結？"
+  },
+  "Rafft can show web pages beside the conversation, or hand them to your browser. You can change this in Settings › Appearance.": {
+    "es": "Rafft puede mostrar las páginas web junto a la conversación o pasarlas a tu navegador. Puedes cambiarlo en Configuración › Apariencia.",
+    "pt-br": "O Rafft pode mostrar páginas da web ao lado da conversa ou enviá-las ao seu navegador. Altere em Configurações › Aparência.",
+    "ru": "Rafft может показывать веб-страницы рядом с беседой или передавать их вашему браузеру. Изменить это можно в разделе «Настройки › Оформление».",
+    "ko": "Rafft는 웹 페이지를 대화 옆에 보여 주거나 브라우저로 넘길 수 있어요. 설정 › 모양에서 바꿀 수 있어요.",
+    "ja": "Rafft はウェブページを会話の横に表示することも、お使いのブラウザーに渡すこともできます。設定 › 外観 で変更できます。",
+    "zh-tw": "Rafft 可以在對話旁邊顯示網頁，也可以交給你的瀏覽器開啟。可在 設定 › 外觀 中修改。"
+  },
+  "Rafft can't use your microphone. Allow microphone access in your system settings, then try again.": {
+    "es": "Rafft no puede usar tu micrófono. Permite el acceso al micrófono en la configuración del sistema y vuelve a intentarlo.",
+    "pt-br": "O Rafft não consegue usar seu microfone. Permita o acesso ao microfone nas configurações do sistema e tente novamente.",
+    "ru": "Rafft не может использовать ваш микрофон. Разрешите доступ к микрофону в системных настройках и попробуйте снова.",
+    "ko": "Rafft에서 마이크를 사용할 수 없어요. 시스템 설정에서 마이크 사용을 허용한 후 다시 시도해 주세요.",
+    "ja": "Rafft がマイクを使用できません。システム設定でマイクへのアクセスを許可してから、もう一度お試しください。",
+    "zh-tw": "Rafft 無法使用你的麥克風。請在系統設定中允許 Rafft 使用麥克風，然後重試。"
+  },
+  "Rafft test notification": {
+    "es": "Notificación de prueba de Rafft",
+    "pt-br": "Notificação de teste do Rafft",
+    "ru": "Тестовое уведомление Rafft",
+    "ko": "Rafft 테스트 알림",
+    "ja": "Rafft のテスト通知",
+    "zh-tw": "Rafft 測試通知"
+  },
+  "Sign in again on the web or in the Rafft app to export your data.": {
+    "es": "Vuelve a iniciar sesión en la web o en la app de Rafft para exportar tus datos.",
+    "pt-br": "Entre novamente na web ou no app do Rafft para exportar seus dados.",
+    "ru": "Чтобы экспортировать данные, войдите снова в веб-версии или в приложении Rafft.",
+    "ko": "데이터를 내보내려면 웹이나 Rafft 앱에서 다시 로그인하세요.",
+    "ja": "データをエクスポートするには、ウェブまたは Rafft アプリでもう一度ログインしてください。",
+    "zh-tw": "請在網頁或 Rafft App 中重新登入，再匯出資料。"
+  },
+  "The test was sent, but the system didn’t show it. Allow notifications for Rafft in the system’s notification settings, and check that Do Not Disturb or Focus is off.": {
+    "es": "La prueba se envió, pero el sistema no la mostró. Permite las notificaciones de Rafft en la configuración de notificaciones del sistema y comprueba que No molestar o Concentración estén desactivados.",
+    "pt-br": "O teste foi enviado, mas o sistema não o mostrou. Permita as notificações do Rafft nas configurações de notificação do sistema e verifique se o Não perturbe ou o Foco está desativado.",
+    "ru": "Тестовое уведомление отправлено, но система его не показала. Разрешите уведомления для Rafft в системных настройках уведомлений и проверьте, что режимы «Не беспокоить» и «Фокусирование» выключены.",
+    "ko": "테스트 알림을 보냈지만 시스템에 표시되지 않았어요. 시스템 알림 설정에서 Rafft 알림을 허용하고, 방해 금지나 집중 모드가 꺼져 있는지 확인하세요.",
+    "ja": "テスト通知は送信されましたが、システムに表示されませんでした。システムの通知設定で Rafft の通知を許可し、おやすみモードや集中モードがオフになっているか確認してください。",
+    "zh-tw": "測試通知已送出，但系統沒有顯示。請在系統的通知設定中允許 Rafft 傳送通知，並確認勿擾或專注模式已關閉。"
+  },
+  "Update Rafft to edit this setting.": {
+    "es": "Actualiza Rafft para editar esta opción.",
+    "pt-br": "Atualize o Rafft para editar esta configuração.",
+    "ru": "Чтобы изменить этот параметр, обновите Rafft.",
+    "ko": "이 설정을 편집하려면 Rafft를 업데이트해 주세요.",
+    "ja": "この設定を編集するには Rafft をアップデートしてください。",
+    "zh-tw": "請更新 Rafft 後再編輯此設定。"
   }
 }

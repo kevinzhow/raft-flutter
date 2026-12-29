@@ -431,7 +431,7 @@ void main() {
         await mount(t);
         await click(t);
         expect(dialog, findsOneWidget);
-        expect(find.text('Open links in Raft?'), findsOneWidget);
+        expect(find.text('Open links in Rafft?'), findsOneWidget);
         expect(
           external,
           isEmpty,

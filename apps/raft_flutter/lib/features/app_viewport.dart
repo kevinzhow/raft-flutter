@@ -101,7 +101,7 @@ Widget buildRaftApplication({
     textLocale: textLocale,
   );
   return MaterialApp.router(
-    title: 'Raft',
+    title: 'Rafft',
     routerDelegate: router,
     routeInformationParser: const RaftAppRouteParser(),
     routeInformationProvider: routeInformation,

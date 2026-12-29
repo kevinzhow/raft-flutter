@@ -5,7 +5,7 @@ const _x = Affordance.x,
     _scrim = Affordance.scrim,
     _sys = Affordance.systemBack;
 
-/// The "Open links in Raft?" dialog (WP-SIDE: web preview). Its own list and
+/// The "Open links in Rafft?" dialog (WP-SIDE: web preview). Its own list and
 /// harness file (close_web_link_choice_test.dart) so the dialog parts keep
 /// their case budget.
 const webLinkChoiceSurfaces = <CloseSurface>[

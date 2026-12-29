@@ -98,7 +98,7 @@ class RaftSettingsAbout extends StatelessWidget {
   const RaftSettingsAbout({
     super.key,
     required this.version,
-    this.productName = 'Raft',
+    this.productName = 'Rafft',
     this.mobileApp,
     this.update,
     this.workspaceName,

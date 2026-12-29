@@ -47,7 +47,7 @@ void main() {
       await tray.configure((s) => 'translated $s');
       expect(calls.where((c) => c.method == 'configure'), hasLength(1));
       expect((calls.first.arguments as Map)['lab'], true);
-      expect((calls.first.arguments as Map)['quit'], 'translated Quit Raft');
+      expect((calls.first.arguments as Map)['quit'], 'translated Quit Rafft');
       await tray.configure((s) => s);
       expect(calls.where((c) => c.method == 'configure'), hasLength(2));
     },
@@ -170,7 +170,7 @@ void main() {
       expect(find.byType(RaftErrorBanner), findsNothing);
       expect(
         t.getSemantics(toggle).label,
-        'Keep Raft running when the window closes',
+        'Keep Rafft running when the window closes',
       );
       await t.ensureVisible(toggle);
       await t.tap(toggle);

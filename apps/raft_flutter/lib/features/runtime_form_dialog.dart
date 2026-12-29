@@ -496,7 +496,7 @@ String? runtimeFieldError(
         ? 'This saved provider is unavailable. Select another provider.'
         : 'Choose one of the available options.',
   ),
-  // The field itself says "Update Raft to edit this setting." and Save stays
+  // The field itself says "Update Rafft to edit this setting." and Save stays
   // blocked: never repeat it as a second validation line (Web
   // RuntimeConfigFields.tsx:673).
   'unsupported_required' => null,
@@ -679,7 +679,7 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
     final Widget control;
     if (f.kind == 'unsupported') {
       control = Text(
-        raftText(context, 'Update Raft to edit this setting.'),
+        raftText(context, 'Update Rafft to edit this setting.'),
         key: ValueKey('runtime-${f.key}'),
         style: t.scale(RaftTypeScale.callout, color: t.muted),
       );

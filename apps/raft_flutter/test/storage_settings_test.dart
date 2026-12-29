@@ -175,7 +175,7 @@ void main() {
     );
     expect(
       find.textContaining(
-        'so are your sign-in, drafts, settings, files you saved and files shared to Raft',
+        'so are your sign-in, drafts, settings, files you saved and files shared to Rafft',
       ),
       findsOneWidget,
     );

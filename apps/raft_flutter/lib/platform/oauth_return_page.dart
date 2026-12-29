@@ -40,7 +40,7 @@ abstract final class OAuthReturnPage {
       )
       ..write('<meta name="color-scheme" content="light dark">')
       ..write('<meta name="referrer" content="no-referrer">')
-      ..write('<title>Raft</title>')
+      ..write('<title>Rafft</title>')
       ..write('<link rel="icon" href="${_favicon()}">')
       ..write('<style>$css</style></head>')
       ..write(
@@ -224,39 +224,39 @@ class _Copy {
 // pages.deviceLogin.approvedDescription); the rest is written directly (no
 // approval needed, Kevin 2026-10-13).
 const _en = _Copy(
-  returning: 'Returning to Raft',
+  returning: 'Returning to Rafft',
   finishing: 'Finishing sign-in…',
   complete: 'Sign-in is complete. You can close this browser page.',
   failedTitle: 'Failed to finish sign-in',
-  tryAgain: 'Return to Raft and try again.',
+  tryAgain: 'Return to Rafft and try again.',
   reasons: {
     'cancelled': 'Sign-in was cancelled, or access was denied.',
     'expired': 'This sign-in request has expired.',
     'used': 'This sign-in request was already used or is no longer valid.',
-    'mismatch': "This sign-in link doesn't match the request Raft started.",
+    'mismatch': "This sign-in link doesn't match the request Rafft started.",
     'conflict': 'An account with this email already exists.',
     'registration': 'Registration is currently disabled.',
     'provider': "The sign-in provider couldn't confirm your account.",
-    'unreachable': 'Raft could not be reached. It may have been closed.',
+    'unreachable': 'Rafft could not be reached. It may have been closed.',
     'generic': 'Sign-in could not be completed.',
   },
 );
 
 const _zh = _Copy(
-  returning: '正在返回 Raft',
+  returning: '正在返回 Rafft',
   finishing: '正在完成登录…',
   complete: '登录已完成，你可以关闭此浏览器页面。',
   failedTitle: '完成登录失败',
-  tryAgain: '请返回 Raft 重试。',
+  tryAgain: '请返回 Rafft 重试。',
   reasons: {
     'cancelled': '登录已取消，或授权被拒绝。',
     'expired': '这个登录请求已过期。',
     'used': '这个登录请求已被使用或已失效。',
-    'mismatch': '这个登录链接与 Raft 发起的请求不匹配。',
+    'mismatch': '这个登录链接与 Rafft 发起的请求不匹配。',
     'conflict': '该邮箱对应的账户已存在。',
     'registration': '当前已关闭注册。',
     'provider': '登录提供方无法确认你的账户。',
-    'unreachable': '无法连接到 Raft，它可能已被关闭。',
+    'unreachable': '无法连接到 Rafft，它可能已被关闭。',
     'generic': '无法完成登录。',
   },
 );

@@ -317,7 +317,7 @@ void main() {
         expect(find.text('This page can’t be shown here'), findsOneWidget);
         expect(
           find.text(
-            'It uses http://, which isn’t secure, so it can’t be shown inside Raft.',
+            'It uses http://, which isn’t secure, so it can’t be shown inside Rafft.',
           ),
           findsOneWidget,
         );

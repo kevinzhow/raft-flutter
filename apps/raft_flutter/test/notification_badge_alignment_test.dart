@@ -580,7 +580,7 @@ void main() {
           NotificationReconciler.moreKey: 17,
         });
         expect(r.plugin.launcherBadge, 30, reason: 'the server summary');
-        final more = r.plugin.children.firstWhere((n) => n.title == 'Raft');
+        final more = r.plugin.children.firstWhere((n) => n.title == 'Rafft');
         expect(more.d!.android!.channelId, 'raft_unread_v1');
         expect(more.body, '17 unread');
         // Reading the DM elsewhere leaves the unlisted 17.

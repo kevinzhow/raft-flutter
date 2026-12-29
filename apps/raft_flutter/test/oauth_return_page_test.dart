@@ -71,19 +71,19 @@ void main() {
   test('copy is localized: Web zh-cn wording and the English source', () {
     final en = OAuthReturnPage.render(languageCode: 'en').html;
     final zh = OAuthReturnPage.render(languageCode: 'zh').html;
-    expect(en, contains('Returning to Raft'));
+    expect(en, contains('Returning to Rafft'));
     expect(en, contains('Finishing sign-in…'));
     expect(
       en,
       contains('Sign-in is complete. You can close this browser page.'),
     );
     expect(en, contains('Failed to finish sign-in'));
-    expect(en, contains('Return to Raft and try again.'));
+    expect(en, contains('Return to Rafft and try again.'));
     // Web zh-cn: finishingSignIn, approvedDescription, finishFailed.
     expect(zh, contains('正在完成登录…'));
     expect(zh, contains('登录已完成，你可以关闭此浏览器页面。'));
     expect(zh, contains('完成登录失败'));
-    expect(zh, contains('请返回 Raft 重试。'));
+    expect(zh, contains('请返回 Rafft 重试。'));
     // No locale falls back to English; nothing in zh stays English.
     expect(OAuthReturnPage.render().html, en);
     expect(OAuthReturnPage.render(languageCode: 'fr').html, en);

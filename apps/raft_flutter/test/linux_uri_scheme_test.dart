@@ -181,8 +181,8 @@ void main() {
       launcher().readAsStringSync(),
       '[Desktop Entry]\n'
       'Type=Application\n'
-      'Name=Raft\n'
-      'Comment=Raft collaboration client\n'
+      'Name=Rafft\n'
+      'Comment=Rafft collaboration client\n'
       'Exec="/home/a/Apps/Raft x86_64.AppImage" %u\n'
       'Icon=${p.join(data, linuxIconRelative)}\n'
       'Terminal=false\n'

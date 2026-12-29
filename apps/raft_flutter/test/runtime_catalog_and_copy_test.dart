@@ -70,7 +70,7 @@ void main() {
         'Choose one of the available options.',
       );
       // Web RuntimeConfigFields.tsx:673: the unsupported field itself says
-      // "Update Raft to edit this setting.", so validation does not repeat it.
+      // "Update Rafft to edit this setting.", so validation does not repeat it.
       expect(runtimeFieldError(c, 'unsupported_required'), isNull);
       // The source status line says why, with its retry.
       expect(runtimeFieldError(c, 'source_unavailable'), isNull);

@@ -1301,7 +1301,7 @@ final class RaftChildWindow: NSObject, RaftPreferencesWindow, RaftPasteWindow, R
       name: "app.raft/window", binaryMessenger: messenger))
     let identity = ObjectIdentifier(window)
     children[identity] = host
-    window.title = "Raft"
+    window.title = "Rafft"
     host.titleBar = RaftTitleBar(window: window, messenger: messenger)
     host.responderRestorer = RaftFlutterResponderRestorer(
       window: window, controller: controller)

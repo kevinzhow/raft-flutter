@@ -151,7 +151,7 @@ void main() {
       expect(find.text('Number, optional'), findsNothing);
       expect(c.validate()['reqUnsupported'], 'unsupported_required');
       await settle(t);
-      expect(find.text('Update Raft to edit this setting.'), findsOneWidget);
+      expect(find.text('Update Rafft to edit this setting.'), findsOneWidget);
     },
   );
 

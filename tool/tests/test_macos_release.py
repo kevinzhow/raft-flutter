@@ -16,10 +16,10 @@ class MacReleaseTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
-        self.app = self.root / 'Raft.app'
+        self.app = self.root / 'Rafft.app'
         (self.app / 'Contents/MacOS').mkdir(parents=True)
-        (self.app / 'Contents/MacOS/Raft').write_bytes(b'\xcf\xfa\xed\xfe' + b'native-fixture')
-        self.info = {'CFBundleIdentifier': 'app.raft.raftFlutter', 'CFBundleExecutable': 'Raft',
+        (self.app / 'Contents/MacOS/Rafft').write_bytes(b'\xcf\xfa\xed\xfe' + b'native-fixture')
+        self.info = {'CFBundleIdentifier': 'app.raft.raftFlutter', 'CFBundleExecutable': 'Rafft',
                      'CFBundleShortVersionString': '0.1.0', 'CFBundleVersion': '41'}
         self.write_info()
         self.entitlements = self.root / 'Release.entitlements'
@@ -90,13 +90,13 @@ class MacReleaseTests(unittest.TestCase):
         xpc = [c for c in names if c[-1].endswith('.xpc')]
         self.assertEqual(len(xpc), 2)
         self.assertTrue(all('--preserve-metadata=entitlements' in c for c in xpc))
-        app_sign = [c for c in names if c[-1].endswith('Raft.app')][0]
+        app_sign = [c for c in names if c[-1].endswith('Rafft.app')][0]
         self.assertIn('--entitlements', app_sign)
         self.assertEqual(names[-1], app_sign)  # app is sealed last
         self.assertTrue(all('runtime' not in ' '.join(c) for c in names))  # no library validation
         index = {c[-1].split('/')[-1]: n for n, c in enumerate(names)}
         self.assertLess(index['Installer.xpc'], index['Sparkle.framework'])
-        info = plistlib.loads((stage / 'Raft.app/Contents/Info.plist').read_bytes())
+        info = plistlib.loads((stage / 'Rafft.app/Contents/Info.plist').read_bytes())
         self.assertEqual(info['SUPublicEDKey'], 'KEY')
 
     def test_updater_key_and_launcher_service_must_match_the_build_intent(self):

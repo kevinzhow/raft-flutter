@@ -495,7 +495,7 @@ open class MainActivity : FlutterActivity() {
                     val values = android.content.ContentValues().apply {
                         put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, filename)
                         put(android.provider.MediaStore.MediaColumns.MIME_TYPE, mimeType)
-                        put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/Raft")
+                        put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/Rafft")
                         put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1)
                     }
                     val target = requireNotNull(contentResolver.insert(
@@ -517,7 +517,7 @@ open class MainActivity : FlutterActivity() {
                 } else {
                     @Suppress("DEPRECATION")
                     val folder = File(android.os.Environment.getExternalStoragePublicDirectory(
-                        android.os.Environment.DIRECTORY_PICTURES), "Raft")
+                        android.os.Environment.DIRECTORY_PICTURES), "Rafft")
                     check(folder.isDirectory || folder.mkdirs())
                     var destination = File(folder, filename)
                     var n = 1

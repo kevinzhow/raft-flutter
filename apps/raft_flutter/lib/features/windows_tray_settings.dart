@@ -48,7 +48,7 @@ class _WindowsTraySettingsState extends State<WindowsTraySettings> {
                       child: Text(
                         raftText(
                           context,
-                          'Keep Raft running when the window closes',
+                          'Keep Rafft running when the window closes',
                         ),
                       ),
                     ),
@@ -57,7 +57,7 @@ class _WindowsTraySettingsState extends State<WindowsTraySettings> {
                       key: const ValueKey('windows-close-to-tray'),
                       semanticLabel: raftText(
                         context,
-                        'Keep Raft running when the window closes',
+                        'Keep Rafft running when the window closes',
                       ),
                       value: state?.closeToTray ?? true,
                       onChanged: busy || unavailable
@@ -73,12 +73,12 @@ class _WindowsTraySettingsState extends State<WindowsTraySettings> {
                 Text(
                   raftText(
                     context,
-                    'Closing the window keeps messages and notifications connected. Open Raft or quit completely from its system tray icon.',
+                    'Closing the window keeps messages and notifications connected. Open Rafft or quit completely from its system tray icon.',
                   ),
                 ),
                 if (unavailable) ...[
                   const RaftErrorBanner(
-                    'The system tray preference is unavailable. Close will exit Raft if its tray icon cannot be created.',
+                    'The system tray preference is unavailable. Close will exit Rafft if its tray icon cannot be created.',
                   ),
                   Align(
                     alignment: AlignmentDirectional.centerStart,

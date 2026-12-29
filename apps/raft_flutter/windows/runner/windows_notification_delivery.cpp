@@ -64,10 +64,10 @@ void InitializeWindowsNotifications(const std::string& id, const std::string& ic
   const auto scheme = id == "app.raft.raft_flutter.notificationlab"
       ? L"raft-notification-lab" : L"raft-notification";
   const auto path = std::wstring(L"Software\\Classes\\") + scheme;
-  WriteProtocolValue(path, nullptr, L"URL:Raft notification");
+  WriteProtocolValue(path, nullptr, L"URL:Rafft notification");
   WriteProtocolValue(path, L"URL Protocol", L"");
   WriteProtocolValue(path + L"\\Application", L"ApplicationName",
-      id == "app.raft.raft_flutter.notificationlab" ? L"Raft notification lab" : L"Raft");
+      id == "app.raft.raft_flutter.notificationlab" ? L"Rafft notification lab" : L"Rafft");
   WriteProtocolValue(path + L"\\Application", L"ApplicationIcon", std::wstring(winrt::to_hstring(icon)));
   WriteProtocolValue(path + L"\\DefaultIcon", nullptr, std::wstring(winrt::to_hstring(icon)));
   WriteProtocolValue(path + L"\\shell\\open\\command", nullptr,

@@ -10,7 +10,7 @@
     <!-- Saving an image into the public Pictures folder before Android 10. -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
     <application
-        android:label="Raft"
+        android:label="Rafft"
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -125,7 +125,7 @@
         <activity android:name=".YellowIconEntry" android:exported="false"
             android:theme="@style/IconLaunchYellow" />
         <activity-alias android:name=".IconYellow" android:targetActivity=".YellowIconEntry"
-            android:enabled="true" android:exported="true" android:label="Raft"
+            android:enabled="true" android:exported="true" android:label="Rafft"
             android:icon="@mipmap/ic_launcher_yellow" android:roundIcon="@mipmap/ic_launcher_yellow">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -135,7 +135,7 @@
         <activity android:name=".BlueIconEntry" android:exported="false"
             android:theme="@style/IconLaunchBlue" />
         <activity-alias android:name=".IconBlue" android:targetActivity=".BlueIconEntry"
-            android:enabled="false" android:exported="true" android:label="Raft"
+            android:enabled="false" android:exported="true" android:label="Rafft"
             android:icon="@mipmap/ic_launcher_blue" android:roundIcon="@mipmap/ic_launcher_blue">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -145,7 +145,7 @@
         <activity android:name=".GreenIconEntry" android:exported="false"
             android:theme="@style/IconLaunchGreen" />
         <activity-alias android:name=".IconGreen" android:targetActivity=".GreenIconEntry"
-            android:enabled="false" android:exported="true" android:label="Raft"
+            android:enabled="false" android:exported="true" android:label="Rafft"
             android:icon="@mipmap/ic_launcher_green" android:roundIcon="@mipmap/ic_launcher_green">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -155,7 +155,7 @@
         <activity android:name=".WhiteIconEntry" android:exported="false"
             android:theme="@style/IconLaunchWhite" />
         <activity-alias android:name=".IconWhite" android:targetActivity=".WhiteIconEntry"
-            android:enabled="false" android:exported="true" android:label="Raft"
+            android:enabled="false" android:exported="true" android:label="Rafft"
             android:icon="@mipmap/ic_launcher_white" android:roundIcon="@mipmap/ic_launcher_white">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -165,7 +165,7 @@
         <activity android:name=".PinkIconEntry" android:exported="false"
             android:theme="@style/IconLaunchPink" />
         <activity-alias android:name=".IconPink" android:targetActivity=".PinkIconEntry"
-            android:enabled="false" android:exported="true" android:label="Raft"
+            android:enabled="false" android:exported="true" android:label="Rafft"
             android:icon="@mipmap/ic_launcher_pink" android:roundIcon="@mipmap/ic_launcher_pink">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

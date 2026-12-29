@@ -350,7 +350,7 @@ class _VerifyItsYouDialogState extends State<_VerifyItsYouDialog> {
             RaftDialogDescription(
               raftText(
                 context,
-                'Finish verifying in your browser, then return to Raft.',
+                'Finish verifying in your browser, then return to Rafft.',
               ),
             ),
           if (showsMethodLinks)

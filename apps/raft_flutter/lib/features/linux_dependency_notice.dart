@@ -59,7 +59,7 @@ class LinuxDependencyNotice extends StatelessWidget {
                     ? 'The updated library needs an app restart. Your messages and drafts are kept.'
                     : backendFailure
                     ? 'This preview component could not be loaded. Check for an app update, then try again.'
-                    : 'Install the system dependency to use this feature. The rest of Raft remains available.',
+                    : 'Install the system dependency to use this feature. The rest of Rafft remains available.',
               ),
               style: recipe.description,
             ),

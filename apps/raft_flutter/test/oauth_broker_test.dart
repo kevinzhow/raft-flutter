@@ -120,8 +120,8 @@ void main() {
     final transport = _OAuthAdapter();
     final client = await loopbackClient(transport);
     for (final (locale, error, expected) in const [
-      (Locale('en'), null, 'Returning to Raft'),
-      (Locale('zh', 'CN'), null, '正在返回 Raft'),
+      (Locale('en'), null, 'Returning to Rafft'),
+      (Locale('zh', 'CN'), null, '正在返回 Rafft'),
       (
         Locale('en'),
         'access_denied',

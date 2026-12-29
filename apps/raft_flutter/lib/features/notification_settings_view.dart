@@ -214,7 +214,7 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
 
   Future<void> sendPhoneTest() async {
     final posted = await widget.service.test(
-      title: raftText(context, 'Raft test notification'),
+      title: raftText(context, 'Rafft test notification'),
       body: raftText(
         context,
         'If you can read this, notifications reach this device.',
@@ -254,8 +254,8 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
   }
 
   String phoneHint(TargetPlatform platform) => platform == TargetPlatform.iOS
-      ? 'Whether notifications appear is decided by the system: on iOS, Settings → Notifications → Raft. With Do Not Disturb or a Focus mode on, the system may delay or silence notifications.'
-      : 'Whether notifications appear is decided by the system: on Android, Settings → Apps → Raft → Notifications. With Do Not Disturb or a Focus mode on, the system may delay or silence notifications.';
+      ? 'Whether notifications appear is decided by the system: on iOS, Settings → Notifications → Rafft. With Do Not Disturb or a Focus mode on, the system may delay or silence notifications.'
+      : 'Whether notifications appear is decided by the system: on Android, Settings → Apps → Rafft → Notifications. With Do Not Disturb or a Focus mode on, the system may delay or silence notifications.';
 
   String desktopHint(BuildContext context, TargetPlatform platform) {
     if (platform != TargetPlatform.macOS) {
@@ -263,12 +263,12 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
     }
     return raftFormat(
       context,
-      'Whether these notifications appear is decided by the system, not by Raft: {path}. A Focus mode or Do Not Disturb may delay or silence banners.',
+      'Whether these notifications appear is decided by the system, not by Rafft: {path}. A Focus mode or Do Not Disturb may delay or silence banners.',
       {
         'path': raftFormat(
           context,
           'macOS → System Settings → Notifications → {app}',
-          {'app': 'Raft'},
+          {'app': 'Rafft'},
         ),
       },
     );
@@ -285,7 +285,7 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
         RaftTestNotificationResult.notShown,
         raftText(
           context,
-          'The test was sent, but the system didn’t show it. Allow notifications for Raft in the system’s notification settings, and check that Do Not Disturb or Focus is off.',
+          'The test was sent, but the system didn’t show it. Allow notifications for Rafft in the system’s notification settings, and check that Do Not Disturb or Focus is off.',
         ),
       ),
       TestNotificationState.unconfirmed => (
@@ -416,7 +416,7 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
                 key: ValueKey('stay-online-hint'),
                 status: RaftBannerRecipeStatus.info,
                 size: RaftBannerRecipeSize.sm,
-                description: 'Android disconnects Raft soon after you leave it. To get messages then, turn on “Stay online in the background”.',
+                description: 'Android disconnects Rafft soon after you leave it. To get messages then, turn on “Stay online in the background”.',
               ),
             if (problem != null)
               RaftBanner(
@@ -429,7 +429,7 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
                 key: const ValueKey('test-notification-posted'),
                 status: RaftBannerRecipeStatus.info,
                 size: RaftBannerRecipeSize.sm,
-                description: "Test notification sent. If no banner appeared, check Raft's notification settings in the system settings, then try again.",
+                description: "Test notification sent. If no banner appeared, check Rafft's notification settings in the system settings, then try again.",
               ),
             Wrap(
               spacing: RaftSpace.x2,
@@ -492,7 +492,7 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
         ),
         body: [
           const RaftListRowDescription(
-            'New messages appear as a bubble over other apps. Tap it to read and reply there. Android asks you to allow this for Raft.',
+            'New messages appear as a bubble over other apps. Tap it to read and reply there. Android asks you to allow this for Rafft.',
             wrap: true,
           ),
           Align(
@@ -530,7 +530,7 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
               key: const ValueKey('stay-online-stopped'),
               status: RaftBannerRecipeStatus.warning,
               size: RaftBannerRecipeSize.sm,
-              description: 'The phone closed Raft while it was in the background. Allow Raft to run in the background in the phone’s settings or its phone manager app.',
+              description: 'The phone closed Rafft while it was in the background. Allow Rafft to run in the background in the phone’s settings or its phone manager app.',
               actions: [
                 RaftButton(
                   key: const ValueKey('stay-online-stopped-ok'),
@@ -547,7 +547,7 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
               status: RaftBannerRecipeStatus.info,
               size: RaftBannerRecipeSize.sm,
               description:
-                  'If it still disconnects, set Raft to “Unrestricted”.',
+                  'If it still disconnects, set Rafft to “Unrestricted”.',
               actions: [
                 RaftButton(
                   label: 'Open Battery Settings',

@@ -124,7 +124,7 @@ class RaftUpdaterPlugin : public flutter::Plugin {
     win_sparkle_set_appcast_url(feed.c_str());
     win_sparkle_set_registry_path("Software\\app.raft\\Raft\\WinSparkle");
     const std::wstring wide_version = Widen(version.empty() ? build : version);
-    win_sparkle_set_app_details(L"app.raft", L"Raft", wide_version.c_str());
+    win_sparkle_set_app_details(L"app.raft", L"Rafft", wide_version.c_str());
     // sparkle:version in the appcast is the build number.
     win_sparkle_set_app_build_version(Widen(build).c_str());
     // The app decides when to check (update-available dot); no scheduled

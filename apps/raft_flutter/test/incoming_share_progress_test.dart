@@ -304,7 +304,7 @@ void main() {
         ),
         (
           IncomingShareFailureReason.permission,
-          'Raft can no longer read review.pdf.',
+          'Rafft can no longer read review.pdf.',
           'Permission revoked',
         ),
       ]) {
@@ -447,7 +447,7 @@ void main() {
     );
     await _advance(t);
     await _advance(t);
-    expect(find.text('Raft 已无权读取 IMG_2041.jpg。'), findsOneWidget);
+    expect(find.text('Rafft 已无权读取 IMG_2041.jpg。'), findsOneWidget);
     expect(find.text('权限已撤销'), findsOneWidget);
   });
 

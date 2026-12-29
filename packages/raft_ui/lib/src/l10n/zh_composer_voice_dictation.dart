@@ -4,8 +4,8 @@ const Map<String, String> zhCatalogComposerVoiceDictation = {
   'Stop voice dictation': '停止听写',
   'Listening': '听写中',
   'Release to stop': '松手结束',
-  "Raft can't use your microphone. Allow microphone access in your system settings, then try again.":
-      'Raft 无法使用你的麦克风。请在系统设置中允许 Raft 使用麦克风，然后重试。',
+  "Rafft can't use your microphone. Allow microphone access in your system settings, then try again.":
+      "Rafft 无法使用你的麦克风。请在系统设置中允许 Rafft 使用麦克风，然后重试。",
   "Voice dictation isn't available right now. Try again in a moment.":
       '语音输入暂时不可用，请稍后再试。',
   "Today's voice dictation limit is reached. Try again tomorrow.":

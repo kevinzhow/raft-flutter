@@ -73,7 +73,7 @@ Map<String, dynamic> envelope({
   'id': id,
   'kind': testId == null ? 'thread' : 'mention',
   'event': testId == null ? 'message' : 'test',
-  'title': testId == null ? 'Thread in #general' : 'Raft test notification',
+  'title': testId == null ? 'Thread in #general' : 'Rafft test notification',
   'subtitle': 'Alpha',
   'body': testId == null
       ? body
@@ -224,7 +224,7 @@ void main() {
         await desktop.deliver(client, envelope(id: 'test:1', testId: 'T1')),
         DesktopDelivery.posted,
       );
-      expect(service.tests.single.title, 'Raft test notification');
+      expect(service.tests.single.title, 'Rafft test notification');
       service.testShown = false;
       expect(
         await desktop.deliver(client, envelope(id: 'test:2', testId: 'T2')),

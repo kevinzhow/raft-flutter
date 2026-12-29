@@ -42,9 +42,9 @@ internal class NativeStayOnlineBridge(
     }
 
     private fun content(call: MethodCall) = StayOnlineService.Content(
-        title = call.argument<String>("title") ?: "Raft",
+        title = call.argument<String>("title") ?: "Rafft",
         turnOff = call.argument<String>("turnOff") ?: "Turn off",
-        channelName = call.argument<String>("channelName") ?: "Raft",
+        channelName = call.argument<String>("channelName") ?: "Rafft",
         channelDescription = call.argument<String>("channelDescription") ?: "",
     )
 
