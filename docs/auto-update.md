@@ -287,6 +287,12 @@ installer flow has been compiled or run (this host is Linux).
    change should not trigger a visible installer UI loop.
 7. The shutdown path works with the app minimised / with an open dialog; the app
    exits (no orphaned `raft_flutter.exe`) and the installer can overwrite files.
+   Up to 1.71.2+3 it did not on a PC with Intel graphics (Windows 11, 2026-12-30):
+   every quit left a windowless process with one spinning thread, and Setup rolled
+   back with exit code 5. `runner/main.cpp` now ends the process after the orderly
+   shutdown, and `packaging/windows/raft.iss` ends such a leftover before it
+   installs. Checked on that PC: 1.71.2+3 running, then Setup; the new version
+   quits within 0.3 s; Setup over the running new version.
 8. Windows Defender/SmartScreen behaviour for the unsigned installer.
 9. Confirm `HKCU\Software\app.raft\Raft\WinSparkle` is written and nothing needs
    elevation.
