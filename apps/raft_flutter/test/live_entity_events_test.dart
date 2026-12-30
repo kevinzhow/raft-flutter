@@ -86,9 +86,13 @@ void main() {
         'activity': 'working',
         'timestamp': 1,
         'serverSeq': 5,
+        'serviceTier': 'priority',
+        'appliedReasoningEffort': 'high',
       }),
     );
     expect(directory.agent('a')!['activity'], 'working');
+    expect(directory.agent('a')!['serviceTier'], 'priority');
+    expect(directory.agent('a')!['appliedReasoningEffort'], 'high');
     events.add(
       const RaftEvent('agent:activity_state', {
         'agentId': 'a',
