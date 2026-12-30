@@ -30,6 +30,35 @@ void main() {
       isNull,
     );
   });
+  test('a serverPushMode level without serverPushMuted maps to muted', () {
+    Map<String, dynamic> mode(Object? value) => {
+      'serverId': 's',
+      'scopeId': 's',
+      'prefs': {'serverPushMode': value},
+    };
+    expect(
+      readNotificationPrefsUpdate(mode('none'))!['serverPushMuted'],
+      isTrue,
+    );
+    expect(
+      readNotificationPrefsUpdate(mode('all'))!['serverPushMuted'],
+      isFalse,
+    );
+    expect(
+      readNotificationPrefsUpdate(mode('mentions'))!['serverPushMuted'],
+      isFalse,
+    );
+    expect(readNotificationPrefsUpdate(mode('nonsense')), isNull);
+    // The boolean still wins when both are present.
+    expect(
+      readNotificationPrefsUpdate({
+        'serverId': 's',
+        'scopeId': 's',
+        'prefs': {'serverPushMuted': false, 'serverPushMode': 'none'},
+      })!['serverPushMuted'],
+      isFalse,
+    );
+  });
   test(
     'sparse preference core drops same-version conflict and regressions',
     () {

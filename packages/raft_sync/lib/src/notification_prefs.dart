@@ -16,11 +16,17 @@ Map<String, dynamic>? readNotificationPrefsUpdate(dynamic payload) {
   final prefs = payload['prefs'] as Map;
   final raw = payload['prefsVersion'];
   final version = raw is int && raw >= 0 && raw <= maxSafeInteger ? raw : null;
-  if (prefs['serverPushMuted'] is bool) {
+  final mode = prefs['serverPushMode'];
+  final muted = prefs['serverPushMuted'] is bool
+      ? prefs['serverPushMuted'] as bool
+      : mode is String && const {'all', 'mentions', 'none'}.contains(mode)
+      ? mode == 'none'
+      : null;
+  if (muted != null) {
     return {
       'type': 'server',
       'serverId': payload['serverId'],
-      'serverPushMuted': prefs['serverPushMuted'],
+      'serverPushMuted': muted,
       if (version != null) 'prefsVersion': version,
     };
   }

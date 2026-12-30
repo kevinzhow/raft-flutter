@@ -473,6 +473,77 @@ void main() {
       await client.dispose();
     });
 
+    test(
+      'a thread level frame reloads the followed list once per version',
+      () async {
+        final (w, a, client) = await _fixture(
+          followed: [_row('m', 't1'), _row('n', 't2')],
+        );
+        final store = w.followedThreads;
+        await store.refresh();
+        final before = a.count(_followed);
+        client.emit('notification_prefs:updated', {
+          'type': 'thread',
+          'serverId': 's1',
+          'scopeId': 't2',
+          'level': 'all',
+          'prefsVersion': 3,
+        });
+        await pumpEventQueue();
+        expect(a.count(_followed), before + 1);
+        // Same or stale version: dropped.
+        client.emit('notification_prefs:updated', {
+          'type': 'thread',
+          'serverId': 's1',
+          'scopeId': 't2',
+          'level': 'default',
+          'prefsVersion': 3,
+        });
+        await pumpEventQueue();
+        expect(a.count(_followed), before + 1);
+        // Channel levels, other servers and invalid levels do not reload.
+        for (final frame in [
+          {
+            'type': 'channel',
+            'serverId': 's1',
+            'scopeId': 't2',
+            'level': 'all',
+            'prefsVersion': 4,
+          },
+          {
+            'type': 'thread',
+            'serverId': 's2',
+            'scopeId': 't2',
+            'level': 'all',
+            'prefsVersion': 4,
+          },
+          {
+            'type': 'thread',
+            'serverId': 's1',
+            'scopeId': 't2',
+            'level': 'nonsense',
+            'prefsVersion': 4,
+          },
+        ]) {
+          client.emit('notification_prefs:updated', frame);
+        }
+        await pumpEventQueue();
+        expect(a.count(_followed), before + 1);
+        // A newer version reloads again.
+        client.emit('notification_prefs:updated', {
+          'type': 'thread',
+          'serverId': 's1',
+          'scopeId': 't2',
+          'level': 'default',
+          'prefsVersion': 4,
+        });
+        await pumpEventQueue();
+        expect(a.count(_followed), before + 2);
+        w.dispose();
+        await client.dispose();
+      },
+    );
+
     test('a quiet line leaves a followed row where it was', () async {
       final (w, a, client) = await _fixture(
         followed: [
