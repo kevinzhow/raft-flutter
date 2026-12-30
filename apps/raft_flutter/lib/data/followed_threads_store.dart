@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:raft_client/raft_client.dart';
+
+import 'notification_levels.dart';
+
 import 'package:raft_sync/raft_sync.dart' show canonicalWireSeq;
 
 import 'device_preferences.dart' show FeatureFlagMemory;
@@ -80,6 +83,10 @@ class FollowedThreadsStore extends ChangeNotifier {
   Map<String, Map<String, dynamic>> _byParent = const {};
   final _overrides = <String, _FollowOverride>{};
   final _taskUnfollows = <String>{};
+
+  /// Last prefsVersion applied per thread channel from `notification_prefs:updated`
+  /// type `thread` frames (Web notificationSettingsStore ordering).
+  final _threadPrefsVersions = <String, int>{};
   final _inFlight = <String>{};
   bool _loaded = false, _settled = false, _again = false, _connected = false;
   Object? _error;
@@ -97,6 +104,7 @@ class FollowedThreadsStore extends ChangeNotifier {
     _byParent = const {};
     _overrides.clear();
     _taskUnfollows.clear();
+    _threadPrefsVersions.clear();
     _inFlight.clear();
     _pending = null;
     _coalesced?.cancel();
@@ -457,6 +465,27 @@ class FollowedThreadsStore extends ChangeNotifier {
     }
     final payload = event.payload;
     if (payload is! Map) return;
+    if (event.name == 'notification_prefs:updated') {
+      // A thread's level is its follow state (Web socketBridge
+      // notificationPrefsUpdated -> loadFollowedThreads): reload the list
+      // when the frame is for this server and is newer than what we held.
+      final serverId = payload['serverId'], scopeId = payload['scopeId'];
+      if (payload['type'] != 'thread' ||
+          serverId != _scope!.serverId ||
+          scopeId is! String ||
+          scopeId.isEmpty ||
+          !isLevelSetting(payload['level'])) {
+        return;
+      }
+      final rawVersion = payload['prefsVersion'];
+      final version = rawVersion is int && rawVersion >= 0 ? rawVersion : null;
+      final key = 'thread:$scopeId';
+      final held = _threadPrefsVersions[key];
+      if (version != null && held != null && version <= held) return;
+      if (version != null) _threadPrefsVersions[key] = version;
+      unawaited(refresh());
+      return;
+    }
     if (event.name == 'message:new') {
       final context = payload['conversationContext'];
       final serverId = payload['serverId'];
