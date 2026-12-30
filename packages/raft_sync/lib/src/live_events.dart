@@ -113,6 +113,8 @@ class AgentActivityStateEvent extends LiveEvent {
     this.serverSeq,
     this.runningWorkers,
     this.deliveryHold,
+    this.serviceTier,
+    this.appliedReasoningEffort,
   });
   static const name = 'agent:activity_state';
   final String agentId, activity;
@@ -123,6 +125,10 @@ class AgentActivityStateEvent extends LiveEvent {
 
   /// The daemon's delivery hold; absent: not held.
   final Map<String, dynamic>? deliveryHold;
+
+  /// The session's reported live service tier and applied reasoning effort
+  /// (Web v1.71.2); absent: none.
+  final String? serviceTier, appliedReasoningEffort;
 
   /// offline / online / busy / error.
   final String? state;
@@ -143,6 +149,16 @@ class AgentActivityStateEvent extends LiveEvent {
       runningWorkers: payload['runningWorkers'],
       deliveryHold: payload['deliveryHold'] is Map
           ? Map<String, dynamic>.from(payload['deliveryHold'] as Map)
+          : null,
+      serviceTier:
+          payload['serviceTier'] is String &&
+              (payload['serviceTier'] as String).isNotEmpty
+          ? payload['serviceTier'] as String
+          : null,
+      appliedReasoningEffort:
+          payload['appliedReasoningEffort'] is String &&
+              (payload['appliedReasoningEffort'] as String).isNotEmpty
+          ? payload['appliedReasoningEffort'] as String
           : null,
     );
   }

@@ -166,8 +166,23 @@ void main() {
         'activity': 'working',
         'timestamp': 5,
         'serverSeq': 9,
+        'serviceTier': 'priority',
+        'appliedReasoningEffort': 'high',
       }) as AgentActivityStateEvent;
       expect(state.serverSeq, 9);
+      expect(state.serviceTier, 'priority');
+      expect(state.appliedReasoningEffort, 'high');
+      expect(
+        LiveEvent.read('agent:activity_state', {
+          'agentId': 'ag',
+          'activity': 'working',
+          'serviceTier': '',
+          'appliedReasoningEffort': 3,
+        }) as AgentActivityStateEvent,
+        isA<AgentActivityStateEvent>()
+            .having((s) => s.serviceTier, 'serviceTier', isNull)
+            .having((s) => s.appliedReasoningEffort, 'applied', isNull),
+      );
       expect(LiveEvent.read('sync:changed', null), isA<SyncChangedEvent>());
       expect(LiveEvent.read('message:new', {}), isNull);
     });

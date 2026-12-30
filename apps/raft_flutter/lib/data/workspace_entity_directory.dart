@@ -1211,6 +1211,8 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
             'timestamp': ?state.timestamp,
             'runningWorkers': ?state.runningWorkers,
             'deliveryHold': ?state.deliveryHold,
+            'serviceTier': ?state.serviceTier,
+            'appliedReasoningEffort': ?state.appliedReasoningEffort,
           }),
         );
       // Web v1.24 userProfileUpdated.ts: patch that one member in place (no

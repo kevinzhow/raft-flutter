@@ -389,5 +389,17 @@ Map<String, dynamic> activityStatusCarriers({
     // none: the daemon's delivery hold, and how many of its Workers work.
     'deliveryHold': carrier('deliveryHold'),
     'runningWorkers': runningWorkersOf(payload['runningWorkers']),
+    // The session's reported live service tier and applied reasoning effort
+    // (Web v1.71.2): plain non-empty strings, any frame.
+    'serviceTier':
+        payload['serviceTier'] is String &&
+            (payload['serviceTier'] as String).isNotEmpty
+        ? payload['serviceTier']
+        : null,
+    'appliedReasoningEffort':
+        payload['appliedReasoningEffort'] is String &&
+            (payload['appliedReasoningEffort'] as String).isNotEmpty
+        ? payload['appliedReasoningEffort']
+        : null,
   };
 }
