@@ -337,9 +337,8 @@ class RaftAttachmentCommentsPanel extends StatelessWidget {
             if (!collapsedBody)
               Container(
                 // `COMPOSER_DOCK_CLASS`: `shrink-0 border-t border-line-seam p-3`.
-                padding: const EdgeInsets.all(
-                  12,
-                ).copyWith(bottom: 12 + raftBottomInset(context)),
+                padding: const EdgeInsets.all(12)
+                    .copyWith(bottom: 12 + raftBottomInset(context)),
                 decoration: BoxDecoration(border: Border(top: rule)),
                 child: blockedMessage != null
                     ? Padding(
