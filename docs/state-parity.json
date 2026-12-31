@@ -7241,22 +7241,6 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
-      "packages/raft_ui/lib/src/overlays/dialog_card_parts.dart#function:_dialogSheetCommit": {
-        "role": "entry_composition",
-        "familyRefs": [
-          "dialog"
-        ],
-        "owner": "Leon #414 Step 4b",
-        "reason": "Resolves the phone sheet head commit from a card footer's shared action row (Web DialogCommit in the narrow head)."
-      },
-      "packages/raft_ui/lib/src/overlays/dialog_card_parts.dart#function:_isSheetCommitAction": {
-        "role": "entry_composition",
-        "familyRefs": [
-          "dialog"
-        ],
-        "owner": "Leon #414 Step 4b",
-        "reason": "Checks the last footer row child is a Raft button before lifting it into the phone sheet head."
-      },
       "packages/raft_ui/lib/src/ai_brand_icon.dart#class:AiBrandIcon": {
         "role": "canonical_component",
         "familyRefs": [

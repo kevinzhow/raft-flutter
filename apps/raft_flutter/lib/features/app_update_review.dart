@@ -345,7 +345,6 @@ class AppUpdateReviewDialog extends StatelessWidget {
         onClose: onClose,
         closeEnabled: !approving,
         contentKey: const ValueKey('app-update-review-dialog'),
-        keepSheetFooter: true,
         // Both buttons stay in the footer, which the sheet pins above the
         // bottom: Web's commit in the sheet head (`DialogCommit` `inHead`)
         // does not fit "Approve update" at a large text size.

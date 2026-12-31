@@ -35,6 +35,7 @@ Future<BulkModelReceipt?> showBulkAgentModelDialog(
   final navigator = Navigator.of(context, rootNavigator: true);
   final route = raftFormRoute<BulkModelReceipt>(
     context,
+    policy: RaftPresentationPolicy.contentSizedForm,
     // Web DialogCard leaves closeOnBackdrop disabled (disablePointerDismissal)
     // and its phone sheet has no drag: neither a scrim press nor a drag down
     // closes it.
@@ -587,6 +588,24 @@ class _BulkAgentModelDialogState extends State<BulkAgentModelDialog> {
     final busy = step == _Step.applying;
     String plural(String one, String many, int value) =>
         raftFormat(context, value == 1 ? one : many, {'count': value});
+    final primary = RaftAgentDialogButton(
+      key: ValueKey(
+        step == _Step.choose ? 'bulk-model-next' : 'bulk-model-apply',
+      ),
+      label: step == _Step.choose
+          ? raftText(context, 'Next')
+          : plural('Change {count} agent', 'Change {count} agents', count),
+      primary: true,
+      busy: checking,
+      size: RaftButtonRecipeSize.sm,
+      onPressed: step == _Step.choose
+          ? checking || runtime.isEmpty || model.isEmpty
+                ? null
+                : _review
+          : count == 0
+          ? null
+          : _apply,
+    );
     return PopScope(
       canPop: !busy,
       child: RaftDialog.agent(
@@ -606,6 +625,7 @@ class _BulkAgentModelDialogState extends State<BulkAgentModelDialog> {
                 agents.length,
               ),
         onClose: busy ? null : () => widget.onClose(),
+        sheetCommit: busy ? null : primary,
         footer: busy
             ? null
             : RaftAgentDialogFooter(
@@ -615,30 +635,7 @@ class _BulkAgentModelDialogState extends State<BulkAgentModelDialog> {
                     size: RaftButtonRecipeSize.sm,
                     onPressed: checking ? null : () => widget.onClose(),
                   ),
-                  RaftAgentDialogButton(
-                    key: ValueKey(
-                      step == _Step.choose
-                          ? 'bulk-model-next'
-                          : 'bulk-model-apply',
-                    ),
-                    label: step == _Step.choose
-                        ? raftText(context, 'Next')
-                        : plural(
-                            'Change {count} agent',
-                            'Change {count} agents',
-                            count,
-                          ),
-                    primary: true,
-                    busy: checking,
-                    size: RaftButtonRecipeSize.sm,
-                    onPressed: step == _Step.choose
-                        ? checking || runtime.isEmpty || model.isEmpty
-                              ? null
-                              : _review
-                        : count == 0
-                        ? null
-                        : _apply,
-                  ),
+                  primary,
                 ],
               ),
         children: [

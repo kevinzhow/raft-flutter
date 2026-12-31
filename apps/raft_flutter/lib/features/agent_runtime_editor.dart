@@ -67,6 +67,7 @@ Future<RuntimeEditorConfirm?> showAgentRuntimeEditor(
   // A form: a bottom sheet below 768, a centered dialog from 768.
   final route = raftFormRoute<RuntimeEditorConfirm>(
     context,
+    policy: RaftPresentationPolicy.contentSizedForm,
     builder: (dialogContext) => RaftModalBackdrop(
       child: AgentRuntimeEditor(
         controller: controller,

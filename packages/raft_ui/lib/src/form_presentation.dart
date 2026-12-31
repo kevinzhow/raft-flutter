@@ -73,7 +73,7 @@ Widget _formContent(
 RaftPresentedRoute<T> raftFormRoute<T>(
   BuildContext context, {
   required WidgetBuilder builder,
-  RaftPresentationPolicy policy = RaftPresentationPolicy.contentSizedForm,
+  RaftPresentationPolicy policy = RaftPresentationPolicy.form,
   RouteSettings? routeSettings,
   bool dismissible = true,
   bool dragDismissible = true,
@@ -115,7 +115,7 @@ RaftPresentedRoute<T> raftFormRoute<T>(
 Future<T?> showRaftForm<T>(
   BuildContext context, {
   required WidgetBuilder builder,
-  RaftPresentationPolicy policy = RaftPresentationPolicy.contentSizedForm,
+  RaftPresentationPolicy policy = RaftPresentationPolicy.form,
   RouteSettings? routeSettings,
   bool dismissible = true,
   bool dragDismissible = true,

@@ -32,6 +32,7 @@ Future<Uri?> showHumanLoginSheet(
   Future<void> Function(Uri location)? openInApp,
 }) => showRaftForm<Uri>(
   context,
+  policy: RaftPresentationPolicy.contentSizedForm,
   builder: (_) => HumanLoginSheet(
     api: api,
     request: request,
