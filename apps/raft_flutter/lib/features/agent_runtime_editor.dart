@@ -30,7 +30,10 @@ import 'runtime_usage_chip.dart' show canViewRuntimeUsage;
 import 'runtime_options_request.dart';
 import 'runtime_picker_field.dart';
 import 'server_setup_runtimes.dart'
-    show runtimeDetectionAnswerKey, runtimePickerGuidance, rescanNoResult;
+    show
+        runtimeDetectionAnswerKey,
+        runtimePickerGuidance,
+        waitForRuntimeRescanAnswer;
 
 /// A confirmation the profile shows after the modal closes (Web
 /// `requestConfirm` closes the editor first).
@@ -139,6 +142,7 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
   List<Map<String, dynamic>>? admissions;
   bool saving = false;
   bool runtimesRescanning = false;
+  void Function()? _cancelRescanWait;
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared at the start of every Save and gone with the dialog.
   String? saveError;
 
@@ -177,6 +181,7 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
 
   @override
   void dispose() {
+    _cancelRescanWait?.call();
     w.removeListener(authorityChanged);
     form?.dispose();
     super.dispose();
@@ -232,30 +237,18 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
     try {
       await rescanComputerRuntimes(w, id);
       if (!current) return;
-      // The route only acknowledges the request; the Computer answers later
-      // with a capabilities push. Wait for its runtimeDetection/runtimes key
-      // to change, or ten seconds on an older Computer that reports neither
-      // (Web useRuntimeRescan). `widget.machine` is the opening snapshot.
-      final answered = Completer<void>();
-      void check() {
-        if (!answered.isCompleted &&
-            runtimeDetectionAnswerKey(_latestMachine) != before) {
-          answered.complete();
-        }
-      }
-
-      w.addListener(check);
-      w.entityDirectory.addListener(check);
-      final timer = Timer(rescanNoResult, () {
-        if (!answered.isCompleted) answered.complete();
-      });
+      final wait = waitForRuntimeRescanAnswer(
+        w,
+        machineId: id,
+        fallbackMachine: widget.machine,
+        before: before,
+        isCurrent: () => current,
+      );
+      _cancelRescanWait = wait.cancel;
       try {
-        check();
-        await answered.future;
+        await wait.answer;
       } finally {
-        timer.cancel();
-        w.removeListener(check);
-        w.entityDirectory.removeListener(check);
+        _cancelRescanWait = null;
       }
       if (!current) return;
       await loadAdmissions();

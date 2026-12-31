@@ -7,6 +7,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../data/workspace_controller.dart';
+
 /// One runtime of the bundled catalog (shared runtimeCatalog.ts RUNTIMES):
 /// its name and abbreviation, and its Raft capabilities on its default host
 /// (RUNTIME_RAFT_CAPABILITIES), the fallback when the server's row reports
@@ -368,4 +370,74 @@ class RuntimeRecheck {
     _disposed = true;
     _timer?.cancel();
   }
+}
+
+/// Waits for the Computer's answer after `POST .../runtimes/rescan`.
+///
+/// The route only acknowledges the request; the Computer later pushes
+/// `machine:capabilities` with its new runtime list. Web `useRuntimeRescan`:
+/// wait until the detection answer key changes, or [rescanNoResult] on an
+/// older Computer that reports no detection; while a detection is `pending`
+/// the wait is not bounded by that timer. [fallbackMachine] is the opening
+/// snapshot for a Computer the entity directory has not loaded. [isCurrent]
+/// ends the wait when the dialog moved to another Computer or closed; the
+/// returned cancel callback does the same immediately.
+({Future<void> answer, void Function() cancel}) waitForRuntimeRescanAnswer(
+  WorkspaceController w, {
+  required String machineId,
+  required Map<String, dynamic>? fallbackMachine,
+  required String before,
+  required bool Function() isCurrent,
+}) {
+  final done = Completer<void>();
+  Timer? timer;
+  bool cleaned = false;
+
+  late void Function() check;
+
+  Map<String, dynamic>? latest() =>
+      w.entityDirectory.computer(machineId) ?? fallbackMachine;
+
+  void cleanup() {
+    if (cleaned) return;
+    cleaned = true;
+    timer?.cancel();
+    timer = null;
+    w.removeListener(check);
+    w.entityDirectory.removeListener(check);
+  }
+
+  void complete() {
+    cleanup();
+    if (!done.isCompleted) done.complete();
+  }
+
+  check = () {
+    if (done.isCompleted) return;
+    if (!isCurrent()) {
+      complete();
+      return;
+    }
+    final machine = latest();
+    final detection = machine?['runtimeDetection'];
+    final pending = detection is Map && detection['status'] == 'pending';
+    if (pending) {
+      // A newer Computer says "detecting": the real answer is still coming.
+      timer?.cancel();
+      timer = null;
+      return;
+    }
+    if (runtimeDetectionAnswerKey(machine) != before) {
+      complete();
+      return;
+    }
+    timer ??= Timer(rescanNoResult, () {
+      if (!done.isCompleted) complete();
+    });
+  };
+
+  w.addListener(check);
+  w.entityDirectory.addListener(check);
+  check();
+  return (answer: done.future, cancel: complete);
 }

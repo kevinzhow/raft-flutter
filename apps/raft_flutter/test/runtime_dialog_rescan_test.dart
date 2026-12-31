@@ -55,4 +55,58 @@ void main() {
       expect(find.textContaining('Gemini'), findsWidgets);
     },
   );
+
+  testWidgets(
+    'a pending detection push keeps waiting for the complete answer',
+    (t) async {
+      final c = await openRuntimeEditor(t, editorAgent());
+      final before = c.calls.length;
+      List<String> reads() =>
+          c.calls.skip(before).map((x) => '${x.$1} ${x.$2}').toList();
+      await t.tap(find.byKey(const Key('runtime-editor-rescan-runtimes')));
+      await t.pump();
+      // daemon core.ts emitReadyWithDetectionRound: pending goes out first.
+      c.stream.add(
+        const RaftEvent('machine:capabilities', {
+          'machineId': 'm1',
+          'runtimes': ['codex', 'claude', 'opencode'],
+          'runtimeDetection': {'status': 'pending', 'updatedAtMs': 1},
+        }),
+      );
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 500));
+      expect(
+        reads().where((call) => call.endsWith('/agents/a1/runtime-options')),
+        isEmpty,
+        reason: 'a pending detection is not the answer',
+      );
+      await t.pump(const Duration(seconds: 2));
+      c.options = [
+        ...c.options,
+        {
+          'runtimeId': 'gemini',
+          'canSelectInThisContext': true,
+          'runtimeFormV2': {'protocolVersion': 2},
+        },
+      ];
+      c.machineRuntimes = [...c.machineRuntimes, 'gemini'];
+      c.stream.add(
+        const RaftEvent('machine:capabilities', {
+          'machineId': 'm1',
+          'runtimes': ['codex', 'claude', 'opencode', 'gemini'],
+          'runtimeDetection': {'status': 'complete', 'updatedAtMs': 2},
+        }),
+      );
+      await t.pump();
+      await t.pump(const Duration(seconds: 12));
+      await t.pumpAndSettle();
+      expect(
+        reads().where((call) => call.endsWith('/agents/a1/runtime-options')),
+        isNotEmpty,
+      );
+      await t.tap(editorKey('runtime-editor-runtime'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Gemini'), findsWidgets);
+    },
+  );
 }
