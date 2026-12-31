@@ -254,6 +254,7 @@ class RaftAgentTextInput extends StatelessWidget {
     this.onChanged,
     this.semanticLabel,
     this.focusNode,
+    this.leading,
     this.trailing,
     this.onTap,
     this.onKeyEvent,
@@ -272,6 +273,9 @@ class RaftAgentTextInput extends StatelessWidget {
 
   /// The host's focus node (a combobox input); its owner disposes it.
   final FocusNode? focusNode;
+
+  /// A widget at the start of the box inside the border (a combobox's leading mark).
+  final Widget? leading;
 
   /// A glyph at the end of the box (a combobox chevron), inside the border.
   final Widget? trailing;
@@ -308,6 +312,7 @@ class RaftAgentTextInput extends StatelessWidget {
             onChanged: onChanged,
             semanticLabel: semanticLabel,
             focusNode: focusNode,
+            leading: leading,
             trailing: trailing,
             onTap: onTap,
             onKeyEvent: onKeyEvent,
@@ -375,6 +380,7 @@ class RaftAgentSelectOption<T> {
     this.badge,
     this.badgeKind = RaftSelectBadgeKind.experimental,
     this.badgeInField = true,
+    this.leading,
     this.suffix,
     this.suffixInList = true,
     this.onAction,
@@ -393,6 +399,7 @@ class RaftAgentSelectOption<T> {
        badge = null,
        badgeKind = RaftSelectBadgeKind.experimental,
        badgeInField = true,
+       leading = null,
        suffix = null,
        suffixInList = true;
   final T value;
@@ -407,6 +414,7 @@ class RaftAgentSelectOption<T> {
   /// [RaftSelectItem.badgeKind] and [RaftSelectItem.badgeInField].
   final RaftSelectBadgeKind badgeKind;
   final bool badgeInField;
+  final Widget? leading;
   final bool suffixInList;
   final VoidCallback? onAction;
 }
@@ -456,6 +464,7 @@ class RaftAgentSelect<T> extends StatelessWidget {
             badge: option.badge,
             badgeKind: option.badgeKind,
             badgeInField: option.badgeInField,
+            leading: option.leading,
             suffix: option.suffix,
             suffixInList: option.suffixInList,
           ),

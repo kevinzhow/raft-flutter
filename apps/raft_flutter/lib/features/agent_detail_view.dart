@@ -1679,7 +1679,7 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
               RaftEditableEyebrow(
                 raftText(context, 'Runtime Config'),
                 onEdit: canEdit ? widget.actions.onEditRuntime : null,
-                editLabel: raftText(context, 'Edit Runtime Config'),
+                editLabel: raftText(context, 'Edit runtime config'),
                 editKey: const ValueKey('agent-edit-runtime'),
               ),
               RaftInfoList(

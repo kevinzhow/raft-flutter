@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+  <path d="M7.5 4.5H4.5V7.5H7.5V4.5Z" />
+  <path d="M7.5 13.5H4.5V16.5H7.5V13.5Z" />
+  <path d="M10.5 16.5H1.5V19.5H10.5V16.5Z" />
+  <path d="M10.5 7.5H4.5V10.5H10.5V7.5Z" />
+  <path d="M13.5 13.5H10.5V16.5H13.5V13.5Z" />
+  <path d="M19.5 10.5H4.5V13.5H19.5V10.5Z" />
+  <path d="M19.5 7.5H13.5V10.5H19.5V7.5Z" />
+  <path d="M19.5 4.5H16.5V7.5H19.5V4.5Z" />
+  <path d="M19.5 13.5H16.5V16.5H19.5V13.5Z" />
+  <path d="M22.5 16.5H13.5V19.5H22.5V16.5Z" />
+</svg>

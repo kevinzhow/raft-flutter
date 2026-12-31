@@ -101,7 +101,7 @@ void main() {
       final body = c.patches.single.$3 as Map;
       expect(body.containsKey('restartMode'), isFalse);
       expect((body['formDefinitionRef'] as Map)['runtimeId'], 'claude');
-      expect(find.text('Edit Runtime Config'), findsNothing);
+      expect(find.text('Edit runtime config'), findsNothing);
     });
   }
 
@@ -266,7 +266,7 @@ void main() {
       'runtimeId': 'codex',
     });
     expect((body['formValues'] as Map)['command'], 'edited-command');
-    expect(find.text('Edit Runtime Config'), findsNothing);
+    expect(find.text('Edit runtime config'), findsNothing);
   });
 
   testWidgets('a failed save keeps the editor open and marks the field', (
@@ -288,7 +288,7 @@ void main() {
     );
     await typeCommand(t, 'rm -rf');
     await saveRuntimeEditor(t);
-    expect(find.text('Edit Runtime Config'), findsOneWidget);
+    expect(find.text('Edit runtime config'), findsOneWidget);
     expect(c.patches, hasLength(1));
     // The banner and the field both carry the server's text.
     expect(find.text('Command is not allowed'), findsWidgets);
@@ -300,7 +300,7 @@ void main() {
     await typeCommand(t, 'edited-command');
     await t.tap(find.text('Cancel'));
     await t.pumpAndSettle();
-    expect(find.text('Edit Runtime Config'), findsNothing);
+    expect(find.text('Edit runtime config'), findsNothing);
     expect(c.patches, isEmpty);
   });
 

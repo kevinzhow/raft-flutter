@@ -38,7 +38,7 @@ void main() {
       await _edit(t);
       await _save(t);
       expect(find.text('Restart to apply runtime config'), findsNothing);
-      expect(find.text('Edit Runtime Config'), findsNothing);
+      expect(find.text('Edit runtime config'), findsNothing);
       expect(
         (_patches(c).single.$3 as Map).containsKey('restartMode'),
         isFalse,
@@ -120,7 +120,7 @@ void main() {
         isFalse,
       );
       expect(find.textContaining('settings saved'), findsNothing);
-      expect(find.text('Edit Runtime Config'), findsNothing);
+      expect(find.text('Edit runtime config'), findsNothing);
     });
 
     testWidgets(

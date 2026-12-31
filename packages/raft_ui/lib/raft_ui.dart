@@ -438,3 +438,4 @@ export 'src/app_link_card.dart';
 export 'src/agent_context_view/agent_context_view.dart' hide RaftField;
 
 export 'src/failed_turn_line.dart';
+export 'src/ai_brand_icon.dart';
