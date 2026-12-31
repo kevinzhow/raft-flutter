@@ -143,6 +143,10 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   Completer<void>? _trailingCompletion;
   List<Map<String, dynamic>> _rows = [];
 
+  /// The live task as last seen from `task:updated`, by task id (cleared with
+  /// the server scope): Web taskStore's previous task for the waiting check.
+  final Map<String, Map<String, dynamic>> _lastTasks = {};
+
   /// The rows the server last served, before a row patched in place was kept
   /// over its stale answer: what a convergence wait is judged against.
   List<Map<String, dynamic>> _served = [];
@@ -361,6 +365,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       _scope = next;
       _total = null;
       _rows = [];
+      _lastTasks.clear();
       _served = [];
       _window = null;
       _acceptedTicket = 0;
@@ -1033,11 +1038,19 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       );
 
   void _requestTaskWaitingRows(Map payload) {
-    if (!hasAcceptedWindow || !_rolloutOn(taskWaitingFlagKey)) return;
+    final serverId = payload['serverId'];
+    if (serverId is String && serverId != workspace.client.serverId) return;
     final viewer = workspace.client.user?.id;
-    for (final task in activityTaskEvents(payload)) {
+    final enabled = hasAcceptedWindow && _rolloutOn(taskWaitingFlagKey);
+    for (final raw in activityTaskEvents(payload)) {
+      final task = Map<String, dynamic>.from(raw);
       final taskId = task['id'];
-      if (taskId is! String || !taskWaitsOnViewer(task, viewer)) continue;
+      if (taskId is! String) continue;
+      // The task as the client held it before this frame (Web taskStore
+      // findKnownTaskById), whether or not the row is asked for this time.
+      final previous = _lastTasks[taskId];
+      _lastTasks[taskId] = task;
+      if (!enabled || !taskWaitsOnViewer(task, viewer)) continue;
       final row = _rows
           .where(
             (row) =>
@@ -1050,11 +1063,15 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       final id = activityScopeId(row);
       if (id == null) continue;
       final waiting = TaskWaitingOnYou.fromRow(row);
-      final claimedAt = DateTime.tryParse('${task['claimedAt']}');
-      if (waiting != null &&
-          claimedAt?.isAfter(DateTime.parse(waiting.since)) != true) {
-        continue;
-      }
+      // Web inboxTaskWaiting askTaskWaitingRow: a row without `waiting`, or
+      // the task came to the reader since (it waited on someone else, or was
+      // claimed again), is read again.
+      final newHold =
+          waiting == null ||
+          (previous != null &&
+              (!taskWaitsOnViewer(previous, viewer) ||
+                  previous['claimedAt'] != task['claimedAt']));
+      if (!newHold) continue;
       if (_canReadOnlyRow(id)) {
         _requestRowReread(id);
       } else {
@@ -1893,6 +1910,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     _denied = true;
     _total = null;
     _rows = [];
+    _lastTasks.clear();
     _served = [];
     _window = null;
     _acceptedTicket = 0;
@@ -2006,6 +2024,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     if (_disposed) return;
     _disposed = true;
     _rows = [];
+    _lastTasks.clear();
     _served = [];
     _window = null;
     _total = null;
