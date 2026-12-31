@@ -2306,7 +2306,7 @@ Web 1.45 `store/besideMemory.ts` and `layout/useBesideMemory.ts`; the app's port
 
 ## Phone narrow sheet vs Web v1.71.2 (#414 Step 4b)
 
-* Phone form sheets (`showRaftForm` / `raftFormRoute` default, Web `narrow="sheet"`): open at their content height up to 90 % (Web `narrowSurfaceClass`); 56px head with X at the start, title, the dialog's small commit at the end and the seam below; no drag handle and no bottom button row (X is Cancel).
+* Phone form sheets that opt into the narrow frame (`RaftPresentationPolicy.contentSizedForm` with an explicit `sheetCommit`, Web `narrow="sheet"`): open at their content height up to 90 % (Web `narrowSurfaceClass`); 56px head with X at the start, title, the dialog's small commit at the end and the seam below; no drag handle and no bottom button row (X is Cancel). `showRaftForm` / `raftFormRoute` still default to the ordinary form sheet.
 * A dialog moves its commit into the sheet head only when it explicitly passes `sheetCommit` (Create agent, Edit runtime config, runtime form, Bulk Change model). Dialogs that do not pass it keep the original footer buttons and sheet until migrated; this is deliberate so an unconverted dialog never loses a secondary action.
 * `app_update_review.dart` keeps both buttons in the sheet footer because the `Approve update` commit does not fit the sheet head at large text sizes (reason recorded at the callsite).
 * Create agent's Description is now Web's optional field with its hint and 300-character limit; the server rejects 301 characters with `profile_description_invalid` (400) for a new or changed description (`packages/server/src/routes/agents.ts:1913,4296`). Parity fixture now serves the same billing capacity banner as Web.
