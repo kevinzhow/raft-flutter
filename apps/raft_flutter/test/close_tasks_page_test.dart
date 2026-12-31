@@ -142,7 +142,7 @@ void main() {
         isOpen: () => dialog.evaluate().isNotEmpty,
         x: find.descendant(of: dialog, matching: anyX),
         scrim: const Offset(6, 6),
-        dragHandle: find.byKey(const ValueKey('raft-form-sheet-head')),
+        dragHandle: raftSheetDragTarget,
       );
     },
   };

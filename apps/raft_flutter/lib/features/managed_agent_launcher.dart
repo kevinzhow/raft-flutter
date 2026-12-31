@@ -52,6 +52,7 @@ Future<Map<String, dynamic>?> showManagedAgentForm(
   var firstAgent = true;
   await showRaftForm<bool>(
     context,
+    policy: RaftPresentationPolicy.contentSizedForm,
     builder: (_) => _ManagedAgentFormHost(
       controller: w,
       requiredComputer: requiredComputer,

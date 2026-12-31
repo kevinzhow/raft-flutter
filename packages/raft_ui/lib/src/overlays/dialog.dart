@@ -32,9 +32,7 @@ import '../components.dart';
 import '../theme.dart';
 import '../tokens/tokens.dart' show RaftDesktopMetrics;
 import '../settings_layout.dart' show RaftSpace;
-import '../agent_create_form.dart'
-    show buildAgentDialog, RaftAgentDialogButton, RaftAgentDialogFooter;
-import '../agent_profile.dart' show RaftButtonWrap;
+import '../agent_create_form.dart' show buildAgentDialog;
 import '../panel_layout.dart' show RaftCssText;
 
 part 'dialog_card_parts.dart';
@@ -235,7 +233,6 @@ class RaftDialog extends StatelessWidget {
        footer = null,
        cardActions = null,
        sheetCommit = null,
-       keepSheetFooter = false,
        footerGap = null,
        description = null,
        pinFooterAtLargeText = false,
@@ -252,7 +249,6 @@ class RaftDialog extends StatelessWidget {
     this.titleGlyph,
     this.footer,
     this.sheetCommit,
-    this.keepSheetFooter = false,
     this.footerGap,
     this.pinFooterAtLargeText = false,
     Widget? actions,
@@ -305,7 +301,6 @@ class RaftDialog extends StatelessWidget {
        footer = null,
        cardActions = null,
        sheetCommit = null,
-       keepSheetFooter = false,
        footerGap = null,
        description = null,
        pinFooterAtLargeText = false;
@@ -323,10 +318,6 @@ class RaftDialog extends StatelessWidget {
   /// The persistent header action for a narrow dialog. When supplied, it
   /// takes the place of the desktop footer in the sheet.
   final Widget? sheetCommit;
-
-  /// Keep [footer] on a phone sheet even when it ends in a commit action
-  /// (App update review: the long commit does not fit the head at large text).
-  final bool keepSheetFooter;
 
   /// Keep both the header and footer visible while the body scrolls at large
   /// text sizes. This preserves the controls of a form migrated from an

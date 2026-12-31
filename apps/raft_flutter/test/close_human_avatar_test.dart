@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/features/human_avatar_builder_dialog.dart';
@@ -37,7 +36,7 @@ void main() {
             find.byType(HumanAvatarBuilderDialog).evaluate().isNotEmpty,
         x: anyX,
         scrim: const Offset(6, 6),
-        dragHandle: find.byKey(const ValueKey('raft-form-sheet-head')),
+        dragHandle: raftSheetDragTarget,
       );
     },
   };
