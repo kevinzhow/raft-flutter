@@ -73,7 +73,7 @@ Widget _formContent(
 RaftPresentedRoute<T> raftFormRoute<T>(
   BuildContext context, {
   required WidgetBuilder builder,
-  RaftPresentationPolicy policy = RaftPresentationPolicy.form,
+  RaftPresentationPolicy policy = RaftPresentationPolicy.contentSizedForm,
   RouteSettings? routeSettings,
   bool dismissible = true,
   bool dragDismissible = true,
@@ -115,7 +115,7 @@ RaftPresentedRoute<T> raftFormRoute<T>(
 Future<T?> showRaftForm<T>(
   BuildContext context, {
   required WidgetBuilder builder,
-  RaftPresentationPolicy policy = RaftPresentationPolicy.form,
+  RaftPresentationPolicy policy = RaftPresentationPolicy.contentSizedForm,
   RouteSettings? routeSettings,
   bool dismissible = true,
   bool dragDismissible = true,
@@ -486,7 +486,7 @@ class RaftFormSheet extends StatelessWidget {
   }
 
   /// Web `NarrowDialogLayout` on a phone: a 56px head (X, title, commit) with
-  /// a seam below, the body at `px-4 pt-4 pb-[max(16px,safe-bottom)]`.
+  /// a seam below, no drag handle, the body at `px-4 pt-4 pb-[max(16px,safe-bottom)]`.
   Widget _narrowSheet(BuildContext context, RaftTokens t, TextStyle style) {
     final scaler = MediaQuery.textScalerOf(context);
     final painter = TextPainter(
@@ -497,29 +497,26 @@ class RaftFormSheet extends StatelessWidget {
     )..layout();
     final line = painter.height;
     painter.dispose();
-    final bar = showHandle
-        ? RaftMetrics.panelHeader
-        : RaftLayoutMetrics.shellHeaderHeight(
-            t,
-            MediaQuery.sizeOf(context).height,
-          );
+    final bar = RaftLayoutMetrics.shellHeaderHeight(
+      t,
+      MediaQuery.sizeOf(context).height,
+    );
     final extent = math.max(
       bar,
       math.max(line, _closeFace) + RaftSpace.x2 * 2 + 1,
     );
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final iconInset = showHandle
-        ? 0.0
-        : (t.size('css.bar-button-size', fallback: 44) -
-                  t.size('css.control-icon-size', fallback: 22)) /
-              2;
+    final iconInset =
+        (t.size('css.bar-button-size', fallback: 44) -
+            t.size('css.control-icon-size', fallback: 22)) /
+        2;
     final headerPadding = EdgeInsetsDirectional.only(
       start: RaftSpace.x4 - iconInset,
       end: RaftSpace.x4,
     );
     final seam = ColoredBox(color: t.colors['line-seam']!);
     return RaftSheet(
-      showHandle: showHandle,
+      showHandle: false,
       notice: notice,
       headerColor: headerColor,
       insetBodyViewport: insetBodyViewport,
@@ -546,7 +543,17 @@ class RaftFormSheet extends StatelessWidget {
                       ),
                     ),
                   ),
-                  ?commit,
+                  if (commit != null)
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: MediaQuery.sizeOf(context).width * 0.5,
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: commit,
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -555,7 +562,7 @@ class RaftFormSheet extends StatelessWidget {
             key: const ValueKey('raft-form-sheet-head-seam'),
             height: 1,
             width: double.infinity,
-            child: showHandle ? seam : RaftBlinkSnap(child: seam),
+            child: RaftBlinkSnap(child: seam),
           ),
         ],
       ),

@@ -86,11 +86,12 @@ Future<BulkModelCloseHarness> openBulkModelClose(
           (w) =>
               w is RaftAgentCloseButton ||
               w is RaftCloseButton ||
-              w is RaftDialogClose,
+              w is RaftDialogClose ||
+              w is RaftPanelAction,
         ),
       ),
       scrim: const Offset(6, 6),
-      dragHandle: find.byKey(const ValueKey('raft-sheet-handle')),
+      dragHandle: raftSheetDragTarget,
     ),
     client,
   );

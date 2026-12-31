@@ -181,7 +181,7 @@ void main() {
         _size(tester, size.$1);
         await _openForm(tester, platform: size.$2);
         final drag = find.ancestor(
-          of: _mark,
+          of: find.byKey(const ValueKey('raft-form-sheet-head')),
           matching: find.byWidgetPredicate(
             (w) => w is GestureDetector && w.onVerticalDragUpdate != null,
           ),
@@ -343,15 +343,15 @@ void main() {
       expect(find.byType(RaftFormSheet), findsNothing);
     });
 
-    testWidgets('the drag handle stays above the head', (tester) async {
-      _size(tester, const Size(390, 844));
-      await _openForm(tester);
-      expect(_mark, findsOneWidget);
-      expect(
-        tester.getBottomLeft(_mark).dy,
-        lessThan(tester.getTopLeft(head).dy),
-      );
-    });
+    testWidgets(
+      'the narrow sheet has no drag handle; the head is the drag target',
+      (tester) async {
+        _size(tester, const Size(390, 844));
+        await _openForm(tester);
+        expect(_mark, findsNothing);
+        expect(head, findsOneWidget);
+      },
+    );
 
     testWidgets('a dialog from 768 keeps its card, no sheet head', (
       tester,
@@ -386,11 +386,11 @@ void main() {
         'and ignores the drag', (tester) async {
       _size(tester, const Size(390, 844));
       await _openForm(tester, dismissible: false, dragDismissible: false);
-      final top = tester.getTopLeft(_mark).dy;
-      await tester.fling(_mark, const Offset(0, 700), 2500);
+      final top = tester.getTopLeft(head).dy;
+      await tester.fling(head, const Offset(0, 700), 2500);
       await tester.pumpAndSettle();
       expect(find.byType(RaftFormSheet), findsOneWidget);
-      expect(tester.getTopLeft(_mark).dy, moreOrLessEquals(top, epsilon: 1));
+      expect(tester.getTopLeft(head).dy, moreOrLessEquals(top, epsilon: 1));
       await tester.tap(
         find.descendant(of: head, matching: find.byType(RaftCloseButton)),
       );

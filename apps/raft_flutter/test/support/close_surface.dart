@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
 
@@ -119,6 +120,14 @@ class SurfaceProbe {
   final Finder? dragHandle;
   final Future<void> Function(WidgetTester tester)? confirmClose;
 }
+
+/// The phone sheet's drag target: the narrow sheet head, or a drawer handle
+/// for surfaces that still use one.
+final raftSheetDragTarget = find.byWidgetPredicate(
+  (w) =>
+      w.key == const ValueKey('raft-form-sheet-head') ||
+      w.key == const ValueKey('raft-sheet-handle'),
+);
 
 /// Opens a surface at [size] and describes it. Called once per affordance.
 typedef OpenSurface = Future<SurfaceProbe> Function(WidgetTester t, Size size);

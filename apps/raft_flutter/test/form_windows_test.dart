@@ -190,6 +190,9 @@ final _forms = <_Form>[
   _Form(
     'edit runtime config',
     tall: true,
+    // The sheet head holds Save now (no footer), so use a shorter phone to
+    // keep the form taller than the room above the keyboard.
+    keyboardViewportHeight: 500,
     open: (t, context, w, _) => showAgentRuntimeEditor(
       context,
       controller: w,
@@ -286,20 +289,21 @@ void registerFormWindowTests(TestPart part) {
         expect(find.byType(RaftSheet), findsOneWidget);
         expect(dialog, findsNothing);
         final handle = find.byKey(const ValueKey('raft-sheet-handle'));
+        final head = find.descendant(
+          of: sheet,
+          matching: _key('raft-form-sheet-head'),
+        );
         final headerCommitLabel = headerCommitLabels[form.id];
-        if (headerCommitLabel != null) {
-          final head = find.descendant(
-            of: sheet,
-            matching: _key('raft-form-sheet-head'),
-          );
-          expect(head, findsOneWidget);
-          expect(
-            find
-                .descendant(of: head, matching: find.text(headerCommitLabel))
-                .hitTestable(),
-            findsOneWidget,
-          );
+        if (head.evaluate().isNotEmpty) {
           expect(handle, findsNothing);
+          if (headerCommitLabel != null) {
+            expect(
+              find
+                  .descendant(of: head, matching: find.text(headerCommitLabel))
+                  .hitTestable(),
+              findsOneWidget,
+            );
+          }
         } else {
           expect(handle, findsOneWidget);
         }
@@ -463,7 +467,11 @@ void registerFormWindowTests(TestPart part) {
   // sheet down, the scrim, Esc, Back and the X all ask first. An untouched
   // form closes at once, and Cancel never asks.
   final asked = find.byType(RaftAvatarDiscardConfirmation);
-  final handle = find.byKey(const ValueKey('raft-sheet-handle'));
+  final handle = find.byWidgetPredicate(
+    (w) =>
+        w.key == const ValueKey('raft-form-sheet-head') ||
+        w.key == const ValueKey('raft-sheet-handle'),
+  );
   for (final form in _forms.where(
     (f) => const {
       'create workspace',

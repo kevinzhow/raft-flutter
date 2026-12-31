@@ -103,7 +103,7 @@ final Finder anyX = find.byWidgetPredicate(
 const _corner = Offset(6, 6);
 
 /// The drag handle of a bottom sheet (a form below 768).
-final _handle = find.byKey(const ValueKey('raft-sheet-handle'));
+final _handle = raftSheetDragTarget;
 
 Future<SurfaceProbe> confirmDialog(WidgetTester t, Size size) async {
   await openFromButton(

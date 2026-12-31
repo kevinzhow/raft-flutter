@@ -890,7 +890,7 @@ void main() {
       expect(find.text('使用 Raft 登录'), findsWidgets);
       expect(find.text('Artifact Share 想要连接到 Acme'), findsOneWidget);
       expect(find.text('请求的权限'), findsOneWidget);
-      expect(find.text('取消'), findsOneWidget);
+      expect(find.byKey(const ValueKey('human-login-cancel')), findsOneWidget);
       await discloseIdentity(t);
       expect(
         find.textContaining('使用 Raft 登录并签发稳定的身份令牌').evaluate(),

@@ -92,7 +92,11 @@ class RaftAgentDialogCard extends StatefulWidget {
     this.plainCard = false,
     this.footer,
     this.footerGap,
+    this.sheetCommit,
   });
+
+  /// The commit action when the card is a phone sheet (Web `DialogCommit`).
+  final Widget? sheetCommit;
 
   /// The submit row of a form. In a dialog it follows [children] after
   /// [footerGap]; in a bottom sheet it pins to the bottom while [children]
@@ -132,13 +136,22 @@ class _RaftAgentDialogCardState extends State<RaftAgentDialogCard> {
     final title = widget.title,
         onClose = widget.onClose,
         onBackdrop = widget.onBackdrop;
-    final footerRow = widget.footer;
+    final children = [...widget.children];
+    var footerRow = widget.footer;
+    // Some agent dialogs put their footer row at the end of `children`
+    // instead of `footer`; it is still the card footer (and a sheet head
+    // commit), never part of the scrolling body.
+    if (footerRow == null &&
+        children.isNotEmpty &&
+        children.last is RaftAgentDialogFooter) {
+      footerRow = children.removeLast();
+    }
     final body = KeyedSubtree(
       key: _body,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: widget.children,
+        children: children,
       ),
     );
     final footer = footerRow == null
@@ -153,6 +166,7 @@ class _RaftAgentDialogCardState extends State<RaftAgentDialogCard> {
       contentKey: widget.surfaceKey,
       footer: footer,
       footerGap: widget.footerGap,
+      sheetCommit: widget.sheetCommit,
       child: body,
     );
     return widget.bare || RaftFormFrame.framedOf(context)
@@ -197,6 +211,7 @@ class RaftStableField extends StatelessWidget {
     super.key,
     this.label,
     required this.child,
+    this.optional = false,
     this.hint,
     this.error,
     this.counter,
@@ -208,6 +223,7 @@ class RaftStableField extends StatelessWidget {
   });
   final String? label;
   final Widget child;
+  final bool optional;
 
   final bool reserveMessage;
   final String? hint, error, counter;
@@ -223,6 +239,7 @@ class RaftStableField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RaftField(
     label: label,
+    optional: optional,
     hint: hint,
     error: error,
     counter: counter,
@@ -642,14 +659,23 @@ class _RaftAgentSourceStatusState extends State<RaftAgentSourceStatus> {
     final style = t.scale(RaftTypeScale.caption, color: tone);
     tap.onTap = widget.retrying ? null : widget.onRetry;
     final showRetry = widget.retryLabel != null && widget.onRetry != null;
+    final message = raftText(context, widget.message).trimRight();
+    // Web `withInlineActionTail`: the sentence's last grapheme shares a nowrap
+    // span with the action, so the action never wraps onto a line alone.
+    final lastRune = message.isEmpty
+        ? ''
+        : String.fromCharCode(message.runes.last);
+    final separator = const {'。', '！', '？', '：'}.contains(lastRune)
+        ? '\u2060'
+        : '\u00a0';
     return Padding(
       padding: const EdgeInsets.only(top: 1.5 * _tw), // mt-1.5
       child: RaftCssText.rich(
         TextSpan(
-          text: raftText(context, widget.message),
+          text: message,
           children: [
             if (widget.retrying) ...[
-              const TextSpan(text: ' '),
+              TextSpan(text: separator),
               WidgetSpan(
                 alignment: PlaceholderAlignment.baseline,
                 baseline: TextBaseline.alphabetic,
@@ -665,7 +691,7 @@ class _RaftAgentSourceStatusState extends State<RaftAgentSourceStatus> {
                 ),
               ),
             ] else if (showRetry) ...[
-              const TextSpan(text: ' '),
+              TextSpan(text: separator),
               TextSpan(
                 text: raftText(context, widget.retryLabel!),
                 recognizer: tap,
@@ -1304,6 +1330,7 @@ Widget buildAgentDialog({
   bool plainCard = false,
   Widget? footer,
   double? footerGap,
+  Widget? sheetCommit,
 }) => RaftAgentDialogCard(
   key: key,
   title: title,
@@ -1315,5 +1342,6 @@ Widget buildAgentDialog({
   plainCard: plainCard,
   footer: footer,
   footerGap: footerGap,
+  sheetCommit: sheetCommit,
   children: children,
 );

@@ -214,9 +214,10 @@ ParityCase _createAgent(
     final server = '/servers/visual-server/machines';
     final base = 'GET $server/computer-mbp/runtime-forms/v2/$runtime';
     final form = _forms(runtime);
-    // Web 1.24 split the capacity banner into its own case: the create cases
-    // show no banner, so no billing summary is served.
+    // The React host seeds visualBillingInfo (capacity reached), so the create
+    // cases show the Agent-limit banner; serve the same summary to Flutter.
     final routes = <String, Object? Function(dynamic)>{
+      'GET /billing/subscription': (_) => _visualBilling(),
       'GET $server': (_) => {
         'machines': _createAgentMachines(fixture, machineRuntimes),
       },

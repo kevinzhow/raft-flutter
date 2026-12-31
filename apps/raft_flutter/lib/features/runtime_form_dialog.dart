@@ -1179,6 +1179,15 @@ class _RuntimeFormDialogState extends State<RuntimeFormDialog> {
           return RaftDialog.agent(
             title: editing ? 'Edit Runtime Configuration' : 'Create Agent',
             onClose: busy ? null : () => Navigator.pop(context),
+            sheetCommit: form.definition == null
+                ? null
+                : RaftAgentDialogButton(
+                    label: editing ? 'Save' : 'Create Agent',
+                    primary: true,
+                    size: RaftButtonRecipeSize.md,
+                    busy: busy,
+                    onPressed: form.reentryBlocked ? null : submit,
+                  ),
             children: [
               if (form.loading)
                 const Center(child: RaftSpinner())

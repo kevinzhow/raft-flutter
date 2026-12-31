@@ -239,7 +239,7 @@ void main() {
         find.text('Start with a letter, then letters, numbers, - or _'),
         findsOneWidget,
       );
-      expect(find.text('15/3000'), findsOneWidget);
+      expect(find.text('15/300'), findsOneWidget);
       // No runtime catalog: the runtime is unselected and there is no form,
       // not even Claude's pre-admission model picker.
       expect(find.text('Select…'), findsOneWidget);
