@@ -323,7 +323,6 @@ const String _sharedGeometry = r'''
         "space.inset.panel": 16,
         "space.segmentGap": 2,
         "size.fieldInput": 44,
-        "size.fieldSelect": 44,
         "type.fieldLabel.size": 13,
         "type.fieldLabel.line": 18,
         "type.fieldLabel.weight": 600,

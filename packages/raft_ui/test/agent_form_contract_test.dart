@@ -2,17 +2,36 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_ui/raft_ui.dart';
+import 'package:raft_ui/recipes.dart';
 import 'package:raft_ui/test_themes.dart';
 
 void main() {
   for (final id in raftThemeMatrix([raftThemePackId])) {
     for (final dark in [false, true]) {
-      Future<void> host(WidgetTester t, Widget child) async {
+      Future<void> host(
+        WidgetTester t,
+        Widget child, {
+        double width = 390,
+        bool desktop = false,
+      }) async {
+        if (desktop) {
+          t.view.physicalSize = const Size(1280, 800);
+          t.view.devicePixelRatio = 1;
+          addTearDown(t.view.reset);
+        }
         addTearDown(() => t.pumpWidget(const SizedBox()));
+        final body = Scaffold(
+          body: SizedBox(width: width, child: child),
+        );
         await t.pumpWidget(
           MaterialApp(
             theme: raftTheme(pack: packForThemeId(id), dark: dark),
-            home: Scaffold(body: SizedBox(width: 390, child: child)),
+            home: desktop
+                ? RaftInteractionScope(
+                    interaction: RaftInteraction.pointerMode,
+                    child: body,
+                  )
+                : body,
           ),
         );
       }
@@ -56,9 +75,9 @@ void main() {
         },
       );
 
-      testWidgets(
-        'agent select retains shared height and selection $id/$dark',
-        (t) async {
+      for (final desktop in [false, true]) {
+        testWidgets('agent select follows the select recipe '
+            '${desktop ? 'desktop' : 'phone'} $id/$dark', (t) async {
           String? value = 'one';
           await host(
             t,
@@ -72,21 +91,26 @@ void main() {
                 onChanged: (next) => setState(() => value = next),
               ),
             ),
+            width: desktop ? 1280 : 390,
+            desktop: desktop,
           );
           final select = find.byType(RaftAgentSelect<String>);
           final tokens = RaftTokens.of(t.element(select));
-          expect(
-            t.getSize(select).height,
-            tokens.size('size.fieldSelect', fallback: -1),
+          final recipe = RaftSelectRecipe.resolve(
+            chrome: RaftSelectRecipeChrome.field,
+            states: tokens.recipeStates(responsive: true),
+            tokens: tokens.recipeTokens,
           );
+          expect(recipe.trigger.height, desktop ? 34 : 44);
+          expect(t.getSize(select).height, recipe.trigger.height);
           await t.tap(select);
           await t.pumpAndSettle();
           await t.tap(find.text('Two').last);
           await t.pumpAndSettle();
           expect(value, 'two');
           expect(find.text('Two'), findsOneWidget);
-        },
-      );
+        });
+      }
 
       testWidgets('agent input keeps the field box height $id/$dark', (
         t,

@@ -345,7 +345,7 @@ GEOMETRY_RAFT = {
     'space.segmentGap': 2,
     # The six type metrics raft-ui carries; they size the field and the card
     # title, so they belong to the contract rather than to a constant.
-    'size.fieldInput': 44, 'size.fieldSelect': 44,
+    'size.fieldInput': 44,
     'type.fieldLabel.size': 13, 'type.fieldLabel.line': 18, 'type.fieldLabel.weight': 600,
     'space.fieldGap': 6, 'space.fieldLabelAccessoryOutset': 7,
     'type.field.size': 16, 'type.field.line': 24, 'type.field.weight': 400,

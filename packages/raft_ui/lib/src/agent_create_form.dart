@@ -438,7 +438,6 @@ class RaftAgentSelect<T> extends StatelessWidget {
   Widget build(BuildContext context) => RaftSelectField<T>(
     value: value,
     chrome: RaftSelectRecipeChrome.field,
-    height: RaftTokens.of(context).size('size.fieldSelect', fallback: 36),
     items: [
       for (final option in options)
         if (option.onAction case final action?)
