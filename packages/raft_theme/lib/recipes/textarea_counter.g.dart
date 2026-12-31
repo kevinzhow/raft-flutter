@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `textareaCounter`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `textareaCounter`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -33,8 +33,8 @@ abstract final class RaftTextareaCounterRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1573, 2802, 2861, 1639, 1694, 1568, 2839],
-    [1573, 2802, 2861, 2845, 1639, 1694],
+    [1577, 2809, 2868, 1643, 1698, 1572, 2846],
+    [1577, 2809, 2868, 2852, 1643, 1698],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

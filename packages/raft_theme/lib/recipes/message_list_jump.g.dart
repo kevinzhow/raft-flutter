@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `messageListJump`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `messageListJump`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -19,7 +19,7 @@ class RaftMessageListJumpRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'controls': controls, 'group': group, 'dismiss': dismiss};
 }
 
-/// raft-ui recipe `messageListJump` (`dist/components/message-list/message-list.recipe.mjs`, index.mjs:16948).
+/// raft-ui recipe `messageListJump` (`dist/components/message-list/message-list.recipe.mjs`, index.mjs:16953).
 ///
 /// Used by: MessageListJumpControls, MessageListJumpPillDismiss, MessageListJumpPillGroup.
 abstract final class RaftMessageListJumpRecipe {
@@ -40,10 +40,10 @@ abstract final class RaftMessageListJumpRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [729, 2037, 2990, 2356, 1518, 2969, 2163, 2045, 2050, 1600, 1610, 1031, 1528],
-    [2023, 2741, 2048, 122],
-    [2702, 1017, 2848, 1949, 485, 762, 793, 785, 2218, 2221, 2220],
-    [729, 2037, 2990, 2356, 1518, 2969, 2163, 1527, 2045, 2050, 1600, 1610, 2889],
+    [733, 2041, 2997, 2360, 1522, 2976, 2167, 2049, 2054, 1604, 1614, 1035, 1532],
+    [2027, 2748, 2052, 123],
+    [2709, 1021, 2855, 1953, 487, 766, 797, 789, 2222, 2225, 2224],
+    [733, 2041, 2997, 2360, 1522, 2976, 2167, 1531, 2049, 2054, 1604, 1614, 2896],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

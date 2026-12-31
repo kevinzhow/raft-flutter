@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `separator`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `separator`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -21,7 +21,7 @@ class RaftSeparatorRecipeStyle {
     'root': root, 'labeledRoot': labeledRoot, 'labeledLine': labeledLine, 'labeledContent': labeledContent};
 }
 
-/// raft-ui recipe `separator` (`dist/components/separator/separator.mjs`, index.mjs:21738).
+/// raft-ui recipe `separator` (`dist/components/separator/separator.mjs`, index.mjs:21743).
 ///
 /// Used by: Separator.
 abstract final class RaftSeparatorRecipe {
@@ -44,12 +44,12 @@ abstract final class RaftSeparatorRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2741, 976],
-    [1611, 1619, 2045, 1588, 2648],
-    [2970, 2741, 1824, 976],
-    [2310, 1575, 2842, 1576, 2845],
-    [2741, 976, 1824, 2970],
-    [2741, 976, 2972, 2728],
+    [2748, 980],
+    [1615, 1623, 2049, 1592, 2655],
+    [2977, 2748, 1828, 980],
+    [2314, 1579, 2849, 1580, 2852],
+    [2748, 980, 1828, 2977],
+    [2748, 980, 2979, 2735],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

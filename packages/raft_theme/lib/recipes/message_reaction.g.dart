@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `messageReaction`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `messageReaction`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -24,7 +24,7 @@ class RaftMessageReactionRecipeStyle {
     'tooltipMeta': tooltipMeta};
 }
 
-/// raft-ui recipe `messageReaction` (`dist/components/message-item/message-reaction.recipe.mjs`, index.mjs:14755).
+/// raft-ui recipe `messageReaction` (`dist/components/message-item/message-reaction.recipe.mjs`, index.mjs:14760).
 ///
 /// Used by: MessageReactionAddButton, MessageReactionChip, MessageReactionCount, MessageReactionErrorIndicator, MessageReactionGlyph, MessageReactionPickerContent, MessageReactionPickerStatic, MessageReactionQuickButton, MessageReactionQuickRow, MessageReactionTooltipContent, MessageReactionTooltipMeta, MessageReactionTooltipName, MessageReactionTooltipNameText, MessageReactionTooltipNames, MessageReactionTooltipSeparator.
 abstract final class RaftMessageReactionRecipe {
@@ -51,21 +51,21 @@ abstract final class RaftMessageReactionRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2023, 2310, 2170, 2045, 2465, 2974, 2719, 1801, 1584, 2694, 2639, 2833, 2843, 952, 1945, 738, 1396, 1905, 2460, 1558, 428],
-    [2784],
-    [2023, 2045, 2050, 2067, 384, 376],
-    [2022, 2454, 1573, 2802, 2861, 1568],
-    [2023, 2310, 2045, 2050, 499, 1801, 2694, 2629, 503, 952, 2848, 1945, 738, 2460, 1558],
-    [1518, 2741, 2045, 2054, 1583, 973, 2475, 82, 2199, 81, 80],
-    [1518, 2045, 2050, 993, 2766, 2694, 2475, 2880, 2067, 2848, 2270, 2266, 1934, 1345, 733, 2460, 1558],
-    [2023, 2045, 2310, 1526, 1583, 2476, 82, 2199, 81],
-    [2023, 2045, 2310, 1526, 1583, 2695, 2476, 973, 2677, 2681, 2736, 2460],
-    [2022, 2151, 2631, 2643, 2842, 1572],
-    [1518, 2145, 1527, 2045, 1606],
-    [2023, 2310, 2044, 2061],
-    [2141, 2920],
-    [2741, 2851],
-    [2061, 2851],
+    [2027, 2314, 2174, 2049, 2469, 2981, 2726, 1805, 1588, 2701, 2646, 2840, 2850, 956, 1949, 742, 1400, 1909, 2464, 1562, 430],
+    [2791],
+    [2027, 2049, 2054, 2071, 386, 378],
+    [2026, 2458, 1577, 2809, 2868, 1572],
+    [2027, 2314, 2049, 2054, 501, 1805, 2701, 2636, 505, 956, 2855, 1949, 742, 2464, 1562],
+    [1522, 2748, 2049, 2058, 1587, 977, 2479, 82, 2203, 81, 80],
+    [1522, 2049, 2054, 997, 2773, 2701, 2479, 2887, 2071, 2855, 2274, 2270, 1938, 1349, 737, 2464, 1562],
+    [2027, 2049, 2314, 1530, 1587, 2480, 82, 2203, 81],
+    [2027, 2049, 2314, 1530, 1587, 2702, 2480, 977, 2684, 2688, 2743, 2464],
+    [2026, 2155, 2638, 2650, 2849, 1576],
+    [1522, 2149, 1531, 2049, 1610],
+    [2027, 2314, 2048, 2065],
+    [2145, 2927],
+    [2748, 2858],
+    [2065, 2858],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

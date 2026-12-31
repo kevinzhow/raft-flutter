@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `radioGroup`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `radioGroup`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -34,10 +34,10 @@ abstract final class RaftRadioGroupRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1611, 2970, 1586, 1274, 1275, 1276, 1575, 338],
-    [2665, 2023, 2741, 2896, 2045, 2050, 2699, 2460, 1281, 766, 754, 757, 772, 2542, 721, 720, 2762, 1001, 1015, 969, 2843, 1558, 1280, 1278, 1288],
-    [2569, 1518, 2782, 2045, 2050],
-    [997, 2699, 948, 2756],
+    [1615, 2977, 1590, 1278, 1279, 1280, 1579, 340],
+    [2672, 2027, 2748, 2903, 2049, 2054, 2706, 2464, 1285, 770, 758, 761, 776, 2546, 725, 724, 2769, 1005, 1019, 973, 2850, 1562, 1284, 1282, 1292],
+    [2573, 1522, 2789, 2049, 2054],
+    [1001, 2706, 952, 2763],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

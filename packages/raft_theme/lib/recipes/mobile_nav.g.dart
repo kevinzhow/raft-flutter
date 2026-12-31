@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `mobileNav`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `mobileNav`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -33,9 +33,9 @@ abstract final class RaftMobileNavRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1611, 2970, 1524, 1624, 848, 2047, 1582, 1020, 1014, 969, 2630, 2607, 2845, 597, 2299, 2484],
-    [2665, 2023, 2741, 2045, 2460, 2719, 1474, 1472, 499, 2043, 2310, 1523, 2054, 1593, 1000, 2626, 2606, 2488, 1575, 2819, 1576, 2845, 171, 175, 514, 515, 904, 862, 916, 898, 926, 860, 885, 923, 911, 874, 878, 880, 731, 1134, 1139, 1123, 1128, 1127, 1129, 1130, 1124, 2696, 1558],
-    [2310, 2920, 2170],
+    [1615, 2977, 1528, 1628, 852, 2051, 1586, 1024, 1018, 973, 2637, 2614, 2852, 599, 2303, 2488],
+    [2672, 2027, 2748, 2049, 2464, 2726, 1478, 1476, 501, 2047, 2314, 1527, 2058, 1597, 1004, 2633, 2613, 2492, 1579, 2826, 1580, 2852, 172, 176, 516, 517, 908, 866, 920, 902, 930, 864, 889, 927, 915, 878, 882, 884, 735, 1138, 1143, 1127, 1132, 1131, 1133, 1134, 1128, 2703, 1562],
+    [2314, 2927, 2174],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

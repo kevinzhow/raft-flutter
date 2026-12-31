@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `webXlsxTabsLayout`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `webXlsxTabsLayout`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -33,7 +33,7 @@ abstract final class RaftWebXlsxTabsLayoutRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2180, 2310, 2170],
+    [2184, 2314, 2174],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

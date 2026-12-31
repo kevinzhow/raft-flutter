@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `paneDropOverlay`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `paneDropOverlay`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -14,7 +14,7 @@ class RaftPaneDropOverlayRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root, 'place': place, 'words': words, 'chip': chip};
 }
 
-/// raft-ui recipe `paneDropOverlay` (`dist/components/pane-drop-overlay/pane-drop-overlay.recipe.mjs`, index.mjs:34992).
+/// raft-ui recipe `paneDropOverlay` (`dist/components/pane-drop-overlay/pane-drop-overlay.recipe.mjs`, index.mjs:34997).
 ///
 /// Used by: PaneDropOverlay.
 abstract final class RaftPaneDropOverlayRecipe {
@@ -34,11 +34,11 @@ abstract final class RaftPaneDropOverlayRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2569, 2906, 1480, 1490, 729],
-    [729, 2026, 2778, 2696, 953],
-    [729, 2025, 1518, 2045, 2050, 2478],
-    [2696, 2631, 2643, 2833, 1572, 972, 2850, 2736, 2723],
-    [2569, 2906, 1480, 1490, 1517, 2989],
+    [2573, 2913, 1484, 1494, 733],
+    [733, 2030, 2785, 2703, 957],
+    [733, 2029, 1522, 2049, 2054, 2482],
+    [2703, 2638, 2650, 2840, 1576, 976, 2857, 2743, 2730],
+    [2573, 2913, 1484, 1494, 1521, 2996],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

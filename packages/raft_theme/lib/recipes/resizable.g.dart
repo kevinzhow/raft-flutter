@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `resizable`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `resizable`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -13,7 +13,7 @@ class RaftResizableRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'group': group, 'panel': panel, 'handle': handle};
 }
 
-/// raft-ui recipe `resizable` (`dist/components/resizable/resizable.recipe.mjs`, index.mjs:21995).
+/// raft-ui recipe `resizable` (`dist/components/resizable/resizable.recipe.mjs`, index.mjs:22000).
 ///
 /// Used by: ResizableGroup, ResizableHandle, ResizablePanel.
 abstract final class RaftResizableRecipe {
@@ -33,9 +33,9 @@ abstract final class RaftResizableRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1518, 2782, 2288, 2310, 1120],
-    [2288, 2310],
-    [2669, 2985, 1055, 2897, 2719, 2665, 185, 1518, 2942, 2741, 2045, 2050, 2535, 2567, 904, 862, 880, 1551, 1530, 1533, 1531, 1108, 1118, 1117, 1119, 1113, 2550, 2552, 2551, 993, 916, 859, 887, 925, 921, 913, 870, 1932, 1141, 1539, 1536, 1532, 1109, 1111, 1110, 1112, 1116],
+    [1522, 2789, 2292, 2314, 1124],
+    [2292, 2314],
+    [2676, 2992, 1059, 2904, 2726, 2672, 186, 1522, 2949, 2748, 2049, 2054, 2539, 2571, 908, 866, 884, 1555, 1534, 1537, 1535, 1112, 1122, 1121, 1123, 1117, 2554, 2556, 2555, 997, 920, 863, 891, 929, 925, 917, 874, 1936, 1145, 1543, 1540, 1536, 1113, 1115, 1114, 1116, 1120],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

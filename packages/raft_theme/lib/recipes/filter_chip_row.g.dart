@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `filterChipRow`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `filterChipRow`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -15,7 +15,7 @@ class RaftFilterChipRowRecipeStyle {
     'root': root, 'strip': strip, 'stripContent': stripContent, 'end': end};
 }
 
-/// raft-ui recipe `filterChipRow` (`dist/components/filter-chip/filter-chip.mjs`, index.mjs:31228).
+/// raft-ui recipe `filterChipRow` (`dist/components/filter-chip/filter-chip.mjs`, index.mjs:31233).
 ///
 /// Used by: FilterChipRow.
 abstract final class RaftFilterChipRowRecipe {
@@ -35,10 +35,10 @@ abstract final class RaftFilterChipRowRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1518, 2310, 2045, 1586],
-    [2310, 1519, 2084, 194],
-    [1518, 2971, 2045, 1586, 2642, 173, 164],
-    [1518, 2741, 2045],
+    [1522, 2314, 2049, 1590],
+    [2314, 1523, 2088, 195],
+    [1522, 2978, 2049, 1590, 2649, 174, 165],
+    [1522, 2748, 2049],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

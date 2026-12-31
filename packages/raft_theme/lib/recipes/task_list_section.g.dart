@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `taskListSection`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `taskListSection`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -17,7 +17,7 @@ class RaftTaskListSectionRecipeStyle {
     'panel': panel, 'items': items, 'empty': empty};
 }
 
-/// raft-ui recipe `taskListSection` (`dist/components/task-list/task-list-section.recipe.mjs`, index.mjs:23389).
+/// raft-ui recipe `taskListSection` (`dist/components/task-list/task-list-section.recipe.mjs`, index.mjs:23394).
 ///
 /// Used by: TaskSection, TaskSectionBadge, TaskSectionChevron, TaskSectionCount, TaskSectionEmpty, TaskSectionHeading, TaskSectionItems, TaskSectionPanel, TaskSectionTrigger.
 abstract final class RaftTaskListSectionRecipe {
@@ -41,14 +41,14 @@ abstract final class RaftTaskListSectionRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2788],
-    [1627, 1518, 2970, 2896, 2045, 2858, 2460, 1466, 2302, 2054, 1586, 2696, 1575, 2842, 1568, 2845, 1558],
-    [1518, 2310, 2045, 1586],
-    [2023, 2045, 1586, 2475, 1575, 2842, 1568, 2845, 376],
-    [1573, 2861, 1574, 2845],
-    [2023, 2741, 204, 2045, 2916, 502, 1703, 2334, 198, 2845, 1726],
-    [1299],
-    [2632, 1518, 2292, 2045, 2050, 2648, 2695, 999, 1005, 1014, 2836, 2842, 2845],
+    [2795],
+    [1631, 1522, 2977, 2903, 2049, 2865, 2464, 1470, 2306, 2058, 1590, 2703, 1579, 2849, 1572, 2852, 1562],
+    [1522, 2314, 2049, 1590],
+    [2027, 2049, 1590, 2479, 1579, 2849, 1572, 2852, 378],
+    [1577, 2868, 1578, 2852],
+    [2027, 2748, 205, 2049, 2923, 504, 1707, 2338, 199, 2852, 1730],
+    [1303],
+    [2639, 1522, 2296, 2049, 2054, 2655, 2702, 1003, 1009, 1018, 2843, 2849, 2852],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

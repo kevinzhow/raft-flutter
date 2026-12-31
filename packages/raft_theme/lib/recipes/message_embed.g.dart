@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `messageEmbed`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `messageEmbed`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -43,14 +43,14 @@ abstract final class RaftMessageEmbedRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
     _classPrefix0,
-    [2310, 2632, 2646],
-    [2310],
-    [2665, 2569, 904, 862, 889],
-    [..._classPrefix1, 2155, 2124],
-    [..._classPrefix1, 2159],
+    [2314, 2639, 2653],
+    [2314],
+    [2672, 2573, 908, 866, 893],
+    [..._classPrefix1, 2159, 2128],
+    [..._classPrefix1, 2163],
   ];
-  static const List<int> _classPrefix0 = [1627, 997, 2310, 2858, 2695, 999, 1013, 969, 2460, 1558, 1101, 1098, 1100, 1097, 2371, 2370, 2373, 2372];
-  static const List<int> _classPrefix1 = [..._classPrefix0, 2970];
+  static const List<int> _classPrefix0 = [1631, 1001, 2314, 2865, 2702, 1003, 1017, 973, 2464, 1562, 1105, 1102, 1104, 1101, 2375, 2374, 2377, 2376];
+  static const List<int> _classPrefix1 = [..._classPrefix0, 2977];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

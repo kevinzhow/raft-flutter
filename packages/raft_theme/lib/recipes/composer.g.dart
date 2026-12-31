@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `composer`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `composer`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -17,7 +17,7 @@ class RaftComposerRecipeStyle {
     'meta': meta, 'iconButton': iconButton, 'submit': submit};
 }
 
-/// raft-ui recipe `composer` (`dist/components/composer/composer.recipe.mjs`, index.mjs:18079).
+/// raft-ui recipe `composer` (`dist/components/composer/composer.recipe.mjs`, index.mjs:18084).
 ///
 /// Used by: Composer, ComposerActions, ComposerIconButton, ComposerInput, ComposerMeta, ComposerSubmit, ComposerToolbar.
 abstract final class RaftComposerRecipe {
@@ -41,14 +41,14 @@ abstract final class RaftComposerRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1518, 2970, 1523, 1586, 2478, 2695, 1001, 2632, 2610, 2500, 1012, 969, 2843, 2737, 1924],
-    [2970, 2310, 607],
-    [2086, 2970, 2666, 993, 2460, 1504, 2294, 2627, 1575, 2831, 1574, 2843, 2529],
-    [1518, 2045, 2049, 2355, 1596, 2242],
-    [1518, 2045, 1596],
-    [2765, 2694, 2848, 2267, 2265, 2215, 2210, 1465, 1463, 828, 826, 486],
-    [2694],
-    [2694, 2267, 2265, 2215, 2210],
+    [1522, 2977, 1527, 1590, 2482, 2702, 1005, 2639, 2617, 2504, 1016, 973, 2850, 2744, 1928],
+    [2977, 2314, 609],
+    [2090, 2977, 2673, 997, 2464, 1508, 2298, 2634, 1579, 2838, 1578, 2850, 2533],
+    [1522, 2049, 2053, 2359, 1600, 2246],
+    [1522, 2049, 1600],
+    [2772, 2701, 2855, 2271, 2269, 2219, 2214, 1469, 1467, 832, 830, 488],
+    [2701],
+    [2701, 2271, 2269, 2219, 2214],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

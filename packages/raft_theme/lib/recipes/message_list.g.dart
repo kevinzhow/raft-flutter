@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `messageList`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `messageList`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -27,7 +27,7 @@ class RaftMessageListRecipeStyle {
     'notice': notice, 'historyLimited': historyLimited};
 }
 
-/// raft-ui recipe `messageList` (`dist/components/message-list/message-list.recipe.mjs`, index.mjs:16915).
+/// raft-ui recipe `messageList` (`dist/components/message-list/message-list.recipe.mjs`, index.mjs:16920).
 ///
 /// Used by: MessageList, MessageListDateDivider, MessageListEndFade, MessageListHistoryLimited, MessageListNotice.
 abstract final class RaftMessageListRecipe {
@@ -53,16 +53,16 @@ abstract final class RaftMessageListRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2665, 1822, 2288],
-    [2782, 2288, 2310, 2474],
-    [1518, 2304, 2970, 2310, 1523],
-    [1518, 2719, 2045, 1586, 2634, 2617, 2501],
-    [1519, 2311, 1020, 1013],
-    [2023, 2045, 1573, 2861, 2974, 2845],
-    [2569, 729, 2037, 1025, 2993, 1825, 978, 1579, 2884],
-    [2836, 2620, 2505, 1573, 2861, 2845],
-    [2023, 2045, 1817, 1584, 2687, 2629, 1573, 2861, 2848, 2029, 2033, 501],
-    [2836, 2620, 2505, 1573, 2861, 2848],
+    [2672, 1826, 2292],
+    [2789, 2292, 2314, 2478],
+    [1522, 2308, 2977, 2314, 1527],
+    [1522, 2726, 2049, 1590, 2641, 2624, 2505],
+    [1523, 2315, 1024, 1017],
+    [2027, 2049, 1577, 2868, 2981, 2852],
+    [2573, 733, 2041, 1029, 3000, 1829, 982, 1583, 2891],
+    [2843, 2627, 2509, 1577, 2868, 2852],
+    [2027, 2049, 1821, 1588, 2694, 2636, 1577, 2868, 2855, 2033, 2037, 503],
+    [2843, 2627, 2509, 1577, 2868, 2855],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

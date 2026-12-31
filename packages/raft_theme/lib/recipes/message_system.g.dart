@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `messageSystem`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `messageSystem`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -22,7 +22,7 @@ class RaftMessageSystemRecipeStyle {
     'systemGroupChevron': systemGroupChevron};
 }
 
-/// raft-ui recipe `messageSystem` (`dist/components/system-message/system-message.recipe.mjs`, index.mjs:14991).
+/// raft-ui recipe `messageSystem` (`dist/components/system-message/system-message.recipe.mjs`, index.mjs:14996).
 ///
 /// Used by: SystemMessage, SystemMessageContent, SystemMessageGroup, SystemMessageGroupChevron, SystemMessageGroupDisclosure, SystemMessageGroupHeader, SystemMessageGroupSummary, SystemMessageTime.
 abstract final class RaftMessageSystemRecipe {
@@ -47,14 +47,14 @@ abstract final class RaftMessageSystemRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1518, 2310, 2045, 2050, 1586, 2634, 2620, 2505, 1963, 1573, 2861, 2845, 901, 882, 877, 875, 787, 774, 771, 769],
-    [2741, 2974, 1573, 2861, 2845],
-    [2310, 2920, 2845],
-    [1760],
-    [1518, 2050, 2045, 1586, 2634, 2616, 2183, 1701, 1702, 901, 882, 877, 875, 787, 774, 771, 769],
-    [1627, 2665, 1518, 2170, 2045, 404, 1802, 1584, 2696, 2630, 2641, 1573, 2861, 2845, 1936, 1949, 735, 2460, 1558],
-    [2920],
-    [2758, 2741, 2684, 2916, 2845],
+    [1522, 2314, 2049, 2054, 1590, 2641, 2627, 2509, 1967, 1577, 2868, 2852, 905, 886, 881, 879, 791, 778, 775, 773],
+    [2748, 2981, 1577, 2868, 2852],
+    [2314, 2927, 2852],
+    [1764],
+    [1522, 2054, 2049, 1590, 2641, 2623, 2187, 1705, 1706, 905, 886, 881, 879, 791, 778, 775, 773],
+    [1631, 2672, 1522, 2174, 2049, 406, 1806, 1588, 2703, 2637, 2648, 1577, 2868, 2852, 1940, 1953, 739, 2464, 1562],
+    [2927],
+    [2765, 2748, 2691, 2923, 2852],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

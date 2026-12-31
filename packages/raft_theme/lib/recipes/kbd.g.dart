@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `kbd`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `kbd`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -39,11 +39,11 @@ abstract final class RaftKbdRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [..._classPrefix0, 483, 2313, 2691, 2628, 2861, 2845, 1965, 1964],
-    [2023, 2045, 1584],
-    [..._classPrefix0, 484, 1801, 2318, 2704, 2629, 2860, 2848, 952],
+    [..._classPrefix0, 485, 2317, 2698, 2635, 2868, 2852, 1969, 1968],
+    [2027, 2049, 1588],
+    [..._classPrefix0, 486, 1805, 2322, 2711, 2636, 2867, 2855, 956],
   ];
-  static const List<int> _classPrefix0 = [2569, 2023, 2969, 2741, 2045, 2050, 1584, 2974, 2719, 497, 1573, 1574, 2029, 2033];
+  static const List<int> _classPrefix0 = [2573, 2027, 2976, 2748, 2049, 2054, 1588, 2981, 2726, 499, 1577, 1578, 2033, 2037];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

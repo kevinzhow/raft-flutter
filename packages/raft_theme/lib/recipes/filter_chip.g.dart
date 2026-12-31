@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `filterChip`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `filterChip`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -15,7 +15,7 @@ class RaftFilterChipRecipeStyle {
     'root': root, 'label': label, 'trigger': trigger, 'remove': remove};
 }
 
-/// raft-ui recipe `filterChip` (`dist/components/filter-chip/filter-chip.mjs`, index.mjs:31160).
+/// raft-ui recipe `filterChip` (`dist/components/filter-chip/filter-chip.mjs`, index.mjs:31165).
 ///
 /// Used by: FilterChip, FilterChipLabel, FilterChipRemove, FilterChipTrigger.
 abstract final class RaftFilterChipRecipe {
@@ -35,10 +35,10 @@ abstract final class RaftFilterChipRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2023, 1820, 2310, 2740, 2045, 1585, 2696, 965, 2578, 2516, 1575, 2837, 1576, 2843, 372, 376, 352, 356],
-    [2310, 2920],
-    [2665, 2043, 2023, 1822, 2310, 2045, 189, 1585, 2696, 2599, 2506, 1058, 2719, 2460, 1575, 2837, 1576, 2843, 862, 890, 927, 910, 880, 1931, 731, 835, 1537, 1538, 372, 376, 352, 356, 347, 348, 2546, 2549, 2538, 2548],
-    [2023, 2741, 2045, 2050, 2460, 2704, 2845, 1936, 735, 1540, 1541, 380, 2665, 2763, 766, 772, 2539, 2543, 2544],
+    [2027, 1824, 2314, 2747, 2049, 1589, 2703, 969, 2585, 2520, 1579, 2844, 1580, 2850, 374, 378, 354, 358],
+    [2314, 2927],
+    [2672, 2047, 2027, 1826, 2314, 2049, 190, 1589, 2703, 2606, 2510, 1062, 2726, 2464, 1579, 2844, 1580, 2850, 866, 894, 931, 914, 884, 1935, 735, 839, 1541, 1542, 374, 378, 354, 358, 349, 350, 2550, 2553, 2542, 2552],
+    [2027, 2748, 2049, 2054, 2464, 2711, 2852, 1940, 739, 1544, 1545, 382, 2672, 2770, 770, 776, 2543, 2547, 2548],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

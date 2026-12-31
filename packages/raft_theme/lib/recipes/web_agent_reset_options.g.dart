@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `webAgentResetOptions`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `webAgentResetOptions`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -38,12 +38,12 @@ abstract final class RaftWebAgentResetOptionsRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1582],
-    [1518, 2290, 2047, 1588, 2648],
-    [2741],
-    [1518, 2310, 1523, 1583],
-    [2868, 1576, 2843],
-    [2842, 1574, 2848],
+    [1586],
+    [1522, 2294, 2051, 1592, 2655],
+    [2748],
+    [1522, 2314, 1527, 1587],
+    [2875, 1580, 2850],
+    [2849, 1578, 2855],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

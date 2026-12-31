@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `searchEntity`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `searchEntity`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -21,7 +21,7 @@ class RaftSearchEntityRecipeStyle {
     'entityTitle': entityTitle, 'entityDescription': entityDescription};
 }
 
-/// raft-ui recipe `searchEntity` (`dist/components/search/search-entity.recipe.mjs`, index.mjs:26905).
+/// raft-ui recipe `searchEntity` (`dist/components/search/search-entity.recipe.mjs`, index.mjs:26910).
 ///
 /// Used by: SearchEntityResult, SearchEntityResultActivity, SearchEntityResultContent, SearchEntityResultHeader, SearchEntityResultIcon, SearchEntityResultLeading, SearchEntityResultSubtitle, SearchEntityResultTitle.
 abstract final class RaftSearchEntityRecipe {
@@ -46,14 +46,14 @@ abstract final class RaftSearchEntityRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1518, 2310, 2970, 2045, 1588, 2858, 2701, 1000, 2843, 2305, 2659, 2078, 2665, 2043, 993, 2737, 2460, 529, 530, 531, 2208, 528, 2590, 2525, 904, 862, 927, 872, 880, 893, 905, 896, 908, 873, 2384, 2383, 2385, 2381, 2382, 1466, 1126, 1138, 1537, 1538],
-    [2665, 1518, 2741],
-    [1518, 2045, 2050, 2465, 2771, 2694, 952, 2848, 502],
-    [729, 2022, 2741, 2673, 1030, 2775, 2690, 1001, 1018, 982, 2735],
-    [2310, 1519, 1518, 1523, 1583],
-    [1518, 2310, 2045, 1586],
-    [2920, 1575, 2831, 1576, 2843, 1368],
-    [997, 2920, 2833, 2848, 1368],
+    [1522, 2314, 2977, 2049, 1592, 2865, 2708, 1004, 2850, 2309, 2666, 2082, 2672, 2047, 997, 2744, 2464, 531, 532, 533, 2212, 530, 2597, 2529, 908, 866, 931, 876, 884, 897, 909, 900, 912, 877, 2388, 2387, 2389, 2385, 2386, 1470, 1130, 1142, 1541, 1542],
+    [2672, 1522, 2748],
+    [1522, 2049, 2054, 2469, 2778, 2701, 956, 2855, 504],
+    [733, 2026, 2748, 2680, 1034, 2782, 2697, 1005, 1022, 986, 2742],
+    [2314, 1523, 1522, 1527, 1587],
+    [1522, 2314, 2049, 1590],
+    [2927, 1579, 2838, 1580, 2850, 1372],
+    [1001, 2927, 2840, 2855, 1372],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

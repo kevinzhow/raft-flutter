@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `dialogSheet`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `dialogSheet`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -42,15 +42,15 @@ abstract final class RaftDialogSheetRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1517, 2037, 2895, 1025, 2070, 2970, 2173, 2917, 1772, 2094, 2701, 2705, 2592, 2527, 2910, 1488, 1494, 1296, 1439, 1305, 2334],
-    [2914, 1484, 1494, 1296, 1434, 1300, 2334],
-    [1518, 1775, 2741, 2045, 1586, 2634, 2605, 1002, 1014],
-    [2310, 1519, 2920],
-    [1518, 2741, 2045, 1495],
-    [2288, 1052, 2634, 2611, 1515, 2503],
-    [997, 2470],
-    [2348, 1495, 2866, 1575, 2842, 2848],
-    [2970],
+    [1521, 2041, 2902, 1029, 2074, 2977, 2177, 2924, 1776, 2098, 2708, 2712, 2599, 2531, 2917, 1492, 1498, 1300, 1443, 1309, 2338],
+    [2921, 1488, 1498, 1300, 1438, 1304, 2338],
+    [1522, 1779, 2748, 2049, 1590, 2641, 2612, 1006, 1018],
+    [2314, 1523, 2927],
+    [1522, 2748, 2049, 1499],
+    [2292, 1056, 2641, 2618, 1519, 2507],
+    [1001, 2474],
+    [2352, 1499, 2873, 1579, 2849, 2855],
+    [2977],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `formSection`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `formSection`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -36,11 +36,11 @@ abstract final class RaftFormSectionRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1518, 1523, 1580, 2658, 1512, 679, 678],
-    [1518, 2310, 1523, 1583],
-    [1518, 2310, 2045, 1586],
-    [2081, 2310, 1519, 1575, 2842, 1568, 2848],
-    [2081, 1575, 2842, 2845],
+    [1522, 1527, 1584, 2665, 1516, 683, 682],
+    [1522, 2314, 1527, 1587],
+    [1522, 2314, 2049, 1590],
+    [2085, 2314, 1523, 1579, 2849, 1572, 2855],
+    [2085, 1579, 2849, 2852],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

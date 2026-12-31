@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `textSelectionToolbar`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `textSelectionToolbar`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -34,9 +34,9 @@ abstract final class RaftTextSelectionToolbarRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1518, 2310, 2045, 2719, 1584, 2466, 2695, 2476, 2837, 1568, 973, 2677, 2681, 2679, 2736],
-    [1518, 2741, 2045, 1585, 2460, 1802, 2694, 2231, 2266, 2631, 2974, 2843, 1936, 735, 1558, 503, 499, 517],
-    [2972, 2741, 1799, 976],
+    [1522, 2314, 2049, 2726, 1588, 2470, 2702, 2480, 2844, 1572, 977, 2684, 2688, 2686, 2743],
+    [1522, 2748, 2049, 1589, 2464, 1806, 2701, 2235, 2270, 2638, 2981, 2850, 1940, 739, 1562, 505, 501, 519],
+    [2979, 2748, 1803, 980],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

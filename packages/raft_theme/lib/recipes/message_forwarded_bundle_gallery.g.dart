@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `messageForwardedBundleGallery`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `messageForwardedBundleGallery`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -20,7 +20,7 @@ class RaftMessageForwardedBundleGalleryRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root, 'row': row, 'tile': tile};
 }
 
-/// raft-ui recipe `messageForwardedBundleGallery` (`dist/components/message-forwarded-bundle/message-forwarded-bundle.recipe.mjs`, index.mjs:16213).
+/// raft-ui recipe `messageForwardedBundleGallery` (`dist/components/message-forwarded-bundle/message-forwarded-bundle.recipe.mjs`, index.mjs:16218).
 ///
 /// Used by: MessageForwardedBundleGallery, MessageForwardedBundleGalleryTile.
 abstract final class RaftMessageForwardedBundleGalleryRecipe {
@@ -41,12 +41,12 @@ abstract final class RaftMessageForwardedBundleGalleryRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [214, 2970, 2310],
-    [1611, 1586],
-    [452, 456, 454],
-    [1611, 1586, 1612, 850, 262],
-    [1611, 1586, 1613, 850, 262],
-    [1611, 1586, 1614, 849, 261],
+    [215, 2977, 2314],
+    [1615, 1590],
+    [454, 458, 456],
+    [1615, 1590, 1616, 854, 263],
+    [1615, 1590, 1617, 854, 263],
+    [1615, 1590, 1618, 853, 262],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `input`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `input`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -40,7 +40,7 @@ abstract final class RaftInputRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1816, 2970, 2632, 2641, 1571, 2841, 1570, 2460, 2686, 1001, 1012, 969, 2843, 2529, 2737, 2915, 1487, 1493, 1558, 1360, 1467, 1464, 1461, 1477, 1473],
+    [1820, 2977, 2639, 2648, 1575, 2848, 1574, 2464, 2693, 1005, 1016, 973, 2850, 2533, 2744, 2922, 1491, 1497, 1562, 1364, 1471, 1468, 1465, 1481, 1477],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

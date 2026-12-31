@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `selectionToolbar`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `selectionToolbar`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -19,7 +19,7 @@ class RaftSelectionToolbarRecipeStyle {
     'action': action, 'actionLabel': actionLabel, 'actionChevron': actionChevron, 'more': more, 'close': close};
 }
 
-/// raft-ui recipe `selectionToolbar` (`dist/components/selection-toolbar/selection-toolbar.recipe.mjs`, index.mjs:29910).
+/// raft-ui recipe `selectionToolbar` (`dist/components/selection-toolbar/selection-toolbar.recipe.mjs`, index.mjs:29915).
 ///
 /// Used by: SelectionToolbar, SelectionToolbarAction, SelectionToolbarActions, SelectionToolbarClose, SelectionToolbarCount, SelectionToolbarCountValue, SelectionToolbarDock, SelectionToolbarHint, SelectionToolbarMore.
 abstract final class RaftSelectionToolbarRecipe {
@@ -44,20 +44,20 @@ abstract final class RaftSelectionToolbarRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2569, 729, 2037, 1025, 2990, 1518, 2050, 2635, 2495, 170],
-    [2969, 1582, 2228, 1775, 2623, 2641, 163, 2203, 2695, 973, 2677, 2681, 2736, 2719, 11, 2198, 90, 93],
-    [2741, 2576, 2515, 2261, 2974, 2833, 1568, 2843, 2802],
-    [1573],
-    [2741, 2578, 2974, 2834, 2845, 1317],
-    [1582, 2228],
-    [..._classPrefix0, 2254, 2252, 2224, 2223, 1319, 1465, 1463, 828, 826, 2246, 2245, 2244, 2243],
-    [2784, 2247, 2234],
-    [183, 1925, 2758, 2222, 2233],
-    [1925, 1325, 482, 2207, 2743, 2626, 784, 2685, 2266, 2271],
-    [482, 2743, 784, 2685, 2266],
-    [..._classPrefix0, 2252, 2224, 2223, 1319, 1465, 1463, 828, 826, 2246, 2245, 2244, 2243, 2253],
+    [2573, 733, 2041, 1029, 2997, 1522, 2054, 2642, 2499, 171],
+    [2976, 1586, 2232, 1779, 2630, 2648, 164, 2207, 2702, 977, 2684, 2688, 2743, 2726, 11, 2202, 90, 93],
+    [2748, 2583, 2519, 2265, 2981, 2840, 1572, 2850, 2809],
+    [1577],
+    [2748, 2585, 2981, 2841, 2852, 1321],
+    [1586, 2232],
+    [..._classPrefix0, 2258, 2256, 2228, 2227, 1323, 1469, 1467, 832, 830, 2250, 2249, 2248, 2247],
+    [2791, 2251, 2238],
+    [184, 1929, 2765, 2226, 2237],
+    [1929, 1329, 484, 2211, 2750, 2633, 788, 2692, 2270, 2275],
+    [484, 2750, 788, 2692, 2270],
+    [..._classPrefix0, 2256, 2228, 2227, 1323, 1469, 1467, 832, 830, 2250, 2249, 2248, 2247, 2257],
   ];
-  static const List<int> _classPrefix0 = [482, 2207, 2743, 2050, 2626, 784, 2685, 2266, 2274];
+  static const List<int> _classPrefix0 = [484, 2211, 2750, 2054, 2633, 788, 2692, 2270, 2278];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

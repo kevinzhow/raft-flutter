@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `composerRoot`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `composerRoot`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -13,7 +13,7 @@ class RaftComposerRootRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'base': base};
 }
 
-/// raft-ui recipe `composerRoot` (`dist/components/composer/composer-root.mjs`, index.mjs:18576).
+/// raft-ui recipe `composerRoot` (`dist/components/composer/composer-root.mjs`, index.mjs:18581).
 ///
 /// Used by: ComposerRoot.
 abstract final class RaftComposerRootRecipe {
@@ -33,7 +33,7 @@ abstract final class RaftComposerRootRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2665, 1518, 2970, 1523, 1586],
+    [2672, 1522, 2977, 1527, 1590],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

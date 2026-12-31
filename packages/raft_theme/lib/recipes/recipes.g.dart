@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.118.0 dist/index.mjs (sha256 761c9215b867f8a0),
+// Source: raft-ui 0.119.1 dist/index.mjs (sha256 f573df65e784d3a8),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Barrel and registry.
 // ignore_for_file: type=lint
 

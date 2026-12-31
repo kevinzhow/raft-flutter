@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `paneGrid`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `paneGrid`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -27,7 +27,7 @@ class RaftPaneGridRecipeStyle {
     'maximizedRoot': maximizedRoot, 'maximizedCell': maximizedCell, 'cell': cell};
 }
 
-/// raft-ui recipe `paneGrid` (`dist/components/pane-grid/pane-grid.recipe.mjs`, index.mjs:34897).
+/// raft-ui recipe `paneGrid` (`dist/components/pane-grid/pane-grid.recipe.mjs`, index.mjs:34902).
 ///
 /// Used by: PaneGrid.
 abstract final class RaftPaneGridRecipe {
@@ -52,16 +52,16 @@ abstract final class RaftPaneGridRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1518, 2782, 2288, 2310],
-    [2665, 2288, 2310, 1523, 2465],
-    [2665, 1518, 1523, 2465],
-    [2665, 1518, 1523, 2465, 1014],
-    [2665, 2288, 2310, 1523, 2465, 1518, 1519],
-    [2665, 2288, 2310, 1523, 2465, 1518, 2741],
-    [2665, 2288, 2310, 1523, 2465, 1925],
-    [2665, 1518, 1523, 2465, 1014, 1010],
-    [1518, 2782, 2288, 2310, 1523],
-    [2665, 1518, 1523, 2465, 1014, 1020],
+    [1522, 2789, 2292, 2314],
+    [2672, 2292, 2314, 1527, 2469],
+    [2672, 1522, 1527, 2469],
+    [2672, 1522, 1527, 2469, 1018],
+    [2672, 2292, 2314, 1527, 2469, 1522, 1523],
+    [2672, 2292, 2314, 1527, 2469, 1522, 2748],
+    [2672, 2292, 2314, 1527, 2469, 1929],
+    [2672, 1522, 1527, 2469, 1018, 1014],
+    [1522, 2789, 2292, 2314, 1527],
+    [2672, 1522, 1527, 2469, 1018, 1024],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

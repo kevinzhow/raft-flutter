@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `toggleGroup`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `toggleGroup`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -33,9 +33,9 @@ abstract final class RaftToggleGroupRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2023, 2170, 2045, 1114, 1115, 1120, 1121, 1592, 2688, 952, 2483],
-    [2023, 1820, 2310, 2741, 2045, 2050, 1585, 2974, 2457, 2461, 2463, 1474, 1281, 497, 499, 2696, 1001, 1023, 993, 2632, 1575, 2833, 1576, 2848, 485, 1936, 735, 2719, 1398, 1397, 1399, 1403, 1401, 1402, 1400, 1394, 1395, 1558, 1285, 1288, 1284],
-    [2920],
+    [2027, 2174, 2049, 1118, 1119, 1124, 1125, 1596, 2695, 956, 2487],
+    [2027, 1824, 2314, 2748, 2049, 2054, 1589, 2981, 2461, 2465, 2467, 1478, 1285, 499, 501, 2703, 1005, 1027, 997, 2639, 1579, 2840, 1580, 2855, 487, 1940, 739, 2726, 1402, 1401, 1403, 1407, 1405, 1406, 1404, 1398, 1399, 1562, 1289, 1292, 1288],
+    [2927],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

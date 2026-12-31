@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `messageFooter`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `messageFooter`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -22,7 +22,7 @@ class RaftMessageFooterRecipeStyle {
     'badgeSeparator': badgeSeparator};
 }
 
-/// raft-ui recipe `messageFooter` (`dist/components/message-item/message-footer.recipe.mjs`, index.mjs:14392).
+/// raft-ui recipe `messageFooter` (`dist/components/message-item/message-footer.recipe.mjs`, index.mjs:14397).
 ///
 /// Used by: MessageItemBadge, MessageItemBadgeSeparator, MessageItemReadReceipt, MessageItemSavedIndicator.
 abstract final class RaftMessageFooterRecipe {
@@ -47,15 +47,15 @@ abstract final class RaftMessageFooterRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [..._classPrefix0, 2842, 1568, 2848, 1945, 738, 2460, 1558, 2050, 2475, 2765, 2696, 993, 513, 517],
-    [2328, 2023, 2741, 2045, 1584, 2974, 499, 1809, 1573, 2861, 2845, 501],
-    [..._classPrefix1, 2848, 952, 1945, 738, 502],
-    [2853],
-    [..._classPrefix0, 1801, 2694, 2586, 2522, 2842, 1568, 2848, 952, 1945, 738, 2460, 1558, 502, 516],
-    [..._classPrefix1, 952, 1945, 738, 502, 2843],
+    [..._classPrefix0, 2849, 1572, 2855, 1949, 742, 2464, 1562, 2054, 2479, 2772, 2703, 997, 515, 519],
+    [2332, 2027, 2748, 2049, 1588, 2981, 501, 1813, 1577, 2868, 2852, 503],
+    [..._classPrefix1, 2855, 956, 1949, 742, 504],
+    [2860],
+    [..._classPrefix0, 1805, 2701, 2593, 2526, 2849, 1572, 2855, 956, 1949, 742, 2464, 1562, 504, 518],
+    [..._classPrefix1, 956, 1949, 742, 504, 2850],
   ];
-  static const List<int> _classPrefix0 = [2023, 2310, 2170, 2045, 1584, 2465, 2974, 2719, 499];
-  static const List<int> _classPrefix1 = [2023, 2310, 2170, 2045, 2465, 2974, 2719, 499, 1801, 1584, 2694, 1000, 2630, 2737, 2842, 1568];
+  static const List<int> _classPrefix0 = [2027, 2314, 2174, 2049, 1588, 2469, 2981, 2726, 501];
+  static const List<int> _classPrefix1 = [2027, 2314, 2174, 2049, 2469, 2981, 2726, 501, 1805, 1588, 2701, 1004, 2637, 2744, 2849, 1572];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

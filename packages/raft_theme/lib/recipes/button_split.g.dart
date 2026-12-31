@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `buttonSplit`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `buttonSplit`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -33,7 +33,7 @@ abstract final class RaftButtonSplitRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2665, 2043, 2023, 2741, 2048, 2696, 2682, 1440, 1181],
+    [2672, 2047, 2027, 2748, 2052, 2703, 2689, 1444, 1185],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `pickerTriggerButton`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `pickerTriggerButton`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -33,7 +33,7 @@ abstract final class RaftPickerTriggerButtonRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2665, 2023, 1820, 2741, 2045, 2050, 766, 782, 756, 2219, 2974, 2719, 2458, 2461, 2463, 1553, 1474, 1478, 1876, 1873, 497, 499, 70, 1585, 2696, 1000, 993, 2631, 2641, 1575, 2837, 1576, 2848, 2029, 2034, 1936, 735, 1335, 1343, 1340, 1338, 1339, 1332, 836, 1333, 1334, 1365, 1366, 1558, 1461, 1477, 1470, 1469, 484, 492, 77, 76, 1456, 1273, 411, 412, 413],
+    [2672, 2027, 1824, 2748, 2049, 2054, 770, 786, 760, 2223, 2981, 2726, 2462, 2465, 2467, 1557, 1478, 1482, 1880, 1877, 499, 501, 70, 1589, 2703, 1004, 997, 2638, 2648, 1579, 2844, 1580, 2855, 2033, 2038, 1940, 739, 1339, 1347, 1344, 1342, 1343, 1336, 840, 1337, 1338, 1369, 1370, 1562, 1465, 1481, 1474, 1473, 486, 494, 77, 76, 1460, 1277, 413, 414, 415],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

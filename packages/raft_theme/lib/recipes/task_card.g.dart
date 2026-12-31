@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `taskCard`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `taskCard`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -17,7 +17,7 @@ class RaftTaskCardRecipeStyle {
     'legacy': legacy, 'title': title, 'description': description};
 }
 
-/// raft-ui recipe `taskCard` (`dist/components/task-card/task-card.recipe.mjs`, index.mjs:22880).
+/// raft-ui recipe `taskCard` (`dist/components/task-card/task-card.recipe.mjs`, index.mjs:22885).
 ///
 /// Used by: TaskCard, TaskCardBody, TaskCardChannel, TaskCardLegacy, TaskCardMeta, TaskCardNumber, TaskCardRow, TaskCardSubtitle, TaskCardTitle.
 abstract final class RaftTaskCardRecipe {
@@ -41,15 +41,15 @@ abstract final class RaftTaskCardRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2665, 2970, 2858, 1099, 1075, 1078, 1633, 2333, 2334, 2695, 999, 1013, 969, 2479, 2843, 2737, 1101, 1098, 1071, 1074, 1632],
-    [1518, 2310, 2047, 1586],
-    [2310, 1519],
-    [1518, 2310, 1525, 2045, 1586, 2179],
-    [2310, 2920, 1573, 2861, 1574, 2845],
-    [2741, 1573, 2861, 1574, 2845],
-    [2741, 2023, 1817, 2045, 2687, 2629, 2641, 2029, 2033, 1573, 2861, 1574, 2848],
-    [2076, 2980, 2831, 1576, 2843, 1955],
-    [2075, 2980, 2344, 2833, 2848, 1955],
+    [2672, 2977, 2865, 1103, 1079, 1082, 1637, 2337, 2338, 2702, 1003, 1017, 973, 2483, 2850, 2744, 1105, 1102, 1075, 1078, 1636],
+    [1522, 2314, 2051, 1590],
+    [2314, 1523],
+    [1522, 2314, 1529, 2049, 1590, 2183],
+    [2314, 2927, 1577, 2868, 1578, 2852],
+    [2748, 1577, 2868, 1578, 2852],
+    [2748, 2027, 1821, 2049, 2694, 2636, 2648, 2033, 2037, 1577, 2868, 1578, 2855],
+    [2080, 2987, 2838, 1580, 2850, 1959],
+    [2079, 2987, 2348, 2840, 2855, 1959],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

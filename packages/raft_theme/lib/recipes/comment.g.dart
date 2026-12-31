@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `comment`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `comment`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -21,7 +21,7 @@ class RaftCommentRecipeStyle {
     'entryAuthor': entryAuthor, 'entryTime': entryTime, 'entryBody': entryBody, 'marker': marker};
 }
 
-/// raft-ui recipe `comment` (`dist/components/comment/comment.recipe.mjs`, index.mjs:29480).
+/// raft-ui recipe `comment` (`dist/components/comment/comment.recipe.mjs`, index.mjs:29485).
 ///
 /// Used by: CommentCard, CommentCardMeta, CommentCardQuote, CommentCardTrigger, CommentEntry, CommentEntryAuthor, CommentEntryBody, CommentEntryHeader, CommentEntryTime, CommentMargin, CommentMarginItem, CommentMarker.
 abstract final class RaftCommentRecipe {
@@ -46,19 +46,19 @@ abstract final class RaftCommentRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2665, 2310],
-    [729, 2037, 2886, 1248, 1246, 1247, 2334, 1243],
-    [2665, 1518, 2310, 1523, 1586, 2695, 999, 1013, 2479, 969, 2843, 2737, 2460, 1224, 1225, 1231, 1240],
-    [729, 180, 2993, 1058, 2695, 1000, 993, 2475, 1937, 735, 2460, 1558],
-    [2784],
-    [1518, 2310, 2045, 1584, 1575, 2834, 2845, 502, 499, 703, 699, 698, 708, 710, 701, 711, 705, 709, 707, 706],
-    [1518, 2310, 1523, 1584, 674],
-    [1518, 2310, 2045, 1585, 84],
-    [2310, 2920, 2868, 1568, 2843],
-    [2741, 2974, 1573, 2861, 2802, 2845],
-    [2980, 2721, 2833, 2843, 2724],
-    [2665, 2023, 1801, 2741, 2045, 1584, 806, 2974, 2719, 2694, 999, 1013, 2641, 2600, 2507, 1573, 2861, 1568, 2802, 2843, 969, 1058, 1945, 738, 1224, 1225, 1222, 1233, 1232, 1387, 1388, 1384, 1392, 1391, 2460, 1558, 766, 751, 758],
-    [2980, 2721, 2833, 2843, 2724, 2075],
+    [2672, 2314],
+    [733, 2041, 2893, 1252, 1250, 1251, 2338, 1247],
+    [2672, 1522, 2314, 1527, 1590, 2702, 1003, 1017, 2483, 973, 2850, 2744, 2464, 1228, 1229, 1235, 1244],
+    [733, 181, 3000, 1062, 2702, 1004, 997, 2479, 1941, 739, 2464, 1562],
+    [2791],
+    [1522, 2314, 2049, 1588, 1579, 2841, 2852, 504, 501, 707, 703, 702, 712, 714, 705, 715, 709, 713, 711, 710],
+    [1522, 2314, 1527, 1588, 678],
+    [1522, 2314, 2049, 1589, 84],
+    [2314, 2927, 2875, 1572, 2850],
+    [2748, 2981, 1577, 2868, 2809, 2852],
+    [2987, 2728, 2840, 2850, 2731],
+    [2672, 2027, 1805, 2748, 2049, 1588, 810, 2981, 2726, 2701, 1003, 1017, 2648, 2607, 2511, 1577, 2868, 1572, 2809, 2850, 973, 1062, 1949, 742, 1228, 1229, 1226, 1237, 1236, 1391, 1392, 1388, 1396, 1395, 2464, 1562, 770, 755, 762],
+    [2987, 2728, 2840, 2850, 2731, 2079],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `buttonSplitMenu`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `buttonSplitMenu`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -49,10 +49,10 @@ abstract final class RaftButtonSplitMenuRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2310, 2702, 2626, 2676, 1561, 781, 1390, 2950, 750],
-    [2310, 2702, 2626, 2676, 1561, 781, 1390, 2952, 2273, 749, 2217],
-    [2310, 2702, 2626, 2676, 1561, 781, 1389, 2950, 750],
-    [2310, 2702, 2626, 2676, 1561, 781, 1389, 2952, 2273, 749, 2217],
+    [2314, 2709, 2633, 2683, 1565, 785, 1394, 2957, 754],
+    [2314, 2709, 2633, 2683, 1565, 785, 1394, 2959, 2277, 753, 2221],
+    [2314, 2709, 2633, 2683, 1565, 785, 1393, 2957, 754],
+    [2314, 2709, 2633, 2683, 1565, 785, 1393, 2959, 2277, 753, 2221],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `taskDnd`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `taskDnd`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -14,7 +14,7 @@ class RaftTaskDndRecipeStyle {
     'draggable': draggable, 'overlay': overlay, 'placeholder': placeholder};
 }
 
-/// raft-ui recipe `taskDnd` (`dist/components/task-dnd/task-dnd.recipe.mjs`, index.mjs:23051).
+/// raft-ui recipe `taskDnd` (`dist/components/task-dnd/task-dnd.recipe.mjs`, index.mjs:23056).
 ///
 /// Used by: TaskDragOverlay, TaskDraggable, TaskDropPlaceholder.
 abstract final class RaftTaskDndRecipe {
@@ -34,9 +34,9 @@ abstract final class RaftTaskDndRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1764, 2665, 2043, 1056, 2896, 2719, 639, 737, 2460, 1081, 1080, 1072, 1077, 2695, 1558],
-    [1763, 2569, 2782, 2692],
-    [1925, 2970, 2741, 1782, 2695, 1084],
+    [1768, 2672, 2047, 1060, 2903, 2726, 641, 741, 2464, 1085, 1084, 1076, 1081, 2702, 1562],
+    [1767, 2573, 2789, 2699],
+    [1929, 2977, 2748, 1786, 2702, 1088],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `textLinkVariants`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `textLinkVariants`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -44,13 +44,13 @@ abstract final class RaftTextLinkRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
     _classPrefix1,
-    [..._classPrefix1, 1035, 820, 833, 821],
+    [..._classPrefix1, 1039, 824, 837, 825],
     _classPrefix2,
-    [..._classPrefix2, 1035, 820, 833, 821],
+    [..._classPrefix2, 1039, 824, 837, 825],
   ];
-  static const List<int> _classPrefix0 = [2690, 1452, 2923, 2394, 2460, 1558, 1467, 1477];
-  static const List<int> _classPrefix1 = [..._classPrefix0, 1572, 2848, 1949];
-  static const List<int> _classPrefix2 = [..._classPrefix0, 1576, 2843];
+  static const List<int> _classPrefix0 = [2697, 1456, 2930, 2398, 2464, 1562, 1471, 1481];
+  static const List<int> _classPrefix1 = [..._classPrefix0, 1576, 2855, 1953];
+  static const List<int> _classPrefix2 = [..._classPrefix0, 1580, 2850];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [
