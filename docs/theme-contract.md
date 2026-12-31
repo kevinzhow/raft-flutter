@@ -1026,10 +1026,11 @@ Select 的半粗字重；弹出菜单也保留同一形态。
 | `space.fieldGap` | 6 | 6 | 4 |
 | `space.fieldLabelAccessoryOutset` | 7 | 0 | 0 |
 | `size.fieldInput` | 44 | 38 | 44 |
-| `size.fieldSelect` | 44 | 36 | 44 |
 
 Brutal 深色完整沿用 Elegant 深色，包括 6px 间距。`size.fieldInput`
-与 `size.fieldSelect` 是组合控件实测外高；原有 `size.field` 保持通用旧字段的含义。
+是组合控件实测外高；原有 `size.field` 保持通用旧字段的含义。字段形态的
+Select 高度由生成的 `select` recipe 决定（手机 44，指针+宽度≥768 时 34），
+不再另设 `size.fieldSelect` 覆盖。
 
 `foreground-field-label`：Raft 引用 foreground-muted；Elegant 浅色与
 Brutal 浅色引用 foreground-strong，Elegant 深色引用 foreground-hint。

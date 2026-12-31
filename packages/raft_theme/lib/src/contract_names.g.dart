@@ -582,7 +582,6 @@ const Set<String> raftGeometryTokens = {
   'size.emptyGlyph',
   'size.field',
   'size.fieldInput',
-  'size.fieldSelect',
   'size.menuActionRow',
   'size.menuActionRowCompact',
   'size.menuPopupMin',
