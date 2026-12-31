@@ -64,6 +64,17 @@ class LevelTests(unittest.TestCase):
         self.assertTrue(levels.is_fast_page('screens.auth.login'))
         self.assertFalse(levels.is_fast_page('components.ext-settings.billing.page.brutal'))
 
+    def test_fast_components_cover_runtime_form_and_create_agent(self):
+        for case_id in (
+            'components.runtime-form.create.claude',
+            'components.runtime-form.kitchen-sink.choices',
+            'components.members.create-agent.dialog',
+            'components.dialogs.desktop.runtime-form-create-claude.brutal',
+            'components.dialogs.desktop.create-agent.brutal',
+        ):
+            self.assertTrue(levels.is_fast_component(case_id), case_id)
+        self.assertFalse(levels.is_fast_component('components.ui.button.states'))
+
 
 class RegressTests(unittest.TestCase):
     def test_explicit_selection_requires_its_reference(self):

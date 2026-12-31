@@ -68,15 +68,16 @@ def node_env():
     return env
 
 
-def cli(*args, log=None):
+def cli(*args, log=None, fatal=True):
     cmd = ['node', str(VT / 'src/cli.mjs'), *args, '--manifest', 'shared']
     print('+', ' '.join(cmd), flush=True)
     with (open(log, 'a') if log else open(os.devnull, 'w')) as sink:
         result = subprocess.run(cmd, cwd=VT, env=node_env(),
                                 stdout=sink if log else None, stderr=subprocess.STDOUT if log else None)
-    if result.returncode != 0:
+    if result.returncode != 0 and fatal:
         sys.exit(f'official CLI failed: {" ".join(args)} (exit {result.returncode})'
                  + (f'; see {log}' if log else ''))
+    return result.returncode
 
 
 def reference_only_case(case):
@@ -457,6 +458,15 @@ def prepare_react_provider():
     spec = patch_exactly_once(spec, f'fontSource: {json.dumps(font_source)},',
         '...(baselineRepair ? { baselineRepair } : {}),\n          '
         f'fontSource: {json.dumps(font_source)},', 'baseline repair metadata')
+    # The titlebar fixture loads four app iframes one after another (the
+    # browser's request budget cannot take all four at once). A cold Vite
+    # dev server made the third and fourth iframes run past Playwright's 30 s
+    # test timeout even though the fixture itself becomes ready; give this
+    # one multi-iframe case enough time to finish the sequence.
+    spec = patch_exactly_once(spec, '      if (alignAuditEnabled) test.setTimeout(180_000);',
+        '      if (alignAuditEnabled) test.setTimeout(180_000);\n'
+        '      if (visualCase.id === "components.home.titlebar.states") test.setTimeout(90_000);',
+        'titlebar multi-iframe timeout')
     (REACT_GEN / 'react-provider.spec.ts').write_text(spec + SPEC_APPENDIX + BASELINE_REPAIR_GUARD)
     # Same module type as the upstream package (packages/visual-testing is ESM).
     (REACT_GEN / 'package.json').write_text(json.dumps({'type': json.loads((VT / 'package.json').read_text())['type']}) + '\n')
@@ -528,7 +538,10 @@ def run_react_production_fonts(case_ids, log, text_render='android'):
     with open(log, 'a') as sink:
         r = subprocess.run(cmd, cwd=RAFT_SOURCE / 'packages/web', env=env, stdout=sink, stderr=subprocess.STDOUT)
     if r.returncode != 0:
-        sys.exit(f'react provider (production fonts) failed (exit {r.returncode}); see {log}')
+        # One failed capture must not discard every other Web capture: the
+        # caller records it as missing and the run still fails at the end.
+        print(f'react provider (production fonts) failed (exit {r.returncode}); see {log}', file=sys.stderr)
+    return r.returncode
 
 
 def react_capture(cases, refresh, fonts='production', text_render='android'):
@@ -540,7 +553,7 @@ def react_capture(cases, refresh, fonts='production', text_render='android'):
                 and not capture_is_current(react_dir / f"{c['id']}.metadata.json", repair))]
     if not need:
         print(f'react: cached captures for all {len(cases)} selected cases ({react_dir})')
-        return
+        return False
     log = OUT / 'react-capture.log'
     log.write_text('')
     print(f'react: capturing {len(need)} case(s); log {log}')
@@ -548,12 +561,17 @@ def react_capture(cases, refresh, fonts='production', text_render='android'):
                  if (record := preserve_capture(react_dir, OUT / 'react-baseline-history', case_id))]
     if preserved:
         (OUT / 'baseline-repair-preservation.json').write_text(json.dumps(preserved, indent=2) + '\n')
+    # A failed capture must be listed as missing, never pass on a stale image.
+    for case_id in need:
+        for suffix in ('.png', '.metadata.json'):
+            (react_dir / f'{case_id}{suffix}').unlink(missing_ok=True)
     # The official provider; --case limits it to the cases that need capture.
     if fonts == 'upstream':
         # The unmodified official provider (Space Grotesk stub for raft-ui's URL).
-        cli('capture', '--providers', 'react', '--webPort', WEB_PORT, '--case', ','.join(need), log=log)
+        failed = cli('capture', '--providers', 'react', '--webPort', WEB_PORT,
+                     '--case', ','.join(need), log=log, fatal=False) != 0
     else:
-        run_react_production_fonts(need, log, text_render)
+        failed = run_react_production_fonts(need, log, text_render) != 0
     (OUT / 'react-source.json').write_text(json.dumps({
         'fonts': fonts,
         'textRender': text_render if fonts == 'production' else 'upstream-default',
@@ -562,6 +580,7 @@ def react_capture(cases, refresh, fonts='production', text_render='android'):
         'dirtyFiles': git(RAFT_SOURCE, 'status', '--short').splitlines(),
         'capturedAt': dt.datetime.now(dt.timezone.utc).isoformat(),
     }, indent=2))
+    return failed
 
 
 # Expanded-reporter markers emitted only after Flutter's TestCommand finishes
@@ -747,7 +766,7 @@ def cmd_run(a):
     chosen = select(cases, a.cases)
     if not chosen:
         sys.exit(f'no default cases match {a.cases!r}')
-    react_capture(chosen, a.refresh_react, a.react_fonts, a.react_text_render)
+    react_failed = bool(react_capture(chosen, a.refresh_react, a.react_fonts, a.react_text_render))
     flutter_failed = 0
     if not a.skip_flutter:
         flutter_failed = flutter_capture(chosen, a.cases, a.shards) or 0
@@ -776,8 +795,9 @@ def cmd_run(a):
                 or (a.cases and (not row.get('react') or not row.get('flutter')
                                  or row.get('verdict') == 'not-covered'))):
             missing.add(case['id'])
-    if flutter_failed or missing:
-        print(f'official capture failed: {flutter_failed} failing Flutter shard(s), '
+    if react_failed or flutter_failed or missing:
+        print(f'official capture failed: Web capture failure={react_failed}, '
+              f'{flutter_failed} failing Flutter shard(s), '
               f'{len(missing)} required capture(s) missing; report retained', file=sys.stderr)
         raise SystemExit(1)
     return summary

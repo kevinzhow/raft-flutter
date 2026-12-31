@@ -36,6 +36,24 @@ function ParityExtDdChannelView({ raw }: { raw: string }) {
   );
 }
 
+const PARITY_EXT_RUNTIME_FORM_OFFICIAL = new Set([
+  "components.runtime-form.create.builtin",
+  "components.runtime-form.create.claude",
+  "components.runtime-form.kitchen-sink.choices",
+]);
+
+// Runtime form cases are a 390x844 fixture in the official suite. At desktop
+// width the form fills the viewport so the responsive recipe (pointer-fine +
+// width >= 768) is exercised; both providers get the same 1280x800 box.
+function ParityExtDdRuntimeFormView({ official }: { official: string }) {
+  return (
+    <>
+      <style>{`[data-visual-case="${official}"] { width: 100vw !important; height: 100vh !important; }`}</style>
+      <RuntimeFormCase caseId={official} />
+    </>
+  );
+}
+
 function ParityExtDdAgentView({ raw, caseConfig }: { raw: string; caseConfig: CreateAgentVisualCase }) {
   useMemo(() => primeCreateAgentStores(caseConfig), [caseConfig]);
   return (
@@ -56,6 +74,9 @@ function parityExtDesktopDialogElement() {
   const props = parityExtDdProps();
   if (!props) return null;
   if (props.official === "components.home.create-channel.dialog") return <ParityExtDdChannelView raw={props.raw} />;
+  if (PARITY_EXT_RUNTIME_FORM_OFFICIAL.has(props.official)) {
+    return <ParityExtDdRuntimeFormView official={props.official} />;
+  }
   const caseConfig = CREATE_AGENT_CASES[props.official];
   return caseConfig ? <ParityExtDdAgentView raw={props.raw} caseConfig={caseConfig} /> : null;
 }

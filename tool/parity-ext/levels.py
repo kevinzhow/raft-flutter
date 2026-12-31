@@ -184,5 +184,21 @@ FAST_PAGES = (
 )
 
 
+# L3 component cases kept in the nightly fast subset (phone official cases and
+# their desktop extension counterparts). The runtime-form/create-agent screens
+# are the ones the UI alignment work is measured on.
+FAST_COMPONENTS = (
+    'components.runtime-form.create.*',
+    'components.runtime-form.kitchen-sink.*',
+    'components.members.create-agent.*',
+    'components.dialogs.desktop.create-agent*',
+    'components.dialogs.desktop.runtime-form-*',
+)
+
+
 def is_fast_page(case_id):
     return any(fnmatch.fnmatchcase(case_id, g) for g in FAST_PAGES)
+
+
+def is_fast_component(case_id):
+    return any(fnmatch.fnmatchcase(case_id, g) for g in FAST_COMPONENTS)

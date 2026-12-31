@@ -10,6 +10,7 @@
 import '../parity_harness.dart';
 import 'home_tasks.dart' show homeTaskCases;
 import 'members_settings.dart' show membersSettingsCases;
+import 'official_runtime_form.dart' show officialRuntimeFormCases;
 
 const _keys = {
   'create-channel': 'components.home.create-channel.dialog',
@@ -17,10 +18,16 @@ const _keys = {
   'create-agent-error': 'components.members.create-agent.dialog-error',
   'create-agent-empty': 'components.members.create-agent.dialog-empty',
   'create-agent-claude': 'components.members.create-agent.claude-dialog',
+  'runtime-form-create': 'components.runtime-form.create.builtin',
+  'runtime-form-create-claude': 'components.runtime-form.create.claude',
+  'runtime-form-kitchen-sink': 'components.runtime-form.kitchen-sink.choices',
 };
 
 ParityCase _official(String id) {
-  final c = homeTaskCases[id] ?? membersSettingsCases[id];
+  final c =
+      homeTaskCases[id] ??
+      membersSettingsCases[id] ??
+      officialRuntimeFormCases[id];
   if (c == null) throw StateError('no official parity case $id');
   return c;
 }

@@ -359,7 +359,8 @@ Official ids run through `tool/parity`, extension ids through `tool/parity-ext/r
 `<out>/<look>-<mode>/{official,ext}/`; the Raft jobs set `PARITY_THEME_OVERRIDE=raft-case` (the Flutter harness renders every
 extension case in the Raft pack, brightness from the case's own theme name).
 Pass line is the tool's own: `pixelPerfectSimilarity > 0.96`. `--fast` is the nightly subset (`tool/nightly_visual.py`, job 4
-of `tool/nightly-quality`): L1 frame + the key L2 pages (`levels.FAST_PAGES`), phone and desktop widths, light.
+of `tool/nightly-quality`): L1 frame + the key L2 pages (`levels.FAST_PAGES`) + the runtime-form/create-agent L3 cases
+(`levels.FAST_COMPONENTS`, phone and desktop), phone and desktop widths, light.
 
 Official cases the tool cannot run (20 of 119: 18 `baselineStatus: pending`, 2 hidden) have no React capture upstream;
 `tool/parity-ext/official-skipped.json` maps each to the extension cases that render the same Web page, and
