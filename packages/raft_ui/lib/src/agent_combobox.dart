@@ -79,6 +79,13 @@ class _RaftAgentComboboxState extends State<RaftAgentCombobox> {
     return widget.value;
   }
 
+  Widget? get _selectedLeading {
+    for (final item in widget.items) {
+      if (item.id == widget.value) return item.leading;
+    }
+    return null;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -218,6 +225,7 @@ class _RaftAgentComboboxState extends State<RaftAgentCombobox> {
               child: RaftAgentTextInput(
                 controller: panel.query,
                 focusNode: focus,
+                leading: _selectedLeading,
                 semanticLabel: widget.semanticLabel ?? widget.label,
                 // The chosen name stays readable while the list is open.
                 placeholder: open && label.isNotEmpty

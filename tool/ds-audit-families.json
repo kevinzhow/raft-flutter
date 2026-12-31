@@ -866,6 +866,29 @@
           "role": "placement_part"
         }
       }
+    },
+    "ai-brand-icon": {
+      "canonical": [
+        "AiBrandIcon",
+        "RuntimeBrandIcon",
+        "ModelVendorIcon"
+      ],
+      "deprecated": {},
+      "note": "Shared AI runtime and model-vendor brand marks from the @pika-lab/icons subset (Web components/icons/RuntimeBrandIcon.tsx + aiBrandIconIds.ts). Decorative marks follow the ink token; placement stays with the product field.",
+      "canonicalBindings": {
+        "AiBrandIcon": {
+          "declarationId": "packages/raft_ui/lib/src/ai_brand_icon.dart#class:AiBrandIcon",
+          "role": "public_api"
+        },
+        "RuntimeBrandIcon": {
+          "declarationId": "packages/raft_ui/lib/src/ai_brand_icon.dart#class:RuntimeBrandIcon",
+          "role": "placement_part"
+        },
+        "ModelVendorIcon": {
+          "declarationId": "packages/raft_ui/lib/src/ai_brand_icon.dart#class:ModelVendorIcon",
+          "role": "placement_part"
+        }
+      }
     }
   },
   "recipes": {

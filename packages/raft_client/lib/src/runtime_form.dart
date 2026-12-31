@@ -620,6 +620,31 @@ class RuntimeForm {
             evaluateRuntimeFormV3Schema(entry.condition, values) == entry.when,
       );
 
+  /// Why a derived effort field offers no level: none for the model
+  /// (`kind: none`), or its levels could not be read (`kind: unreadable`, with
+  /// the runtime's reason). Null when it offers levels, or when the empty
+  /// list was not explained (the field stays hidden then, as before).
+  ({String kind, String? reason})? effortUnavailable(
+    RuntimeField f,
+    Map<String, Map<String, dynamic>> sources,
+    Map<String, dynamic> values,
+  ) {
+    if (f.kind != 'derived_select' ||
+        f.derived?['attribute'] != 'supportedReasoningEfforts') {
+      return null;
+    }
+    final selected = selectedOption(f.parent!, sources, values);
+    if (selected.isEmpty) return null;
+    final levels = selected['supportedReasoningEfforts'];
+    if (levels is List && levels.any((level) => level is String)) return null;
+    final rawReason = selected['reasoningEffortUnavailableReason'];
+    final reason = rawReason is String ? rawReason.trim() : '';
+    if (reason.isNotEmpty) return (kind: 'unreadable', reason: reason);
+    return selected['reasoningEffortNone'] == true
+        ? (kind: 'none', reason: null)
+        : null;
+  }
+
   /// The field's option source status when it is not live
   /// (`option_source.status`); null when live or when the source says
   /// nothing. An unknown status is ignored; an unknown reason is passed on.

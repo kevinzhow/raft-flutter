@@ -405,6 +405,7 @@ class RaftTextInput extends StatefulWidget {
     this.style,
     this.fieldKey,
     this.leadingGlyph,
+    this.leading,
     this.trailing,
     this.onTap,
     this.onKeyEvent,
@@ -429,6 +430,10 @@ class RaftTextInput extends StatefulWidget {
   /// A glyph at the start of the box: the Web's `pl-9` input with an absolutely placed
   /// `left-3` icon (`size-3.5`, muted).
   final RaftGlyph? leadingGlyph;
+
+  /// A widget at the start of the box, inside the border (a brand mark or a
+  /// combobox's selected leading icon).
+  final Widget? leading;
 
   /// A widget at the end of the box, inside the border (a combobox chevron).
   final Widget? trailing;
@@ -630,6 +635,16 @@ class _RaftTextInputState extends State<RaftTextInput>
         canRequestFocus: false,
         onKeyEvent: widget.onKeyEvent,
         child: field,
+      );
+    }
+    final leading = widget.leading;
+    if (leading != null) {
+      field = Row(
+        children: [
+          leading,
+          SizedBox(width: _tw * 2),
+          Expanded(child: field),
+        ],
       );
     }
     final trailing = widget.trailing;

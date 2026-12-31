@@ -7241,6 +7241,67 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "packages/raft_ui/lib/src/ai_brand_icon.dart#class:AiBrandIcon": {
+        "role": "canonical_component",
+        "familyRefs": [
+          "ai-brand-icon"
+        ],
+        "owner": "Leon #414 Step 4",
+        "reason": "Shared @pika-lab/icons brand mark for the runtime form and runtime picker (Web components/icons/RuntimeBrandIcon.tsx + aiBrandIconIds.ts); registration is source ownership, not visual acceptance."
+      },
+      "packages/raft_ui/lib/src/ai_brand_icon.dart#method:AiBrandIcon.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "packages/raft_ui/lib/src/ai_brand_icon.dart#class:RuntimeBrandIcon": {
+        "role": "canonical_component",
+        "familyRefs": [
+          "ai-brand-icon"
+        ],
+        "owner": "Leon #414 Step 4",
+        "reason": "Shared @pika-lab/icons brand mark for the runtime form and runtime picker (Web components/icons/RuntimeBrandIcon.tsx + aiBrandIconIds.ts); registration is source ownership, not visual acceptance."
+      },
+      "packages/raft_ui/lib/src/ai_brand_icon.dart#method:RuntimeBrandIcon.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "packages/raft_ui/lib/src/ai_brand_icon.dart#class:ModelVendorIcon": {
+        "role": "canonical_component",
+        "familyRefs": [
+          "ai-brand-icon"
+        ],
+        "owner": "Leon #414 Step 4",
+        "reason": "Shared @pika-lab/icons brand mark for the runtime form and runtime picker (Web components/icons/RuntimeBrandIcon.tsx + aiBrandIconIds.ts); registration is source ownership, not visual acceptance."
+      },
+      "packages/raft_ui/lib/src/ai_brand_icon.dart#method:ModelVendorIcon.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/agent_runtime_editor.dart#method:_AgentRuntimeEditorState.runtimeOptions": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/runtime_form_dialog.dart#local-function:CLASS:_RuntimeFormFieldsState/METHOD:field/FUNCTION:modelLeading": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "packages/raft_ui/lib/src/agent_combobox.dart#method:_RaftAgentComboboxState._selectedLeading": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+      },
+
       "apps/raft_flutter/lib/features/channel_im_bridge_row.dart#class:ChannelImBridgeRow": {
         "role": "entry_composition",
         "familyRefs": ["list_row", "button", "banner"],

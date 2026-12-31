@@ -58,15 +58,15 @@ void main() {
 
   group('status line', () {
     testWidgets(
-      'a stale list says so instead of the timeout reason; Retry asks again with refresh=1 and the line goes',
+      'a stale list says so instead of the timeout reason; Retry rejoins without forcing refresh and the line goes',
       (t) async {
         var asked = 0;
         serve(
           model: (query) {
             asked++;
-            return query?['refresh'] == 1
-                ? runtimeFormFixture('codex.option-source.live.json')
-                : staleSource();
+            return asked == 1
+                ? staleSource()
+                : runtimeFormFixture('codex.option-source.live.json');
           },
         );
         await mount(t);
@@ -86,7 +86,7 @@ void main() {
               .where((r) => r.path.endsWith('/option-sources/model'))
               .last
               .query?['refresh'],
-          1,
+          isNot(1),
         );
         expect(find.textContaining(_stale), findsNothing);
         expect(find.textRange.ofSubstring('Retry'), findsNothing);

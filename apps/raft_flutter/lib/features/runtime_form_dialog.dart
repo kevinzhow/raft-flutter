@@ -577,8 +577,29 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
         custom = d.custom(f, c.sources, c.values);
     final status = d.sourceStatus(f, c.sources);
     final unavailableSelected = d.unavailableSelection(f, c.sources, c.values);
+    final effortUnavailable = d.effortUnavailable(f, c.sources, c.values);
     if (f.kind == 'derived_select' && choices.isEmpty) {
-      return null;
+      if (effortUnavailable == null) return null;
+      final effortHint = switch (effortUnavailable.kind) {
+        'unreadable' => raftFormat(
+          context,
+          "Can't read the effort levels: {reason}",
+          {'reason': effortUnavailable.reason ?? ''},
+        ),
+        _ => raftText(context, "This model doesn't support adjusting effort."),
+      };
+      return RaftStableField(
+        label: f.label,
+        hint: effortHint,
+        child: RaftAgentSelect<String>(
+          key: ValueKey('runtime-${f.key}'),
+          semanticLabel: raftText(context, f.label),
+          value: '',
+          placeholder: f.copy['placeholder'] as String? ?? f.label,
+          options: [RaftAgentSelectOption('', raftText(context, 'Default'))],
+          onChanged: null,
+        ),
+      );
     }
     if (f.kind == 'unsupported' && !f.required) return null;
     final serverError = c.serverErrors[f.key];
@@ -630,6 +651,16 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
     final placeholder = f.copy['placeholder'] as String? ?? f.label;
     final refreshing = sourceId != null && c.retrying.contains(sourceId);
     final t = RaftTokens.of(context);
+    Widget? modelLeading(String value, String label) {
+      if (f.key != 'model') return null;
+      if (modelVendorIconId(value, label: label) == null) return null;
+      return ModelVendorIcon(
+        modelId: value,
+        label: label,
+        size: 16,
+        color: t.muted,
+      );
+    }
 
     if (f.kind == 'boolean') {
       return RaftStableField(
@@ -695,7 +726,11 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
         options: [
           RaftAgentSelectOption('', raftText(context, 'Default')),
           for (final o in choices)
-            RaftAgentSelectOption(o['value'] as String, '${o['label']}'),
+            RaftAgentSelectOption(
+              o['value'] as String,
+              '${o['label']}',
+              leading: modelLeading('${o['value']}', '${o['label']}'),
+            ),
         ],
         onChanged: widget.busy ? null : (v) => c.change(f, v),
       );
@@ -729,6 +764,13 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
                       (unavailableSelected!['label'] as String).isNotEmpty
                   ? unavailableSelected['label'] as String
                   : text,
+              leading: modelLeading(
+                text,
+                unavailableSelected?['label'] is String &&
+                        (unavailableSelected!['label'] as String).isNotEmpty
+                    ? unavailableSelected['label'] as String
+                    : text,
+              ),
               description:
                   unavailableSelected?['reason'] is String &&
                       (unavailableSelected!['reason'] as String).isNotEmpty
@@ -746,6 +788,7 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
               return RaftComboboxItem(
                 value,
                 label,
+                leading: modelLeading(value, label),
                 description: o['description'] as String?,
                 hint: _optionHint(value, label),
                 keywords: value,
@@ -762,6 +805,12 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
                 o['label'] is String && (o['label'] as String).isNotEmpty
                     ? o['label'] as String
                     : '${o['value']}',
+                leading: modelLeading(
+                  '${o['value']}',
+                  o['label'] is String && (o['label'] as String).isNotEmpty
+                      ? o['label'] as String
+                      : '${o['value']}',
+                ),
                 description:
                     o['reason'] is String && (o['reason'] as String).isNotEmpty
                     ? o['reason'] as String
@@ -830,7 +879,17 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
             retryLabel: status.retryable ? 'Retry' : null,
             retrying: refreshing,
             danger: status.reason == 'runtime_outdated' && !status.stale,
-            onRetry: widget.busy ? null : () => c.retry(sourceId),
+            onRetry: widget.busy
+                ? null
+                : () => c.retry(
+                    sourceId,
+                    // Web RuntimeFormV2SourceStatusLine: a previous probe that
+                    // timed out at the server wait budget kept running on the
+                    // Computer; retry without `?refresh=1` to pick up its
+                    // result or join the in-flight probe.
+                    refresh:
+                        !(status.stale || status.reason == 'probe_timeout'),
+                  ),
           ),
       ],
       child: control,

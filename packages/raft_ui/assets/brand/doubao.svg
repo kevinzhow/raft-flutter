@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+  <!-- Asymmetrical side-part chin-length bob hair -->
+  <path d="M13.95 6.45C12.08 6.62 10.25 7.75 9.2 9.48C8.45 10.75 8.12 12.65 8.15 14.5C8.18 15.35 8.3 16.08 8.48 16.75L5.88 16.28C5.56 14.3 5.5 11.6 5.88 9.1C6.4 6.0 7.9 3.92 10.2 2.98C11.75 2.4 13.42 2.62 14.2 3.68C14.72 3.48 15.38 3.66 16.12 4.22C17.35 5.15 18.02 6.88 18.18 9.02C18.28 10.25 18.15 11.35 17.68 12.25L17.48 11.75C17.58 10.5 17.32 9.28 16.65 8.28C15.95 7.25 15.05 6.65 13.95 6.45Z" />
+  <!-- Back bob tucked behind jaw -->
+  <path d="M8.32 15.1L10.35 16.58L8.45 16.7Z" />
+  <path d="M14.1 16.58C15.05 16.92 15.95 16.98 16.75 16.88C16.75 15.72 16.85 14.7 17.02 13.95C16.38 15.12 15.3 16.08 14.1 16.58Z" />
+  <!-- Jawline + exposed right ear -->
+  <path d="M8.28 13.9C8.98 15.72 10.75 16.88 12.68 16.88C14.78 16.88 16.68 15.58 17.28 13.72C18.15 13.88 18.72 13.48 18.82 12.82C18.92 12.15 18.4 11.62 17.58 11.72" fill="none" stroke="currentColor" stroke-width="0.95" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Eyes -->
+  <circle cx="10.3" cy="11.68" r="0.96" />
+  <circle cx="15.3" cy="11.98" r="0.92" />
+  <!-- Gentle smile -->
+  <path d="M11.68 14.78Q12.88 15.4 14.05 14.82" fill="none" stroke="currentColor" stroke-width="0.88" stroke-linecap="round" />
+  <!-- Neck -->
+  <path d="M10.55 16.45C10.5 17.45 10.2 18.2 9.65 18.75M13.45 16.45C13.5 17.45 13.8 18.2 14.35 18.75" fill="none" stroke="currentColor" stroke-width="0.88" stroke-linecap="round" />
+  <!-- Crew-neck tee shoulders with collar cutout -->
+  <path d="M6.35 20.6C6.9 19.45 8.05 18.85 9.55 18.65C10.2 19.6 11.05 20.05 12.0 20.05C12.95 20.05 13.8 19.6 14.45 18.65C15.95 18.85 17.1 19.45 17.65 20.6C16.1 21.5 14.1 22.0 12.0 22.0C9.9 22.0 7.9 21.5 6.35 20.6Z" />
+</svg>

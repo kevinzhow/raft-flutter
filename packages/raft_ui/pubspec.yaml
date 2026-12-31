@@ -12,6 +12,7 @@ dependencies:
   flutter_markdown_plus:
     path: ../../third_party/flutter_markdown_plus
   markdown: ^7.3.0
+  flutter_svg: ^2.3.0
   flutter_math_fork: 0.7.4
   mermaid_flutter: ^0.3.0
   mermaid_core: ^0.3.0
@@ -65,3 +66,5 @@ flutter:
     - assets/otter/process.webp
     - assets/otter/error.webp
     - assets/otter/wave.webp
+    # AI runtime and model-vendor brand marks (mono), from @pika-lab/icons.
+    - assets/brand/

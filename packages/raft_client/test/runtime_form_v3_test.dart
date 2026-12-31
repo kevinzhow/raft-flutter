@@ -824,4 +824,56 @@ void main() {
       },
     );
   });
+  group('derived effort with no levels', () {
+    test('reports why the selected model offers no effort level', () {
+      final form = RuntimeForm.parse(fixture('claude.edit.json'))!;
+      final effort = field(form, 'reasoningEffort');
+      final live = deep(fixture('claude.option-source.live.json'));
+      expect(
+        form.effortUnavailable(effort, {'model': live}, {'model': 'opus'}),
+        isNull,
+      );
+
+      final none = deep(live);
+      ((none['options'] as List).first as Map).remove(
+        'supportedReasoningEfforts',
+      );
+      ((none['options'] as List).first as Map)['reasoningEffortNone'] = true;
+      final noneResult = form.effortUnavailable(
+        effort,
+        {'model': none},
+        {'model': 'opus'},
+      );
+      expect(noneResult?.kind, 'none');
+      expect(noneResult?.reason, isNull);
+
+      final unreadable = deep(live);
+      ((unreadable['options'] as List).first as Map).remove(
+        'supportedReasoningEfforts',
+      );
+      ((unreadable['options'] as List).first
+              as Map)['reasoningEffortUnavailableReason'] =
+          'The model list was incomplete';
+      final unreadableResult = form.effortUnavailable(
+        effort,
+        {'model': unreadable},
+        {'model': 'opus'},
+      );
+      expect(unreadableResult?.kind, 'unreadable');
+      expect(unreadableResult?.reason, 'The model list was incomplete');
+
+      final unexplained = deep(live);
+      ((unexplained['options'] as List).first as Map).remove(
+        'supportedReasoningEfforts',
+      );
+      expect(
+        form.effortUnavailable(
+          effort,
+          {'model': unexplained},
+          {'model': 'opus'},
+        ),
+        isNull,
+      );
+    });
+  });
 }

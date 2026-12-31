@@ -23,6 +23,7 @@ import 'delete_server_confirm.dart';
 import 'private_route_guard.dart';
 import 'runtime_options_request.dart';
 import 'runtime_form_dialog.dart';
+import 'computer_runtime_detection.dart';
 import 'computer_runtime_sign_in_notice.dart';
 import 'runtime_usage_chip.dart' show canViewRuntimeUsage;
 import 'runtime_picker_field.dart';
@@ -914,14 +915,26 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
           runtimeId: runtime ?? '',
           enabled: canViewRuntimeUsage(w, machine),
         ),
-        labelAccessory: widget.onboarding
-            ? RaftRecipeButton(
-                key: const Key('cindy-rescan-runtimes'),
+        labelAccessory:
+            machine != null &&
+                '${machine?['status']}' == 'online' &&
+                canRescanComputerRuntimes(w, machine!)
+            ? RaftButton(
+                key: widget.onboarding
+                    ? const Key('cindy-rescan-runtimes')
+                    : const Key('create-agent-rescan-runtimes'),
                 glyph: RaftGlyph.refreshCw,
-                glyphSize: 12,
-                size: RaftButtonRecipeSize.iconXs,
-                variant: RaftButtonRecipeVariant.ghost,
-                tooltip: 'Rescan Runtimes on This Computer',
+                glyphSize: 14,
+                uiVariant: RaftButtonVariant.ghost,
+                uiSize: RaftButtonSize.iconMd,
+                tooltip: raftText(
+                  context,
+                  'Ask this computer which runtimes are installed, right now',
+                ),
+                semanticLabel: raftText(
+                  context,
+                  "Check this computer's runtimes again",
+                ),
                 onPressed: busy || runtimesRescanning ? null : rescanRuntimes,
               )
             : null,

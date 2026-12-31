@@ -24,6 +24,7 @@ import 'agent_runtime_config_apply.dart';
 import 'agent_runtime_labels.dart';
 import 'private_route_guard.dart';
 import 'runtime_form_dialog.dart';
+import 'computer_runtime_detection.dart';
 import 'computer_runtime_sign_in_notice.dart';
 import 'runtime_usage_chip.dart' show canViewRuntimeUsage;
 import 'runtime_options_request.dart';
@@ -136,6 +137,7 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
   /// `GET /agents/:id/runtime-options`; null until it arrives.
   List<Map<String, dynamic>>? admissions;
   bool saving = false;
+  bool runtimesRescanning = false;
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared at the start of every Save and gone with the dialog.
   String? saveError;
 
@@ -202,6 +204,40 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
     if (!current) return;
     setState(() => admissions = options);
     ensureForm();
+  }
+
+  /// Web `useRuntimeFormRescan`: re-detect the Computer's runtimes, then
+  /// reload this agent's runtime rows and ask the model list again with
+  /// `?refresh=1` once the form is ready.
+  Future<void> rescanRuntimes() async {
+    final id = machineId;
+    final machine = widget.machine;
+    if (id == null ||
+        machine == null ||
+        saving ||
+        runtimesRescanning ||
+        !canRescanComputerRuntimes(w, machine) ||
+        '${machine['status']}' != 'online') {
+      return;
+    }
+    setState(() => runtimesRescanning = true);
+    try {
+      await rescanComputerRuntimes(w, id);
+      if (!current) return;
+      await loadAdmissions();
+      final f = form;
+      if (f != null && f.definition != null) {
+        for (final entry in f.definition!.sourceRefs.entries) {
+          if (entry.value['pointer'] == '/model') {
+            unawaited(f.retry(entry.key, refresh: true));
+          }
+        }
+      }
+    } catch (_) {
+      // Web useRuntimeFormRescan: a refused rescan leaves the field as it was.
+    } finally {
+      if (mounted) setState(() => runtimesRescanning = false);
+    }
   }
 
   Map<String, dynamic>? admission(String runtime) =>
@@ -418,6 +454,7 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
   /// names, the agent's own runtime first, Recommended or Limited after the
   /// name in the list.
   List<RaftAgentSelectOption<String>> runtimeOptions(BuildContext context) {
+    final t = RaftTokens.of(context);
     final rows = [
       for (final option in admissions ?? const <Map<String, dynamic>>[])
         if (runtimeInfos.any((r) => r.id == option['runtimeId'] && r.supported))
@@ -449,6 +486,7 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
               deprecated: option['admissionReason'] == 'deprecated',
             ),
             suffix: suffix.isEmpty ? null : suffix,
+            leading: RuntimeBrandIcon(runtimeId: id, size: 16, color: t.muted),
             enabled: option['canSelectInThisContext'] == true,
             badge: guidance.recommended
                 ? raftText(context, 'Recommended')
@@ -494,6 +532,27 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
         unmatchedLabel: runtimeDisplayNameOf(draftRuntime),
         options: runtimeOptions(context),
         hint: runtimeHint,
+        labelAccessory:
+            widget.machine != null &&
+                '${widget.machine?['status']}' == 'online' &&
+                canRescanComputerRuntimes(w, widget.machine!)
+            ? RaftButton(
+                key: const Key('runtime-editor-rescan-runtimes'),
+                glyph: RaftGlyph.refreshCw,
+                glyphSize: 14,
+                uiVariant: RaftButtonVariant.ghost,
+                uiSize: RaftButtonSize.iconMd,
+                tooltip: raftText(
+                  context,
+                  'Ask this computer which runtimes are installed, right now',
+                ),
+                semanticLabel: raftText(
+                  context,
+                  "Check this computer's runtimes again",
+                ),
+                onPressed: saving || runtimesRescanning ? null : rescanRuntimes,
+              )
+            : null,
         // Web `runtimeBelowDescription`: the agent's Computer, the draft
         // runtime; signed out is said, never enforced (Save stays as it is).
         belowDescription: RuntimeSignInNotice(
@@ -538,14 +597,15 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
       children: [
         RaftAgentDialogButton(
           label: tr('Cancel'),
-          size: RaftButtonRecipeSize.md,
+          size: RaftButtonRecipeSize.lg,
           onPressed: saving ? null : () => widget.onClose(),
         ),
         RaftAgentDialogButton(
           key: const ValueKey('runtime-editor-save'),
-          label: tr('Save Runtime Config'),
+          label: tr('Save'),
           primary: true,
-          size: RaftButtonRecipeSize.md,
+          accent: false,
+          size: RaftButtonRecipeSize.lg,
           onPressed: admissions == null || saveDisabled ? null : submit,
         ),
       ],
@@ -555,7 +615,7 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
       surfaceKey: const ValueKey('agent-runtime-editor-surface'),
       bare: true,
       plainCard: true,
-      title: 'Edit Runtime Config',
+      title: 'Edit runtime config',
       onClose: saving ? null : () => widget.onClose(),
       footerGap: raftAgentSectionGap,
       footer: footer,
