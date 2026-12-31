@@ -7,6 +7,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/source_time_formatter.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/chat_view.dart';
 import 'package:raft_flutter/features/history_paywall_view.dart';
@@ -333,6 +334,10 @@ void main() {
     testWidgets('$mode channel: counted card, glimpse, Upgrade opens the Web', (
       t,
     ) async {
+      // The day divider names the year outside the messages' own year.
+      final oldNow = sourceTimeNow;
+      sourceTimeNow = () => DateTime.utc(2026, 11, 20);
+      addTearDown(() => sourceTimeNow = oldNow);
       final opened = <Uri>[];
       webBillingLauncher = (uri) async {
         opened.add(uri);

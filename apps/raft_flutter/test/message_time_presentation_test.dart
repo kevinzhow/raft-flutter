@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/source_time_formatter.dart';
 import 'package:raft_flutter/features/chat_view.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -10,6 +11,10 @@ void main() {
   testWidgets(
     'mounted message uses current principal IANA preference and date prefix',
     (t) async {
+      // The date prefix leaves the year out only within the message's year.
+      final oldNow = sourceTimeNow;
+      sourceTimeNow = () => DateTime.utc(2026, 10, 16);
+      addTearDown(() => sourceTimeNow = oldNow);
       final (w, _) = (await t.runAsync(() => fixture('owner')))!;
       addTearDown(w.dispose);
       final user = {
