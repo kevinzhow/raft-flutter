@@ -44,6 +44,12 @@ KEYS = {
     'create-agent-claude': ('components.members.create-agent.claude-dialog', 'Create agent dialog (Claude Code)',
                             {**CREATE_AGENT_PROPS, 'runtime': 'claude'},
                             'packages/web/src/components/agent/CreateAgentDialog.tsx'),
+    'runtime-form-create': ('components.runtime-form.create.builtin', 'Runtime form, create (built-in) desktop',
+                           {}, 'packages/web/src/components/agent/RuntimeConfigFields.tsx'),
+    'runtime-form-create-claude': ('components.runtime-form.create.claude', 'Runtime form, create (Claude, not signed in) desktop',
+                                   {}, 'packages/web/src/components/agent/RuntimeConfigFields.tsx'),
+    'runtime-form-kitchen-sink': ('components.runtime-form.kitchen-sink.choices', 'Runtime form, kitchen sink fields desktop',
+                                  {}, 'packages/web/src/components/agent/RuntimeConfigFields.tsx'),
 }
 
 cases = []

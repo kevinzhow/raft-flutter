@@ -90,7 +90,7 @@ def wanted(case, want_levels, a):
         if width not in FAST_WIDTHS:
             return False
         lvl = levels.level_of(cid)
-        if lvl == levels.COMPONENT:
+        if lvl == levels.COMPONENT and not levels.is_fast_component(cid):
             return False
         if lvl == levels.PAGE and not levels.is_fast_page(cid):
             return False

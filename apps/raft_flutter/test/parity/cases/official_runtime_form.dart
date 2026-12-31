@@ -94,6 +94,19 @@ _load(String caseId) {
   );
 }
 
+/// Desktop extension cases reuse these official cases at a wider viewport;
+/// their manifest props name the official fixture they render.
+String _runtimeFormCaseId(ParityContext ctx) {
+  final variants = ctx.caseJson['variants'];
+  if (variants is List && variants.isNotEmpty && variants.first is Map) {
+    final props = (variants.first as Map)['props'];
+    if (props is Map && props['official'] is String) {
+      return props['official'] as String;
+    }
+  }
+  return ctx.id;
+}
+
 /// The case's form, its sources answered from the fixtures, at the initial
 /// values with the state's values set over them; drawn once that is done.
 class _RuntimeFormCase extends StatefulWidget {
@@ -112,7 +125,7 @@ class _RuntimeFormCaseState extends State<_RuntimeFormCase> {
   @override
   void initState() {
     super.initState();
-    final loaded = _load(widget.ctx.id);
+    final loaded = _load(_runtimeFormCaseId(widget.ctx));
     final base = runtimeFormBase(loaded.runtimeId);
     rig.workspace.routes[base] = (_) => deepCopy(loaded.form);
     for (final MapEntry(:key, :value) in loaded.sources.entries) {
@@ -229,7 +242,7 @@ final ParityCase _runtimeForm = ParityCase(
   interact: (t, ctx) async {
     await _settle(t);
     expect(find.byKey(const ValueKey('runtime-form-case-fields')), findsOne);
-    final picker = _load(ctx.id).picker;
+    final picker = _load(_runtimeFormCaseId(ctx)).picker;
     if (picker == null) return;
     final control = find.byKey(ValueKey('runtime-${picker.field}'));
     await t.tap(control);
