@@ -2,6 +2,8 @@
 // anchored comment cards, and the compact composer area with the pending
 // location-anchor chip. The app owns loading, posting and authority; this
 // file only renders. Classes are resolved from the TSX.
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'attachment_preview_shell.dart' show RaftCommentsSheetControls;
@@ -335,8 +337,9 @@ class RaftAttachmentCommentsPanel extends StatelessWidget {
             if (!collapsedBody)
               Container(
                 // `COMPOSER_DOCK_CLASS`: `shrink-0 border-t border-line-seam p-3`.
-                padding: const EdgeInsets.all(12)
-                    .copyWith(bottom: 12 + raftBottomInset(context)),
+                padding: const EdgeInsets.all(
+                  12,
+                ).copyWith(bottom: 12 + raftBottomInset(context)),
                 decoration: BoxDecoration(border: Border(top: rule)),
                 child: blockedMessage != null
                     ? Padding(
@@ -402,40 +405,53 @@ class _CommentRow extends StatelessWidget {
               children: [
                 Padding(
                   padding: s.header.padding,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    spacing: s.header.columnGap ?? 6,
-                    children: [
-                      Flexible(
-                        child: RaftCssText(
-                          c.senderName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: s.sender.text(rt, base: base),
-                        ),
-                      ),
-                      RaftCssText(
-                        c.timestamp,
-                        maxLines: 1,
-                        softWrap: false,
-                        overflow: TextOverflow.clip,
-                        style: s.time
-                            .text(
-                              rt,
-                              base: TextStyle(
-                                locale: t.textLocale,
-                                fontFamily: t.monoFont,
-                                fontFamilyFallback: t.fontFallback,
-                              ),
-                            )
-                            .copyWith(
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final gap = s.header.columnGap ?? 6;
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        spacing: gap,
+                        children: [
+                          Flexible(
+                            child: RaftCssText(
+                              c.senderName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: s.sender.text(rt, base: base),
                             ),
-                      ),
-                    ],
+                          ),
+                          // Web's time is `shrink-0`: the name gives up its
+                          // width first. A time wider than the whole header (a
+                          // dated one at a large text size) is clipped.
+                          ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: math.max(0, constraints.maxWidth - gap),
+                            ),
+                            child: RaftCssText(
+                              c.timestamp,
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.clip,
+                              style: s.time
+                                  .text(
+                                    rt,
+                                    base: TextStyle(
+                                      locale: t.textLocale,
+                                      fontFamily: t.monoFont,
+                                      fontFamilyFallback: t.fontFallback,
+                                    ),
+                                  )
+                                  .copyWith(
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
                 if (c.anchorLabel != null) ...[

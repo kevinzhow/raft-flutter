@@ -41,6 +41,35 @@ void main() {
     expect(find.byType(RaftInteractive), findsNothing);
     expect(t.takeException(), isNull);
   });
+  testWidgets('a dated time wider than the header does not overflow the row', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(),
+        home: Scaffold(
+          body: SizedBox(
+            width: 220,
+            height: 420,
+            child: RaftAttachmentCommentsPanel(
+              filename: 'public.txt',
+              comments: const [
+                RaftAttachmentCommentView(
+                  id: 'last-year',
+                  senderName: 'Public Human',
+                  content: 'Written last year',
+                  timestamp: '2026/11/01 09:00',
+                ),
+              ],
+              composer: const SizedBox(),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(t.takeException(), isNull);
+    expect(find.text('2026/11/01 09:00'), findsOneWidget);
+  });
   for (final dark in raftThemeMatrix([false, true])) {
     testWidgets(
       'dark=$dark comments own jump, pending anchor, write gate and loading recipe',
