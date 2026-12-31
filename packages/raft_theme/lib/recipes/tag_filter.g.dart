@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `tagFilter`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `tagFilter`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -14,7 +14,7 @@ class RaftTagFilterRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root, 'trigger': trigger, 'more': more, 'clear': clear};
 }
 
-/// raft-ui recipe `tagFilter` (`dist/components/tag-filter/tag-filter.mjs`, index.mjs:31276).
+/// raft-ui recipe `tagFilter` (`dist/components/tag-filter/tag-filter.mjs`, index.mjs:31281).
 ///
 /// Used by: ComboboxTagFilter, TagFilter, TagFilterClear, TagFilterMore, TagFilterTrigger.
 abstract final class RaftTagFilterRecipe {
@@ -34,10 +34,10 @@ abstract final class RaftTagFilterRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2665, 2023, 2310, 2146, 2741, 2045, 1337, 1336, 1342, 1335, 1341, 1447, 1448, 1446, 1449],
-    [2011, 2012, 2005, 2013, 2009, 2010, 2008, 1999, 2000, 2002, 2004, 2003, 2001, 2007, 1998, 2006],
-    [2741, 1058, 2719, 2596, 2566, 2546, 2536, 2548],
-    [2023, 2741, 2045, 2050, 2460, 2704, 2845, 1936, 735, 1540, 1541, 2665, 2763, 2337, 2626, 380, 862, 891, 894, 925, 867, 880, 2546, 2536, 2548],
+    [2672, 2027, 2314, 2150, 2748, 2049, 1341, 1340, 1346, 1339, 1345, 1451, 1452, 1450, 1453],
+    [2015, 2016, 2009, 2017, 2013, 2014, 2012, 2003, 2004, 2006, 2008, 2007, 2005, 2011, 2002, 2010],
+    [2748, 1062, 2726, 2603, 2570, 2550, 2540, 2552],
+    [2027, 2748, 2049, 2054, 2464, 2711, 2852, 1940, 739, 1544, 1545, 2672, 2770, 2341, 2633, 382, 866, 895, 898, 929, 871, 884, 2550, 2540, 2552],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

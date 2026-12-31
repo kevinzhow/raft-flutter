@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `announcement`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `announcement`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -18,7 +18,7 @@ class RaftAnnouncementRecipeStyle {
     'picture': picture, 'text': text, 'footer': footer, 'action': action, 'secondary': secondary};
 }
 
-/// raft-ui recipe `announcement` (`dist/components/announcement-dialog/announcement-dialog.mjs`, index.mjs:29365).
+/// raft-ui recipe `announcement` (`dist/components/announcement-dialog/announcement-dialog.mjs`, index.mjs:29370).
 ///
 /// Used by: AnnouncementDialogAction, AnnouncementDialogBody, AnnouncementDialogContent, AnnouncementDialogFooter, AnnouncementDialogHeader, AnnouncementDialogLabel, AnnouncementDialogPicture, AnnouncementDialogSecondaryAction, AnnouncementDialogText, AnnouncementDialogTitle.
 abstract final class RaftAnnouncementRecipe {
@@ -42,17 +42,17 @@ abstract final class RaftAnnouncementRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [213, 2175, 1582, 2464, 2475],
-    [2288, 2091, 2494, 419, 2624, 2604],
-    [1518, 2310, 2045, 2049, 1588],
-    [1518, 2310, 2045, 1586, 2980, 2834, 2848],
-    [2741, 2757, 2690, 1001, 1018, 942],
-    [2347, 2980, 2365, 2854, 1568, 2900],
-    [2349, 1798, 2970, 2465, 999, 1013, 456, 453, 2695, 952],
-    [2347, 2310, 2980, 459, 522, 457, 523, 458, 446, 448, 450, 445, 447, 449, 462, 464, 2868, 2848],
-    [1518, 2741, 1527, 2045, 2049, 1588, 1013, 2650, 224, 1022, 2624, 2605, 2487],
-    [2328, 1815, 2297, 2310, 2170, 2643, 2973, 2836, 1568, 225, 226],
-    [2310, 2170, 2973, 226],
+    [214, 2179, 1586, 2468, 2479],
+    [2292, 2095, 2498, 421, 2631, 2611],
+    [1522, 2314, 2049, 2053, 1592],
+    [1522, 2314, 2049, 1590, 2987, 2841, 2855],
+    [2748, 2764, 2697, 1005, 1022, 946],
+    [2351, 2987, 2369, 2861, 1572, 2907],
+    [2353, 1802, 2977, 2469, 1003, 1017, 458, 455, 2702, 956],
+    [2351, 2314, 2987, 461, 524, 459, 525, 460, 448, 450, 452, 447, 449, 451, 464, 466, 2875, 2855],
+    [1522, 2748, 1531, 2049, 2053, 1592, 1017, 2657, 225, 1026, 2631, 2612, 2491],
+    [2332, 1819, 2301, 2314, 2174, 2650, 2980, 2843, 1572, 226, 227],
+    [2314, 2174, 2980, 227],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

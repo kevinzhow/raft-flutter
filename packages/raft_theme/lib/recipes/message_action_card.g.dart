@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `messageActionCard`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `messageActionCard`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -28,7 +28,7 @@ class RaftMessageActionCardRecipeStyle {
     'status': status, 'collapseTrigger': collapseTrigger};
 }
 
-/// raft-ui recipe `messageActionCard` (`dist/components/message-action-card/message-action-card.recipe.mjs`, index.mjs:15464).
+/// raft-ui recipe `messageActionCard` (`dist/components/message-action-card/message-action-card.recipe.mjs`, index.mjs:15469).
 ///
 /// Used by: MessageActionCard, MessageActionCardCollapseTrigger, MessageActionCardHeader, MessageActionCardHeaderDescription, MessageActionCardHeaderIcon, MessageActionCardHeaderMeta, MessageActionCardHeaderStatus, MessageActionCardHeaderTitle, MessageActionCardStatus.
 abstract final class RaftMessageActionCardRecipe {
@@ -56,24 +56,24 @@ abstract final class RaftMessageActionCardRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1729, 2346],
-    [1518, 2047, 1586, 2491, 1685],
-    [1518, 2741, 2045, 2050, 376, 2771, 2694, 952, 2848, 380],
-    [2310, 1519, 2613],
-    [997, 2343, 2842, 1574, 2848],
-    [997, 1961, 2343, 1962, 1573, 2861, 1574, 2802, 2845],
-    [2328, 2741, 2350, 2834, 1576, 2848],
+    [1733, 2350],
+    [1522, 2051, 1590, 2495, 1689],
+    [1522, 2748, 2049, 2054, 378, 2778, 2701, 956, 2855, 382],
+    [2314, 1523, 2620],
+    [1001, 2347, 2849, 1578, 2855],
+    [1001, 1965, 2347, 1966, 1577, 2868, 1578, 2809, 2852],
+    [2332, 2748, 2354, 2841, 1580, 2855],
     _classPrefix0,
-    [1518, 2741, 1058, 2045, 2050, 391, 364, 2330, 1376, 1543, 1547, 2357, 184, 2771, 2694, 2848, 1936, 1949, 735, 1551, 1558, 381],
-    [..._classPrefix0, 865],
-    [..._classPrefix0, 868],
-    [..._classPrefix0, 866],
-    [..._classPrefix0, 863],
+    [1522, 2748, 1062, 2049, 2054, 393, 366, 2334, 1380, 1547, 1551, 2361, 185, 2778, 2701, 2855, 1940, 1953, 739, 1555, 1562, 383],
     [..._classPrefix0, 869],
-    [..._classPrefix0, 871],
-    [..._classPrefix0, 864],
+    [..._classPrefix0, 872],
+    [..._classPrefix0, 870],
+    [..._classPrefix0, 867],
+    [..._classPrefix0, 873],
+    [..._classPrefix0, 875],
+    [..._classPrefix0, 868],
   ];
-  static const List<int> _classPrefix0 = [2023, 1815, 2045, 1585, 2701, 1000, 993, 2475, 2737, 2834, 1576, 2848, 915, 914, 909, 874, 876, 880];
+  static const List<int> _classPrefix0 = [2027, 1819, 2049, 1589, 2708, 1004, 997, 2479, 2744, 2841, 1580, 2855, 919, 918, 913, 878, 880, 884];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

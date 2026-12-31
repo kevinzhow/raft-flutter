@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `appShell`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `appShell`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -17,7 +17,7 @@ class RaftAppShellRecipeStyle {
     'panelSlot': panelSlot, 'overlaySlot': overlaySlot};
 }
 
-/// raft-ui recipe `appShell` (`dist/components/app-shell/app-shell.mjs`, index.mjs:21786).
+/// raft-ui recipe `appShell` (`dist/components/app-shell/app-shell.mjs`, index.mjs:21791).
 ///
 /// Used by: AppShellMainSlot, AppShellOverlaySlot, AppShellPanelSlot, AppShellRailSlot, AppShellRoot, AppShellSidebarSlot.
 abstract final class RaftAppShellRecipe {
@@ -40,13 +40,13 @@ abstract final class RaftAppShellRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1518, 2288, 2970, 2466, 2197, 2117, 2127, 1575, 612, 2738, 968, 2843],
-    [1925, 1822, 2741, 1523, 2188],
-    [1925, 2288, 2741, 1523, 2188],
-    [1518, 2288, 2310, 1519, 1523],
-    [1925, 2288, 2310, 1523, 2188],
-    [729, 2025, 2986, 1518, 2288, 2310],
-    [1518, 2288, 2310, 1519, 1523, 2665],
+    [1522, 2292, 2977, 2470, 2201, 2121, 2131, 1579, 614, 2745, 972, 2850],
+    [1929, 1826, 2748, 1527, 2192],
+    [1929, 2292, 2748, 1527, 2192],
+    [1522, 2292, 2314, 1523, 1527],
+    [1929, 2292, 2314, 1527, 2192],
+    [733, 2029, 2993, 1522, 2292, 2314],
+    [1522, 2292, 2314, 1523, 1527, 2672],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

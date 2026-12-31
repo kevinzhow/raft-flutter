@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `messageVideoPreview`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `messageVideoPreview`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -17,7 +17,7 @@ class RaftMessageVideoPreviewRecipeStyle {
     'failureIcon': failureIcon, 'failureTitle': failureTitle, 'failureAction': failureAction, 'action': action};
 }
 
-/// raft-ui recipe `messageVideoPreview` (`dist/components/message-attachment/message-video-preview.recipe.mjs`, index.mjs:16519).
+/// raft-ui recipe `messageVideoPreview` (`dist/components/message-attachment/message-video-preview.recipe.mjs`, index.mjs:16524).
 ///
 /// Used by: MessageVideoPreview, MessageVideoPreviewAction, MessageVideoPreviewFailureAction, MessageVideoPreviewFailureContent, MessageVideoPreviewFailureIcon, MessageVideoPreviewFailureTitle, MessageVideoPreviewFallback, MessageVideoPreviewMedia.
 abstract final class RaftMessageVideoPreviewRecipe {
@@ -41,14 +41,14 @@ abstract final class RaftMessageVideoPreviewRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1766, 2665, 847, 2970, 2465, 944, 2858, 2168, 2695, 999, 1013, 947],
-    [997, 2782, 944, 2430],
-    [1518, 2782, 2045, 2050, 944, 2878],
-    [1518, 2149, 1523, 2045, 2634, 2836, 1586, 1575, 2834, 1576],
-    [507, 515],
+    [1770, 2672, 851, 2977, 2469, 948, 2865, 2172, 2702, 1003, 1017, 951],
+    [1001, 2789, 948, 2434],
+    [1522, 2789, 2049, 2054, 948, 2885],
+    [1522, 2153, 1527, 2049, 2641, 2843, 1590, 1579, 2841, 1580],
+    [509, 517],
     [],
-    [2023, 1058, 2045, 1584, 1000, 993, 2475, 2879, 718, 1452, 2923, 1950, 1951, 2456, 2461, 2463, 1549, 512],
-    [729, 1518, 2045, 2050, 2458, 2461, 2463, 1544, 1466, 499, 2894, 2674, 2765, 2694, 1001, 1015, 969, 2843, 1945, 738, 2460, 1558, 1464, 1461, 1462, 1477, 503],
+    [2027, 1062, 2049, 1588, 1004, 997, 2479, 2886, 722, 1456, 2930, 1954, 1955, 2460, 2465, 2467, 1553, 514],
+    [733, 1522, 2049, 2054, 2462, 2465, 2467, 1548, 1470, 501, 2901, 2681, 2772, 2701, 1005, 1019, 973, 2850, 1949, 742, 2464, 1562, 1468, 1465, 1466, 1481, 505],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

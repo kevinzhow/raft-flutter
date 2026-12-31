@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `previewCard`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `previewCard`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -50,17 +50,17 @@ abstract final class RaftPreviewCardRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
     [],
-    [2043, 2992, 2460, 1244, 1245],
-    [..._classPrefix0, 2956],
-    [1518, 2741, 2047, 1588, 2634, 2611, 2492, 2059],
-    [2741, 1020, 1013],
-    [2081, 2920, 1575, 2854, 1568, 2843],
-    [2081, 2741, 2920, 2634, 2648, 2059, 1575, 2833, 2848],
-    [2288],
-    [2756, 2683, 1014, 973, 1142, 1144, 1143, 1177, 1179, 1178, 1165, 1168, 1167, 1171, 1172, 1173, 1157, 1159, 1158, 1160, 1161, 1162, 1147, 1148, 1149, 1150, 1152, 1151],
-    [..._classPrefix0, 2958, 2137],
+    [2047, 2999, 2464, 1248, 1249],
+    [..._classPrefix0, 2963],
+    [1522, 2748, 2051, 1592, 2641, 2618, 2496, 2063],
+    [2748, 1024, 1017],
+    [2085, 2927, 1579, 2861, 1572, 2850],
+    [2085, 2748, 2927, 2641, 2655, 2063, 1579, 2840, 2855],
+    [2292],
+    [2763, 2690, 1018, 977, 1146, 1148, 1147, 1181, 1183, 1182, 1169, 1172, 1171, 1175, 1176, 1177, 1161, 1163, 1162, 1164, 1165, 1166, 1151, 1152, 1153, 1154, 1156, 1155],
+    [..._classPrefix0, 2965, 2141],
   ];
-  static const List<int> _classPrefix0 = [1518, 2085, 2324, 1523, 2465, 2460, 2452, 2903, 2436, 2977, 2907, 1485, 1491, 1435, 1434, 1302, 1300, 1295, 1356, 2334, 2695, 973, 2843, 2736, 2677, 2681];
+  static const List<int> _classPrefix0 = [1522, 2089, 2328, 1527, 2469, 2464, 2456, 2910, 2440, 2984, 2914, 1489, 1495, 1439, 1438, 1306, 1304, 1299, 1360, 2338, 2702, 977, 2850, 2743, 2684, 2688];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `timecode`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `timecode`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -15,7 +15,7 @@ class RaftTimecodeRecipeStyle {
     'root': root, 'current': current, 'duration': duration, 'separator': separator};
 }
 
-/// raft-ui recipe `timecode` (`dist/components/timecode/timecode.recipe.mjs`, index.mjs:35856).
+/// raft-ui recipe `timecode` (`dist/components/timecode/timecode.recipe.mjs`, index.mjs:35861).
 ///
 /// Used by: Timecode, TimecodeCurrent, TimecodeDuration.
 abstract final class RaftTimecodeRecipe {
@@ -35,9 +35,9 @@ abstract final class RaftTimecodeRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2023, 2044, 2975, 1573, 2861, 2802],
+    [2027, 2048, 2982, 1577, 2868, 2809],
     [],
-    [2845],
+    [2852],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

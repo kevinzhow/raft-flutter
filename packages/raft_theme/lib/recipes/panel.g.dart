@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `panel`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `panel`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -50,16 +50,16 @@ abstract final class RaftPanelRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [599, 968, 2843, 1960, 1954],
-    [2739],
-    [2665, 2288, 1519, 2465],
-    [1822, 2288, 723],
-    [1822, 2288, 2470, 2473, 723, 638],
-    [2304],
-    [1020, 2624, 2650, 1013],
-    [2665, 1518, 2741, 2045, 2610, 968, 1960, 1954, 2622, 2499, 2126],
-    [599, 968, 2843, 1960, 1954, 1754],
-    [599, 968, 2843, 1960, 1954, 1754, 1010, 1014, 2116],
+    [601, 972, 2850, 1964, 1958],
+    [2746],
+    [2672, 2292, 1523, 2469],
+    [1826, 2292, 727],
+    [1826, 2292, 2474, 2477, 727, 640],
+    [2308],
+    [1024, 2631, 2657, 1017],
+    [2672, 1522, 2748, 2049, 2617, 972, 1964, 1958, 2629, 2503, 2130],
+    [601, 972, 2850, 1964, 1958, 1758],
+    [601, 972, 2850, 1964, 1958, 1758, 1014, 1018, 2120],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

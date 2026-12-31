@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `composerAnchor`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `composerAnchor`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -13,7 +13,7 @@ class RaftComposerAnchorRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root, 'remove': remove};
 }
 
-/// raft-ui recipe `composerAnchor` (`dist/components/composer/composer-anchor.mjs`, index.mjs:32596).
+/// raft-ui recipe `composerAnchor` (`dist/components/composer/composer-anchor.mjs`, index.mjs:32601).
 ///
 /// Used by: ComposerAnchor, ComposerAnchorRemove.
 abstract final class RaftComposerAnchorRecipe {
@@ -33,8 +33,8 @@ abstract final class RaftComposerAnchorRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2023, 1801, 2170, 2310, 2045, 1584, 2727, 2353, 2694, 2577, 2514, 1573, 2861, 2974, 2802, 965, 2855, 484, 499],
-    [1611, 2762, 2741, 2528, 2694, 2460, 2855, 1936, 736, 1558, 766, 741, 772, 2665, 2537, 483],
+    [2027, 1805, 2174, 2314, 2049, 1588, 2734, 2357, 2701, 2584, 2518, 1577, 2868, 2981, 2809, 969, 2862, 486, 501],
+    [1615, 2769, 2748, 2532, 2701, 2464, 2862, 1940, 740, 1562, 770, 745, 776, 2672, 2541, 485],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

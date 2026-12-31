@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `search`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `search`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -17,7 +17,7 @@ class RaftSearchRecipeStyle {
     'sectionHeading': sectionHeading, 'list': list};
 }
 
-/// raft-ui recipe `search` (`dist/components/search/search.recipe.mjs`, index.mjs:26803).
+/// raft-ui recipe `search` (`dist/components/search/search.recipe.mjs`, index.mjs:26808).
 ///
 /// Used by: SearchResultsList, SearchResultsSection, SearchResultsSectionHeading, SearchResultsSummary, SearchShellFilters, SearchShellRoot, SearchShellViewport.
 abstract final class RaftSearchRecipe {
@@ -41,13 +41,13 @@ abstract final class RaftSearchRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1518, 1822, 2288, 1519, 1523, 968, 2843, 534, 2209],
-    [2741, 1002, 1014, 968, 2622, 2648, 2263],
-    [2288, 1519, 2480, 968, 2626, 2605, 2493],
-    [997, 2176, 2624, 2608, 1575, 2842, 2845],
-    [2176],
-    [2646, 1518, 2045, 1586, 2624, 2610, 2488, 1575, 2842, 1568, 2845],
-    [1518, 1523, 1583, 2646],
+    [1522, 1826, 2292, 1523, 1527, 972, 2850, 536, 2213],
+    [2748, 1006, 1018, 972, 2629, 2655, 2267],
+    [2292, 1523, 2484, 972, 2633, 2612, 2497],
+    [1001, 2180, 2631, 2615, 1579, 2849, 2852],
+    [2180],
+    [2653, 1522, 2049, 1590, 2631, 2617, 2492, 1579, 2849, 1572, 2852],
+    [1522, 1527, 1587, 2653],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

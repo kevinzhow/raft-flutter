@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `siteDomain`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `siteDomain`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -13,7 +13,7 @@ class RaftSiteDomainRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'base': base};
 }
 
-/// raft-ui recipe `siteDomain` (`dist/components/site-domain/site-domain.mjs`, index.mjs:33841).
+/// raft-ui recipe `siteDomain` (`dist/components/site-domain/site-domain.mjs`, index.mjs:33846).
 ///
 /// Used by: SiteDomain.
 abstract final class RaftSiteDomainRecipe {
@@ -33,7 +33,7 @@ abstract final class RaftSiteDomainRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [997, 2310, 2920, 2858, 713],
+    [1001, 2314, 2927, 2865, 717],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `pullToRefreshIndicator`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `pullToRefreshIndicator`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -21,7 +21,7 @@ class RaftPullToRefreshIndicatorRecipeStyle {
     'root': root, 'surface': surface, 'spinner': spinner, 'status': status};
 }
 
-/// raft-ui recipe `pullToRefreshIndicator` (`dist/components/pull-to-refresh/pull-to-refresh-indicator.mjs`, index.mjs:33024).
+/// raft-ui recipe `pullToRefreshIndicator` (`dist/components/pull-to-refresh/pull-to-refresh-indicator.mjs`, index.mjs:33029).
 ///
 /// Used by: PullToRefreshIndicator.
 abstract final class RaftPullToRefreshIndicatorRecipe {
@@ -44,12 +44,12 @@ abstract final class RaftPullToRefreshIndicatorRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1518, 2970, 2741, 2050, 2848, 2665, 2045, 2465, 2905, 1486, 1494, 2334, 1206],
-    [1518, 2045, 2050, 2782],
-    [2914, 1486, 1494, 2334, 1968, 1967, 1966],
-    [2784],
-    [1518, 2970, 2741, 2050, 2848, 2790, 2886, 2994, 1785, 2466],
-    [1518, 2045, 2050, 729, 2037, 2886, 2356, 2752, 2699, 973, 2736, 2919, 2911, 1486, 1494, 2334, 1206, 1205, 1088, 1086, 1087],
+    [1522, 2977, 2748, 2054, 2855, 2672, 2049, 2469, 2912, 1490, 1498, 2338, 1210],
+    [1522, 2049, 2054, 2789],
+    [2921, 1490, 1498, 2338, 1972, 1971, 1970],
+    [2791],
+    [1522, 2977, 2748, 2054, 2855, 2797, 2893, 3001, 1789, 2470],
+    [1522, 2049, 2054, 733, 2041, 2893, 2360, 2759, 2706, 977, 2743, 2926, 2918, 1490, 1498, 2338, 1210, 1209, 1092, 1090, 1091],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

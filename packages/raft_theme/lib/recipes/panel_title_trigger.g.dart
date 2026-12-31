@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `panelTitleTrigger`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `panelTitleTrigger`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -13,7 +13,7 @@ class RaftPanelTitleTriggerRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'base': base};
 }
 
-/// raft-ui recipe `panelTitleTrigger` (`dist/components/panel/panel-title-trigger.recipe.mjs`, index.mjs:29327).
+/// raft-ui recipe `panelTitleTrigger` (`dist/components/panel/panel-title-trigger.recipe.mjs`, index.mjs:29332).
 ///
 /// Used by: PanelTitleTrigger.
 abstract final class RaftPanelTitleTriggerRecipe {
@@ -33,7 +33,7 @@ abstract final class RaftPanelTitleTriggerRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2665, 2023, 2967, 2045, 2466, 1575, 2802, 2460, 372, 376, 1769, 2685, 1023, 993, 2641, 766, 745, 2843, 1936, 735, 1558, 569, 2974, 1474, 1478, 1568, 1463, 1477, 1470, 2719, 839, 838, 842, 840, 841, 837, 2444, 2170, 2310, 2740, 2054, 1584, 2854, 628, 2213, 1000, 2625, 2275, 187, 2121, 2113, 2112, 1386, 380, 388],
+    [2672, 2027, 2974, 2049, 2470, 1579, 2809, 2464, 374, 378, 1773, 2692, 1027, 997, 2648, 770, 749, 2850, 1940, 739, 1562, 571, 2981, 1478, 1482, 1572, 1467, 1481, 1474, 2726, 843, 842, 846, 844, 845, 841, 2448, 2174, 2314, 2747, 2058, 1588, 2861, 630, 2217, 1004, 2632, 2279, 188, 2125, 2117, 2116, 1390, 382, 390],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

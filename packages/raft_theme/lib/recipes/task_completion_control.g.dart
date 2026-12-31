@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `taskCompletionControl`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `taskCompletionControl`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -13,7 +13,7 @@ class RaftTaskCompletionControlRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root, 'indicator': indicator};
 }
 
-/// raft-ui recipe `taskCompletionControl` (`dist/components/task-completion-control/task-completion-control.mjs`, index.mjs:33596).
+/// raft-ui recipe `taskCompletionControl` (`dist/components/task-completion-control/task-completion-control.mjs`, index.mjs:33601).
 ///
 /// Used by: TaskCompletionControl.
 abstract final class RaftTaskCompletionControlRecipe {
@@ -34,11 +34,11 @@ abstract final class RaftTaskCompletionControlRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
     _classPrefix0,
-    [2569],
-    [..._classPrefix0, 1926],
-    [2569, 1728],
+    [2573],
+    [..._classPrefix0, 1930],
+    [2573, 1732],
   ];
-  static const List<int> _classPrefix0 = [2665, 2023, 2762, 2741, 2896, 2045, 2050, 2460, 1058, 2699, 1281, 766, 742, 772, 2537, 1558];
+  static const List<int> _classPrefix0 = [2672, 2027, 2769, 2748, 2903, 2049, 2054, 2464, 1062, 2706, 1285, 770, 746, 776, 2541, 1562];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `videoControls`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `videoControls`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -26,7 +26,7 @@ class RaftVideoControlsRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root, 'row': row, 'spacer': spacer, 'button': button};
 }
 
-/// raft-ui recipe `videoControls` (`dist/components/video-controls/video-controls.recipe.mjs`, index.mjs:35307).
+/// raft-ui recipe `videoControls` (`dist/components/video-controls/video-controls.recipe.mjs`, index.mjs:35312).
 ///
 /// Used by: VideoControls, VideoControlsButton, VideoControlsRow, VideoControlsSpacer.
 abstract final class RaftVideoControlsRecipe {
@@ -50,14 +50,14 @@ abstract final class RaftVideoControlsRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [218, 1518, 2970, 2310, 1523, 1584, 2843, 229, 1020, 1014, 968, 2632, 2606, 2491],
-    [1518, 2310, 2045, 292, 295],
-    [2310, 1519],
-    [2741, 2838, 486],
-    [2741, 2838, 486, 2630, 1573, 2861, 2802],
-    [218, 1518, 2970, 2310, 1523, 1584, 229, 729, 2037, 1025, 2993, 978, 1578, 2884, 2630, 2612, 2490, 2850, 610, 608, 609, 67],
-    [2741, 2838, 486, 1933, 732, 2442],
-    [2741, 2838, 486, 1933, 732, 2442, 2630, 1573, 2861, 2802],
+    [219, 1522, 2977, 2314, 1527, 1588, 2850, 230, 1024, 1018, 972, 2639, 2613, 2495],
+    [1522, 2314, 2049, 293, 296],
+    [2314, 1523],
+    [2748, 2845, 488],
+    [2748, 2845, 488, 2637, 1577, 2868, 2809],
+    [219, 1522, 2977, 2314, 1527, 1588, 230, 733, 2041, 1029, 3000, 982, 1582, 2891, 2637, 2619, 2494, 2857, 612, 610, 611, 67],
+    [2748, 2845, 488, 1937, 736, 2446],
+    [2748, 2845, 488, 1937, 736, 2446, 2637, 1577, 2868, 2809],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

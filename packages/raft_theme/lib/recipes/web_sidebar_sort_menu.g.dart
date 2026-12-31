@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `webSidebarSortMenu`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `webSidebarSortMenu`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -33,7 +33,7 @@ abstract final class RaftWebSidebarSortMenuRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2085, 2465, 1907, 2460, 2695, 973, 2843, 2736, 2677, 2681, 1518, 2137, 1523, 2323, 2644],
+    [2089, 2469, 1911, 2464, 2702, 977, 2850, 2743, 2684, 2688, 1522, 2141, 1527, 2327, 2651],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

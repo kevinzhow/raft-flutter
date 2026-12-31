@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `profilePanel`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `profilePanel`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -15,7 +15,7 @@ class RaftProfilePanelRecipeStyle {
     'root': root, 'header': header, 'headerContent': headerContent, 'section': section};
 }
 
-/// raft-ui recipe `profilePanel` (`dist/components/profile-panel/profile-panel.recipe.mjs`, index.mjs:22261).
+/// raft-ui recipe `profilePanel` (`dist/components/profile-panel/profile-panel.recipe.mjs`, index.mjs:22266).
 ///
 /// Used by: ProfilePanel, ProfilePanelHeader, ProfilePanelHeaderContent, ProfilePanelSection.
 abstract final class RaftProfilePanelRecipe {
@@ -35,10 +35,10 @@ abstract final class RaftProfilePanelRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1518, 1822, 2288, 2310, 1519, 1523, 598, 2665, 968, 1575, 2843],
+    [1522, 1826, 2292, 2314, 1523, 1527, 600, 2672, 972, 1579, 2850],
     [],
-    [2048, 1582],
-    [1013, 2624, 2650],
+    [2052, 1586],
+    [1017, 2631, 2657],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

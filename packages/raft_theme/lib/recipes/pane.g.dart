@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `pane`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `pane`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -15,7 +15,7 @@ class RaftPaneRecipeStyle {
     'root': root, 'toolRow': toolRow, 'toolbar': toolbar, 'menu': menu, 'body': body};
 }
 
-/// raft-ui recipe `pane` (`dist/components/pane/pane.recipe.mjs`, index.mjs:34841).
+/// raft-ui recipe `pane` (`dist/components/pane/pane.recipe.mjs`, index.mjs:34846).
 ///
 /// Used by: PaneBody, PaneRoot, PaneToolRow.
 abstract final class RaftPaneRecipe {
@@ -35,11 +35,11 @@ abstract final class RaftPaneRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2665, 1518, 2288, 2310, 1519, 1523, 968],
-    [1518, 1790, 2310, 2741, 2045, 1584, 2630, 1002, 1013, 968],
-    [2310, 1519, 1584],
-    [2146, 2319],
-    [2665, 2288, 1519, 2465],
+    [2672, 1522, 2292, 2314, 1523, 1527, 972],
+    [1522, 1794, 2314, 2748, 2049, 1588, 2637, 1006, 1017, 972],
+    [2314, 1523, 1588],
+    [2150, 2323],
+    [2672, 2292, 1523, 2469],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

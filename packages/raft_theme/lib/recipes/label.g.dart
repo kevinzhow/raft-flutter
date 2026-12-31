@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `label`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `label`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -39,12 +39,12 @@ abstract final class RaftLabelRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [..._classPrefix0, 2834, 1576],
-    [1687, 2845],
-    [2365, 1687, 1574, 2900, 2845],
-    [..._classPrefix0, 2842, 1576],
+    [..._classPrefix0, 2841, 1580],
+    [1691, 2852],
+    [2369, 1691, 1578, 2907, 2852],
+    [..._classPrefix0, 2849, 1580],
   ];
-  static const List<int> _classPrefix0 = [1747, 2023, 2969, 2045, 1584, 1058, 2719, 1281, 1288, 1575, 2848];
+  static const List<int> _classPrefix0 = [1751, 2027, 2976, 2049, 1588, 1062, 2726, 1285, 1292, 1579, 2855];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

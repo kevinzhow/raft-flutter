@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `webSelectionPanel`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `webSelectionPanel`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -52,18 +52,18 @@ abstract final class RaftWebSelectionPanelRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
     _classPrefix0,
-    [1518, 2741, 2045, 2049, 1586, 2634, 2609, 2490],
-    [2088, 2288],
-    [2476],
-    [2631, 2646, 2833, 2845],
-    [2834, 1568, 2845],
-    [2690, 1452, 2923, 2394, 2460, 1558, 1467, 1477, 1572, 2848, 1949, 2834],
-    [1518, 1789, 2231, 2741, 2045, 1586, 1002, 1013, 2632, 2845, 2055],
-    [1822, 2310, 1519, 993, 2833, 2843, 2460, 2529],
-    [2741, 2768],
-    [..._classPrefix0, 2925],
+    [1522, 2748, 2049, 2053, 1590, 2641, 2616, 2494],
+    [2092, 2292],
+    [2480],
+    [2638, 2653, 2840, 2852],
+    [2841, 1572, 2852],
+    [2697, 1456, 2930, 2398, 2464, 1562, 1471, 1481, 1576, 2855, 1953, 2841],
+    [1522, 1793, 2235, 2748, 2049, 1590, 1006, 1017, 2639, 2852, 2059],
+    [1826, 2314, 1523, 997, 2840, 2850, 2464, 2533],
+    [2748, 2775],
+    [..._classPrefix0, 2932],
   ];
-  static const List<int> _classPrefix0 = [2085, 2324, 2465, 1907, 2460, 2695, 973, 2843, 2736, 2677, 2681, 1518, 2137, 1523];
+  static const List<int> _classPrefix0 = [2089, 2328, 2469, 1911, 2464, 2702, 977, 2850, 2743, 2684, 2688, 1522, 2141, 1527];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

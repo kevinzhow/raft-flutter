@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `drag`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `drag`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -13,7 +13,7 @@ class RaftDragRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'lift': lift, 'placeholder': placeholder, 'hint': hint};
 }
 
-/// raft-ui recipe `drag` (`dist/components/drag/drag.recipe.mjs`, index.mjs:19035).
+/// raft-ui recipe `drag` (`dist/components/drag/drag.recipe.mjs`, index.mjs:19040).
 ///
 /// Used by: DragLift, DragRefusalHint, DropPlaceholder, TaskDropPlaceholder.
 abstract final class RaftDragRecipe {
@@ -33,10 +33,10 @@ abstract final class RaftDragRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2569, 2782, 2696, 973, 2736, 2677, 2681],
-    [2569, 1034, 2696, 1001, 1005, 1015, 954],
-    [2569, 1517, 2886, 2070, 2989, 2146, 2694, 2630, 2643, 1575, 2834, 972, 2850, 2736, 2677, 2681, 2723],
-    [2569, 1034, 2696, 1001, 1005, 1015, 968, 2472],
+    [2573, 2789, 2703, 977, 2743, 2684, 2688],
+    [2573, 1038, 2703, 1005, 1009, 1019, 958],
+    [2573, 1521, 2893, 2074, 2996, 2150, 2701, 2637, 2650, 1579, 2841, 976, 2857, 2743, 2684, 2688, 2730],
+    [2573, 1038, 2703, 1005, 1009, 1019, 972, 2476],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

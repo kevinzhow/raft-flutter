@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `dialogNav`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `dialogNav`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -33,8 +33,8 @@ abstract final class RaftDialogNavRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2741, 2945, 1016, 1014, 2646, 2122],
-    [1518, 1523, 1583],
+    [2748, 2952, 1020, 1018, 2653, 2126],
+    [1522, 1527, 1587],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

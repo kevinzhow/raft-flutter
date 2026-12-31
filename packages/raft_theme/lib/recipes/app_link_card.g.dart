@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `appLinkCard`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `appLinkCard`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -17,7 +17,7 @@ class RaftAppLinkCardRecipeStyle {
     'placeholderButton': placeholderButton};
 }
 
-/// raft-ui recipe `appLinkCard` (`dist/components/app-link-card/app-link-card.mjs`, index.mjs:28780).
+/// raft-ui recipe `appLinkCard` (`dist/components/app-link-card/app-link-card.mjs`, index.mjs:28785).
 ///
 /// Used by: AppLinkCard, AppLinkCardBadge, AppLinkCardPlaceholder.
 abstract final class RaftAppLinkCardRecipe {
@@ -38,10 +38,10 @@ abstract final class RaftAppLinkCardRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1518, 1523, 2359, 1510, 2058],
-    [2407, 2410, 2408, 525, 1061, 2409],
-    [1518, 1823, 2045],
-    [1820, 2941, 2696],
+    [1522, 1527, 2363, 1514, 2062],
+    [2411, 2414, 2412, 527, 1065, 2413],
+    [1522, 1827, 2049],
+    [1824, 2948, 2703],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

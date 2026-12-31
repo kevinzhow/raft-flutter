@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `tab`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `tab`.
 // ignore_for_file: type=lint
 
 import 'recipe_combination_table.dart';
@@ -23,7 +23,7 @@ class RaftTabRecipeStyle {
     'actions': actions, 'menu': menu, 'close': close};
 }
 
-/// raft-ui recipe `tab` (`dist/components/tab/tab.recipe.mjs`, index.mjs:33876).
+/// raft-ui recipe `tab` (`dist/components/tab/tab.recipe.mjs`, index.mjs:33881).
 ///
 /// Used by: Tab.
 abstract final class RaftTabRecipe {
@@ -59,35 +59,35 @@ abstract final class RaftTabRecipe {
   static const List<List<int>> _lists = [
     _classPrefix0,
     _classPrefix1,
-    [1518, 2741, 2045, 503],
-    [1518, 2310, 2044, 1585],
-    [1518, 2310, 2044, 2465, 2974],
-    [2310, 2742, 2920, 1574, 2440],
-    [2741, 1574, 2440],
-    [2310, 2920],
-    [2725],
-    [2759, 2741, 2828],
-    [2741],
-    [2569, 2993, 2336, 1518, 2045, 1583, 2052],
-    [2146, 2319],
+    [1522, 2748, 2049, 505],
+    [1522, 2314, 2048, 1589],
+    [1522, 2314, 2048, 2469, 2981],
+    [2314, 2749, 2927, 1578, 2444],
+    [2748, 1578, 2444],
+    [2314, 2927],
+    [2732],
+    [2766, 2748, 2835],
+    [2748],
+    [2573, 3000, 2340, 1522, 2049, 1587, 2056],
+    [2150, 2323],
     _classPrefix3,
-    [2741, 1574, 2440, 2578],
-    [2920, 2322, 2740],
-    [..._classPrefix0, 2952, 2741],
-    [2970, 2310, 2740, 1230, 152, 150, 2173, 2050, 2626, 151],
-    [..._classPrefix1, 2584],
+    [2748, 1578, 2444, 2585],
+    [2927, 2326, 2747],
+    [..._classPrefix0, 2959, 2748],
+    [2977, 2314, 2747, 1234, 153, 151, 2177, 2054, 2633, 152],
+    [..._classPrefix1, 2591],
     _classPrefix4,
-    [..._classPrefix3, 968, 2729],
-    [..._classPrefix4, 2584],
+    [..._classPrefix3, 972, 2736],
+    [..._classPrefix4, 2591],
     _classPrefix5,
-    [..._classPrefix5, 983, 2730],
+    [..._classPrefix5, 987, 2737],
   ];
-  static const List<int> _classPrefix0 = [1761, 1611, 1520, 2045, 83, 172, 2916, 1479, 1490, 1696, 1695];
-  static const List<int> _classPrefix1 = [2970, 2148, 2310, 2740, 2054, 2631, 1230, 152, 150];
-  static const List<int> _classPrefix2 = [2023, 2741, 2045, 2050, 2460, 2704, 1936, 735, 1540, 1541, 380, 2568, 2762, 1058, 1000, 2475];
-  static const List<int> _classPrefix3 = [..._classPrefix2, 2042, 2848, 1724];
-  static const List<int> _classPrefix4 = [2970, 2310, 2740, 2054, 1230, 152, 150, 2147, 2630];
-  static const List<int> _classPrefix5 = [..._classPrefix2, 1724, 2924, 2867];
+  static const List<int> _classPrefix0 = [1765, 1615, 1524, 2049, 83, 173, 2923, 1483, 1494, 1700, 1699];
+  static const List<int> _classPrefix1 = [2977, 2152, 2314, 2747, 2058, 2638, 1234, 153, 151];
+  static const List<int> _classPrefix2 = [2027, 2748, 2049, 2054, 2464, 2711, 1940, 739, 1544, 1545, 382, 2572, 2769, 1062, 1004, 2479];
+  static const List<int> _classPrefix3 = [..._classPrefix2, 2046, 2855, 1728];
+  static const List<int> _classPrefix4 = [2977, 2314, 2747, 2058, 1234, 153, 151, 2151, 2637];
+  static const List<int> _classPrefix5 = [..._classPrefix2, 1728, 2931, 2874];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const _combos = RaftRecipeCombinationTable(729, [

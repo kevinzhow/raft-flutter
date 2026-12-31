@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `scrubber`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `scrubber`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -17,7 +17,7 @@ class RaftScrubberRecipeStyle {
     'buffered': buffered, 'indicator': indicator, 'thumb': thumb};
 }
 
-/// raft-ui recipe `scrubber` (`dist/components/scrubber/scrubber.recipe.mjs`, index.mjs:35116).
+/// raft-ui recipe `scrubber` (`dist/components/scrubber/scrubber.recipe.mjs`, index.mjs:35121).
 ///
 /// Used by: Scrubber, ScrubberBuffered, ScrubberControl, ScrubberIndicator, ScrubberMarker, ScrubberMarkers, ScrubberThumb.
 abstract final class RaftScrubberRecipe {
@@ -41,14 +41,14 @@ abstract final class RaftScrubberRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2665, 1518, 2970, 2310, 2897, 1523, 2719],
-    [2665, 2993, 1793, 2970],
-    [729, 2886, 2756, 208, 2689, 2460, 934, 2031, 2035, 810, 766, 742, 772, 2537, 1058, 1558],
-    [2665, 1518, 1797, 2970, 2045, 1058, 1281, 766, 782, 755, 772, 2541],
-    [2665, 1788, 2970, 2704, 935],
-    [2569, 729, 2040, 2070, 2704, 933],
-    [2704, 964, 2032, 2035],
-    [2993, 2759, 2699, 2460, 985, 2032, 2035, 1924, 1283],
+    [2672, 1522, 2977, 2314, 2904, 1527, 2726],
+    [2672, 3000, 1797, 2977],
+    [733, 2893, 2763, 209, 2696, 2464, 938, 2035, 2039, 814, 770, 746, 776, 2541, 1062, 1562],
+    [2672, 1522, 1801, 2977, 2049, 1062, 1285, 770, 786, 759, 776, 2545],
+    [2672, 1792, 2977, 2711, 939],
+    [2573, 733, 2044, 2074, 2711, 937],
+    [2711, 968, 2036, 2039],
+    [3000, 2766, 2706, 2464, 989, 2036, 2039, 1928, 1287],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `conversationPanelEmptyState`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `conversationPanelEmptyState`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -34,9 +34,9 @@ abstract final class RaftConversationPanelEmptyStateRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1518, 1822, 2288, 2310, 1519, 1523, 2045, 2050, 2836, 1586, 2624, 2652, 1575, 2854, 1568, 2365, 2848],
-    [2741, 2178, 2023, 2701, 2475, 2845],
-    [2665, 1518, 2045, 2050, 373, 393, 2766, 2466, 2701, 383, 385],
+    [1522, 1826, 2292, 2314, 1523, 1527, 2049, 2054, 2843, 1590, 2631, 2659, 1579, 2861, 1572, 2369, 2855],
+    [2748, 2182, 2027, 2708, 2479, 2852],
+    [2672, 1522, 2049, 2054, 375, 395, 2773, 2470, 2708, 385, 387],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

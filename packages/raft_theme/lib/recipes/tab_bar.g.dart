@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `tabBar`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `tabBar`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -20,7 +20,7 @@ class RaftTabBarRecipeStyle {
     'itemLabel': itemLabel};
 }
 
-/// raft-ui recipe `tabBar` (`dist/components/tab-bar/tab-bar.recipe.mjs`, index.mjs:34417).
+/// raft-ui recipe `tabBar` (`dist/components/tab-bar/tab-bar.recipe.mjs`, index.mjs:34422).
 ///
 /// Used by: TabBar.
 abstract final class RaftTabBarRecipe {
@@ -45,17 +45,17 @@ abstract final class RaftTabBarRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1762, 1518, 1780, 2739, 2310, 2741, 2045, 1584, 1002, 1014, 968, 2579, 2510],
-    [2665, 183, 1518, 2310, 1519, 2728, 2465, 2513],
-    [2967, 2310, 1520, 2725],
-    [2960],
-    [2354, 1799, 2972, 2741, 2725, 977],
-    [2569, 729, 2041, 2934, 2699, 955],
-    [2665, 2741, 1584, 2630],
-    [1573, 2861],
-    [2146, 2319],
-    [1518, 2741, 503],
-    [2310, 1519, 2920],
+    [1766, 1522, 1784, 2746, 2314, 2748, 2049, 1588, 1006, 1018, 972, 2586, 2514],
+    [2672, 184, 1522, 2314, 1523, 2735, 2469, 2517],
+    [2974, 2314, 1524, 2732],
+    [2967],
+    [2358, 1803, 2979, 2748, 2732, 981],
+    [2573, 733, 2045, 2941, 2706, 959],
+    [2672, 2748, 1588, 2637],
+    [1577, 2868],
+    [2150, 2323],
+    [1522, 2748, 505],
+    [2314, 1523, 2927],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

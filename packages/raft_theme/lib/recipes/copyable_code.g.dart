@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `copyableCode`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `copyableCode`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -43,14 +43,14 @@ abstract final class RaftCopyableCodeRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1737, 1518, 2970, 2310, 2045, 1586],
-    [..._classPrefix0, 2653],
-    [997, 2970, 2310, 2170, 1036],
-    [2741],
-    [2665, 2024, 15, 19, 18, 22, 16, 17, 23, 2329, 1203, 1202, 1204, 1201, 1200, 1199, 1194, 1193, 1198, 1197, 1196, 1195, 2760, 20, 21],
-    [..._classPrefix0, 2289, 2654],
+    [1741, 1522, 2977, 2314, 2049, 1590],
+    [..._classPrefix0, 2660],
+    [1001, 2977, 2314, 2174, 1040],
+    [2748],
+    [2672, 2028, 15, 19, 18, 22, 16, 17, 23, 2333, 1207, 1206, 1208, 1205, 1204, 1203, 1198, 1197, 1202, 1201, 1200, 1199, 2767, 20, 21],
+    [..._classPrefix0, 2293, 2661],
   ];
-  static const List<int> _classPrefix0 = [2310, 1519, 1573, 2696, 999, 1013, 970, 2860, 2843, 2632, 2061];
+  static const List<int> _classPrefix0 = [2314, 1523, 1577, 2703, 1003, 1017, 974, 2867, 2850, 2639, 2065];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

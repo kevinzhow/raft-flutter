@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `webMenuAction`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `webMenuAction`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -33,7 +33,7 @@ abstract final class RaftWebMenuActionRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [1518, 2307, 2970, 2045, 1587, 2694, 2631, 2661, 2858, 647, 651, 1575, 2833, 1572, 2843, 2460, 1500, 1499, 376, 349, 350, 1467, 1477, 1457],
+    [1522, 2311, 2977, 2049, 1591, 2701, 2638, 2668, 2865, 649, 653, 1579, 2840, 1576, 2850, 2464, 1504, 1503, 378, 351, 352, 1471, 1481, 1461],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

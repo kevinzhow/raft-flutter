@@ -1,4 +1,4 @@
-// GENERATED from raft-ui 0.118.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `panelSplitActionToggle`.
+// GENERATED from raft-ui 0.119.1 — do not edit. Regenerate with `tool/recipes/run`. Recipe `panelSplitActionToggle`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
@@ -13,7 +13,7 @@ class RaftPanelSplitActionToggleRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'base': base};
 }
 
-/// raft-ui recipe `panelSplitActionToggle` (`dist/components/panel/panel-split-action.recipe.mjs`, index.mjs:29258).
+/// raft-ui recipe `panelSplitActionToggle` (`dist/components/panel/panel-split-action.recipe.mjs`, index.mjs:29263).
 ///
 /// Used by: PanelSplitActionToggle.
 abstract final class RaftPanelSplitActionToggleRecipe {
@@ -33,7 +33,7 @@ abstract final class RaftPanelSplitActionToggleRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
-    [2665, 2023, 2967, 2741, 2045, 2050, 2466, 1575, 2802, 2460, 372, 376, 1769, 2308, 2685, 1001, 1023, 2641, 2630, 2276, 766, 745, 2843, 1558, 377, 569, 1286, 1289, 1585, 2837, 1568, 1279, 1288, 1285, 2719, 1398, 1397, 1403, 1401, 1402, 1395, 2568, 2698, 773, 1561, 843, 1404, 936, 1723, 1936, 735],
+    [2672, 2027, 2974, 2748, 2049, 2054, 2470, 1579, 2809, 2464, 374, 378, 1773, 2312, 2692, 1005, 1027, 2648, 2637, 2280, 770, 749, 2850, 1562, 379, 571, 1290, 1293, 1589, 2844, 1572, 1283, 1292, 1289, 2726, 1402, 1401, 1407, 1405, 1406, 1399, 2572, 2705, 777, 1565, 847, 1408, 940, 1727, 1940, 739],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
