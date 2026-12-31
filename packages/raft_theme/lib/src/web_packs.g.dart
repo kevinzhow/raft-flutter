@@ -1,7 +1,7 @@
 // GENERATED - do not edit. Regenerate with
 // `python3 tool/theme-adapters/build_web_theme_packs.py`.
 //
-// The Web v1.71.2 theme packs (Raft UI 0.118.0 themes.css) as compile-time
+// The Web v1.71.2 theme packs (Raft UI 0.119.1 themes.css) as compile-time
 // constants so the first frame can be themed synchronously. Each pack
 // extends `raft` and overrides only the colours themes.css sets.
 //
@@ -30,13 +30,13 @@ const Map<String, String> webThemePacksJson = <String, String>{
     "en": "Boring Gray",
     "zh": "无聊灰"
   },
-  "version": "0.118.0",
+  "version": "0.119.1",
   "extends": "raft",
   "builtIn": true,
   "author": "Raft Design System",
   "source": {
-    "themes": "tool/design-source/raft-ui-0.118.0/themes.css",
-    "themesVersion": "0.118.0"
+    "themes": "tool/design-source/raft-ui-0.119.1/themes.css",
+    "themesVersion": "0.119.1"
   },
   "modes": {
     "light": {
@@ -88,13 +88,13 @@ const Map<String, String> webThemePacksJson = <String, String>{
     "en": "Bots",
     "zh": "机器人"
   },
-  "version": "0.118.0",
+  "version": "0.119.1",
   "extends": "raft",
   "builtIn": true,
   "author": "Raft Design System",
   "source": {
-    "themes": "tool/design-source/raft-ui-0.118.0/themes.css",
-    "themesVersion": "0.118.0"
+    "themes": "tool/design-source/raft-ui-0.119.1/themes.css",
+    "themesVersion": "0.119.1"
   },
   "modes": {
     "light": {
@@ -131,13 +131,13 @@ const Map<String, String> webThemePacksJson = <String, String>{
     "en": "Critters",
     "zh": "小动物"
   },
-  "version": "0.118.0",
+  "version": "0.119.1",
   "extends": "raft",
   "builtIn": true,
   "author": "Raft Design System",
   "source": {
-    "themes": "tool/design-source/raft-ui-0.118.0/themes.css",
-    "themesVersion": "0.118.0"
+    "themes": "tool/design-source/raft-ui-0.119.1/themes.css",
+    "themesVersion": "0.119.1"
   },
   "modes": {
     "light": {
@@ -174,13 +174,13 @@ const Map<String, String> webThemePacksJson = <String, String>{
     "en": "Space",
     "zh": "太空"
   },
-  "version": "0.118.0",
+  "version": "0.119.1",
   "extends": "raft",
   "builtIn": true,
   "author": "Raft Design System",
   "source": {
-    "themes": "tool/design-source/raft-ui-0.118.0/themes.css",
-    "themesVersion": "0.118.0"
+    "themes": "tool/design-source/raft-ui-0.119.1/themes.css",
+    "themesVersion": "0.119.1"
   },
   "modes": {
     "light": {
@@ -216,13 +216,13 @@ const Map<String, String> webThemePacksJson = <String, String>{
     "en": "Desk",
     "zh": "工位"
   },
-  "version": "0.118.0",
+  "version": "0.119.1",
   "extends": "raft",
   "builtIn": true,
   "author": "Raft Design System",
   "source": {
-    "themes": "tool/design-source/raft-ui-0.118.0/themes.css",
-    "themesVersion": "0.118.0"
+    "themes": "tool/design-source/raft-ui-0.119.1/themes.css",
+    "themesVersion": "0.119.1"
   },
   "modes": {
     "light": {
@@ -259,13 +259,13 @@ const Map<String, String> webThemePacksJson = <String, String>{
     "en": "Food",
     "zh": "食物"
   },
-  "version": "0.118.0",
+  "version": "0.119.1",
   "extends": "raft",
   "builtIn": true,
   "author": "Raft Design System",
   "source": {
-    "themes": "tool/design-source/raft-ui-0.118.0/themes.css",
-    "themesVersion": "0.118.0"
+    "themes": "tool/design-source/raft-ui-0.119.1/themes.css",
+    "themesVersion": "0.119.1"
   },
   "modes": {
     "light": {
@@ -302,13 +302,13 @@ const Map<String, String> webThemePacksJson = <String, String>{
     "en": "Quest",
     "zh": "冒险"
   },
-  "version": "0.118.0",
+  "version": "0.119.1",
   "extends": "raft",
   "builtIn": true,
   "author": "Raft Design System",
   "source": {
-    "themes": "tool/design-source/raft-ui-0.118.0/themes.css",
-    "themesVersion": "0.118.0"
+    "themes": "tool/design-source/raft-ui-0.119.1/themes.css",
+    "themesVersion": "0.119.1"
   },
   "modes": {
     "light": {
@@ -344,13 +344,13 @@ const Map<String, String> webThemePacksJson = <String, String>{
     "en": "Weather",
     "zh": "天气"
   },
-  "version": "0.118.0",
+  "version": "0.119.1",
   "extends": "raft",
   "builtIn": true,
   "author": "Raft Design System",
   "source": {
-    "themes": "tool/design-source/raft-ui-0.118.0/themes.css",
-    "themesVersion": "0.118.0"
+    "themes": "tool/design-source/raft-ui-0.119.1/themes.css",
+    "themesVersion": "0.119.1"
   },
   "modes": {
     "light": {
@@ -387,13 +387,13 @@ const Map<String, String> webThemePacksJson = <String, String>{
     "en": "Plants",
     "zh": "植物"
   },
-  "version": "0.118.0",
+  "version": "0.119.1",
   "extends": "raft",
   "builtIn": true,
   "author": "Raft Design System",
   "source": {
-    "themes": "tool/design-source/raft-ui-0.118.0/themes.css",
-    "themesVersion": "0.118.0"
+    "themes": "tool/design-source/raft-ui-0.119.1/themes.css",
+    "themesVersion": "0.119.1"
   },
   "modes": {
     "light": {
@@ -430,13 +430,13 @@ const Map<String, String> webThemePacksJson = <String, String>{
     "en": "Spooky",
     "zh": "怪谈"
   },
-  "version": "0.118.0",
+  "version": "0.119.1",
   "extends": "raft",
   "builtIn": true,
   "author": "Raft Design System",
   "source": {
-    "themes": "tool/design-source/raft-ui-0.118.0/themes.css",
-    "themesVersion": "0.118.0"
+    "themes": "tool/design-source/raft-ui-0.119.1/themes.css",
+    "themesVersion": "0.119.1"
   },
   "modes": {
     "light": {

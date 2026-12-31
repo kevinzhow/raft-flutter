@@ -5,13 +5,13 @@
     "en": "Critters",
     "zh": "小动物"
   },
-  "version": "0.118.0",
+  "version": "0.119.1",
   "extends": "raft",
   "builtIn": true,
   "author": "Raft Design System",
   "source": {
-    "themes": "tool/design-source/raft-ui-0.118.0/themes.css",
-    "themesVersion": "0.118.0"
+    "themes": "tool/design-source/raft-ui-0.119.1/themes.css",
+    "themesVersion": "0.119.1"
   },
   "modes": {
     "light": {

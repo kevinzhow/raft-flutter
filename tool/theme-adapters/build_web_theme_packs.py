@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Build the Web v1.71.2 theme packs (Raft UI 0.118.0 `themes.css`) for raft_theme.
+"""Build the Web v1.71.2 theme packs (Raft UI 0.119.1 `themes.css`) for raft_theme.
 
 The Web app ships eleven looks (design/foundations/themes.md): Raft Yellow is
 the foundation (`assets/themes/raft.theme.json`, built by build_raft_pack.py)
 and ten themes override a handful of colour tokens per mode on top of it:
 `@botiverse/raft-ui` `dist/themes.css` (vendored here as
-`tool/design-source/raft-ui-0.118.0/themes.css`; byte-identical to 0.119.1's).
+`tool/design-source/raft-ui-0.119.1/themes.css`).
 
 Each theme block in themes.css sets CSS custom properties (oklch() colours,
 `var(--token)` references, `color-mix(in oklch, …)`) on `.light[data-theme=x]`
@@ -32,12 +32,12 @@ import sys
 import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-THEMES_CSS = 'tool/design-source/raft-ui-0.118.0/themes.css'
+THEMES_CSS = 'tool/design-source/raft-ui-0.119.1/themes.css'
 RAFT_PACK = 'packages/raft_theme/assets/themes/raft.theme.json'
 PACK_DIR = 'packages/raft_theme/assets/themes'
 DECOR_DIR = 'packages/raft_theme/assets/themes/decor'
 PACK_DART = 'packages/raft_theme/lib/src/web_packs.g.dart'
-PACK_VERSION = '0.118.0'
+PACK_VERSION = '0.119.1'
 
 # AUTHORED: the Web theme ids in `packages/shared/src/raftThemes.ts` order
 # (raft is the foundation pack, built elsewhere) and their picker names
@@ -149,7 +149,7 @@ def build():
         '// GENERATED - do not edit. Regenerate with',
         '// `python3 tool/theme-adapters/build_web_theme_packs.py`.',
         '//',
-        '// The Web v1.71.2 theme packs (Raft UI 0.118.0 themes.css) as compile-time',
+        '// The Web v1.71.2 theme packs (Raft UI 0.119.1 themes.css) as compile-time',
         '// constants so the first frame can be themed synchronously. Each pack',
         '// extends `raft` and overrides only the colours themes.css sets.',
         '//',
