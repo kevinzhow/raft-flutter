@@ -3,6 +3,7 @@
 // RuntimeConfigFields: the grouped RUNTIME select + the runtime's protocol-v2
 // fields, Cancel / Create footer) and its zero-computer branch.
 
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -28,7 +29,8 @@ import 'computer_runtime_sign_in_notice.dart';
 import 'runtime_usage_chip.dart' show canViewRuntimeUsage;
 import 'runtime_picker_field.dart';
 import 'runtime_picker_rows.dart';
-import 'server_setup_runtimes.dart' show runtimePickerGuidance;
+import 'server_setup_runtimes.dart'
+    show runtimeDetectionAnswerKey, runtimePickerGuidance, rescanNoResult;
 
 /// shared MAX_AGENT_DESCRIPTION_LENGTH.
 const createAgentDescriptionLimit = 3000;
@@ -440,6 +442,9 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
     final id = machineId;
     if (!currentAuthority || id == null || busy || runtimesRescanning) return;
     final ticket = machineTicket;
+    final before = runtimeDetectionAnswerKey(
+      w.entityDirectory.computer(id) ?? machine,
+    );
     setState(() {
       runtimesRescanning = true;
       rescanError.clear();
@@ -449,6 +454,32 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
         'POST',
         '/servers/${w.server!.id}/machines/$id/runtimes/rescan',
       );
+      if (!currentAuthority || ticket != machineTicket) return;
+      // The route only acknowledges the request; wait for the Computer's
+      // capabilities push to change the answer key, or ten seconds on an
+      // older Computer that reports no detection (Web useRuntimeRescan).
+      final answered = Completer<void>();
+      void check() {
+        final latest = w.entityDirectory.computer(id) ?? machine;
+        if (!answered.isCompleted &&
+            runtimeDetectionAnswerKey(latest) != before) {
+          answered.complete();
+        }
+      }
+
+      w.addListener(check);
+      w.entityDirectory.addListener(check);
+      final timer = Timer(rescanNoResult, () {
+        if (!answered.isCompleted) answered.complete();
+      });
+      try {
+        check();
+        await answered.future;
+      } finally {
+        timer.cancel();
+        w.removeListener(check);
+        w.entityDirectory.removeListener(check);
+      }
       if (!currentAuthority || ticket != machineTicket) return;
       final catalog = await readRuntimeOptions(
         () => w.query('/servers/${w.server!.id}/machines/$id/runtime-options'),

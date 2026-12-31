@@ -29,7 +29,8 @@ import 'computer_runtime_sign_in_notice.dart';
 import 'runtime_usage_chip.dart' show canViewRuntimeUsage;
 import 'runtime_options_request.dart';
 import 'runtime_picker_field.dart';
-import 'server_setup_runtimes.dart' show runtimePickerGuidance;
+import 'server_setup_runtimes.dart'
+    show runtimeDetectionAnswerKey, runtimePickerGuidance, rescanNoResult;
 
 /// A confirmation the profile shows after the modal closes (Web
 /// `requestConfirm` closes the editor first).
@@ -209,9 +210,15 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
   /// Web `useRuntimeFormRescan`: re-detect the Computer's runtimes, then
   /// reload this agent's runtime rows and ask the model list again with
   /// `?refresh=1` once the form is ready.
+  Map<String, dynamic>? get _latestMachine {
+    final id = machineId;
+    if (id == null) return null;
+    return w.entityDirectory.computer(id) ?? widget.machine;
+  }
+
   Future<void> rescanRuntimes() async {
     final id = machineId;
-    final machine = widget.machine;
+    final machine = _latestMachine;
     if (id == null ||
         machine == null ||
         saving ||
@@ -220,9 +227,36 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
         '${machine['status']}' != 'online') {
       return;
     }
+    final before = runtimeDetectionAnswerKey(machine);
     setState(() => runtimesRescanning = true);
     try {
       await rescanComputerRuntimes(w, id);
+      if (!current) return;
+      // The route only acknowledges the request; the Computer answers later
+      // with a capabilities push. Wait for its runtimeDetection/runtimes key
+      // to change, or ten seconds on an older Computer that reports neither
+      // (Web useRuntimeRescan). `widget.machine` is the opening snapshot.
+      final answered = Completer<void>();
+      void check() {
+        if (!answered.isCompleted &&
+            runtimeDetectionAnswerKey(_latestMachine) != before) {
+          answered.complete();
+        }
+      }
+
+      w.addListener(check);
+      w.entityDirectory.addListener(check);
+      final timer = Timer(rescanNoResult, () {
+        if (!answered.isCompleted) answered.complete();
+      });
+      try {
+        check();
+        await answered.future;
+      } finally {
+        timer.cancel();
+        w.removeListener(check);
+        w.entityDirectory.removeListener(check);
+      }
       if (!current) return;
       await loadAdmissions();
       final f = form;

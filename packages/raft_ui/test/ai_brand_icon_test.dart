@@ -16,6 +16,8 @@ void main() {
   test('model ids resolve by family, vendor slug and fallbacks', () {
     expect(modelVendorIconId('claude-sonnet-4-6'), 'claude');
     expect(modelVendorIconId('gpt-5.4'), 'openai');
+    expect(modelVendorIconId('opus[1m]'), 'claude');
+    expect(modelVendorIconId('sonnet[1m]'), 'claude');
     expect(
       modelVendorIconId('openrouter/anthropic/claude-sonnet-4-6'),
       'claude',

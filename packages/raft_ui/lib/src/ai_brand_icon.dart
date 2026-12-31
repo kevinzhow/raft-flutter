@@ -195,60 +195,63 @@ const Set<String> _nonModelSentinels = {
 final List<(RegExp, String)> _modelFamilyPatterns = [
   (
     RegExp(
-      r'\bclaude(?:[-_./:\s\d]|$)|(?:^|[-_./:\s])(?:opus|sonnet|haiku)(?:[-_./:\s\d]|$)',
+      r'\bclaude(?:[-_./:\s\d\[]|$)|(?:^|[-_./:\s])(?:opus|sonnet|haiku)(?:[-_./:\s\d\[]|$)',
     ),
     'claude',
   ),
   (
     RegExp(
-      r'\b(?:gpt|chatgpt|codex|davinci)(?:[-_./:\s\d]|$)|\bo[134](?:[-_./:\s]|$)',
+      r'\b(?:gpt|chatgpt|codex|davinci)(?:[-_./:\s\d\[]|$)|\bo[134](?:[-_./:\s\[]|$)',
     ),
     'openai',
   ),
-  (RegExp(r'\b(?:gemini|gemma|palm)(?:[-_./:\s\d]|$)'), 'gemini'),
-  (RegExp(r'\bgrok(?:[-_./:\s\d]|$)'), 'grok'),
-  (RegExp(r'\bdeepseek(?:[-_./:\s\d]|$)'), 'deepseek'),
-  (RegExp(r'\b(?:kimi|moonshot)(?:[-_./:\s\d]|$)'), 'kimi'),
-  (RegExp(r'\b(?:qwen|qwq|qvq)(?:[-_./:\s\d]|$)'), 'qwen'),
-  (RegExp(r'\b(?:glm|chatglm|cogview|zhipu)(?:[-_./:\s\d]|$)'), 'glm'),
-  (RegExp(r'\b(?:minimax|abab)(?:[-_./:\s\d]|$)'), 'minimax'),
+  (RegExp(r'\b(?:gemini|gemma|palm)(?:[-_./:\s\d\[]|$)'), 'gemini'),
+  (RegExp(r'\bgrok(?:[-_./:\s\d\[]|$)'), 'grok'),
+  (RegExp(r'\bdeepseek(?:[-_./:\s\d\[]|$)'), 'deepseek'),
+  (RegExp(r'\b(?:kimi|moonshot)(?:[-_./:\s\d\[]|$)'), 'kimi'),
+  (RegExp(r'\b(?:qwen|qwq|qvq)(?:[-_./:\s\d\[]|$)'), 'qwen'),
+  (RegExp(r'\b(?:glm|chatglm|cogview|zhipu)(?:[-_./:\s\d\[]|$)'), 'glm'),
+  (RegExp(r'\b(?:minimax|abab)(?:[-_./:\s\d\[]|$)'), 'minimax'),
   (
     RegExp(
-      r'\b(?:mistral|mixtral|codestral|devstral|pixtral|ministral|magistral)(?:[-_./:\s\d]|$)',
+      r'\b(?:mistral|mixtral|codestral|devstral|pixtral|ministral|magistral)(?:[-_./:\s\d\[]|$)',
     ),
     'mistral',
   ),
-  (RegExp(r'\b(?:llama|meta-llama)(?:[-_./:\s\d]|$)'), 'meta'),
+  (RegExp(r'\b(?:llama|meta-llama)(?:[-_./:\s\d\[]|$)'), 'meta'),
   (
     RegExp(
-      r'\bdoubao(?:[-_./:\s\d]|$)|(?:^|[/\s])seed[- ](?:thinking|coder|code|oss|[12](?:[.-]\d)?)(?:[-_./:\s]|$)',
+      r'\bdoubao(?:[-_./:\s\d\[]|$)|(?:^|[/\s])seed[- ](?:thinking|coder|code|oss|[12](?:[.-]\d)?)(?:[-_./:\s\[]|$)',
     ),
     'doubao',
   ),
-  (RegExp(r'\bhunyuan(?:[-_./:\s\d]|$)'), 'hunyuan'),
-  (RegExp(r'\bernie(?:[-_./:\s\d]|$)'), 'ernie'),
+  (RegExp(r'\bhunyuan(?:[-_./:\s\d\[]|$)'), 'hunyuan'),
+  (RegExp(r'\bernie(?:[-_./:\s\d\[]|$)'), 'ernie'),
   (
     RegExp(
-      r'(?:^|[/\s])step[- ](?:flash|pro|mini|r[1-9]?|[1-9](?:\.\d)?)(?:[-_./:\s]|$)|\bstepfun(?:[-_./:\s\d]|$)',
+      r'(?:^|[/\s])step[- ](?:flash|pro|mini|r[1-9]?|[1-9](?:\.\d)?)(?:[-_./:\s\[]|$)|\bstepfun(?:[-_./:\s\d\[]|$)',
     ),
     'stepfun',
   ),
-  (RegExp(r'\bmimo(?:[-_./:\s\d]|$)'), 'mimo'),
-  (RegExp(r'\bcomposer(?:[-_./:\s\d]|$)'), 'cursor'),
+  (RegExp(r'\bmimo(?:[-_./:\s\d\[]|$)'), 'mimo'),
+  (RegExp(r'\bcomposer(?:[-_./:\s\d\[]|$)'), 'cursor'),
   (
     RegExp(
-      r'\bcommand[- ](?:r(?:\+|\d+b\b|[-_./:\s]|$)|a(?:[-_./:\s]|$)|light\b|nightly\b)|\bcohere(?:[-_./:\s\d]|$)',
+      r'\bcommand[- ](?:r(?:\+|\d+b\b|[-_./:\s]|$)|a(?:[-_./:\s\[]|$)|light\b|nightly\b)|\bcohere(?:[-_./:\s\d\[]|$)',
     ),
     'cohere',
   ),
   (
-    RegExp(r'\bsonar(?:[-_./:\s\d]|$)|\bperplexity(?:[-_./:\s\d]|$)'),
+    RegExp(r'\bsonar(?:[-_./:\s\d\[]|$)|\bperplexity(?:[-_./:\s\d\[]|$)'),
     'perplexity',
   ),
-  (RegExp(r'\bnova[- ](?:micro|lite|pro|premier|2)(?:[-_./:\s]|$)'), 'amazon'),
-  (RegExp(r'\bnemotron(?:[-_./:\s\d]|$)'), 'nvidia'),
   (
-    RegExp(r'\bphi[- ]?(?:[1-9](?:[-_./:\s]|$)|mini\b|medium\b|small\b)'),
+    RegExp(r'\bnova[- ](?:micro|lite|pro|premier|2)(?:[-_./:\s\[]|$)'),
+    'amazon',
+  ),
+  (RegExp(r'\bnemotron(?:[-_./:\s\d\[]|$)'), 'nvidia'),
+  (
+    RegExp(r'\bphi[- ]?(?:[1-9](?:[-_./:\s\[]|$)|mini\b|medium\b|small\b)'),
     'microsoft',
   ),
 ];

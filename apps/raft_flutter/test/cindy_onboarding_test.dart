@@ -423,9 +423,21 @@ void main() {
   ) async {
     await host(t, step());
     w.admitted = false;
+    final before = w.requests
+        .where((p) => p.endsWith('/runtime-options'))
+        .length;
     await t.tap(find.byKey(const Key('cindy-rescan-runtimes')));
+    await t.pump();
+    // The route only acknowledges the request; an older Computer that reports
+    // no detection ends the wait at 10 s (Web useRuntimeRescan).
+    await t.pump(const Duration(seconds: 10));
     await t.pumpAndSettle();
     expect(w.commands.single['path'], '/servers/s/machines/m/runtimes/rescan');
+    expect(
+      w.requests.where((p) => p.endsWith('/runtime-options')).length,
+      greaterThan(before),
+      reason: 'the runtime list is read again after the rescan wait',
+    );
     expect(t.widget<RaftButton>(create()).onPressed, isNull);
   });
   testWidgets('session escape is explicit host action, no create or logout', (

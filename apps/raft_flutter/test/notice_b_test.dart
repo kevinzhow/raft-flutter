@@ -524,10 +524,14 @@ void main() {
       );
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('cindy-rescan-runtimes')));
+      await t.pump();
+      await t.pump(const Duration(seconds: 10));
       await t.pumpAndSettle();
       expect(find.text('Rescan blocked'), findsOneWidget);
       ws.rescanFails = false;
       await t.tap(find.byKey(const Key('cindy-rescan-runtimes')));
+      await t.pump();
+      await t.pump(const Duration(seconds: 10));
       await t.pumpAndSettle();
       expect(find.text('Rescan blocked'), findsNothing);
     });
