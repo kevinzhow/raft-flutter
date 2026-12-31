@@ -14,7 +14,7 @@ import 'flutter_test_config.dart' show leakDebt;
 // (docs/close-affordances.md, e.g. computer-bulk-model).
 
 const _opener = ValueKey('open');
-final _handle = find.byKey(const ValueKey('raft-sheet-handle'));
+final _handle = find.byKey(const ValueKey('raft-form-sheet-head'));
 
 Widget _app(Future<void> Function(BuildContext context) open) => MaterialApp(
   theme: raftTheme(),

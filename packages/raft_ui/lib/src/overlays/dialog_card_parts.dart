@@ -1,5 +1,36 @@
 part of 'dialog.dart';
 
+/// A footer's commit action when the footer is one of the shared action rows:
+/// the last button (Cancel first, commit last), on a phone sheet's head.
+Widget? _dialogSheetCommit(Widget? widget) {
+  switch (widget) {
+    case null:
+      return null;
+    case RaftAgentDialogFooter(:final children):
+    case RaftButtonWrap(:final children):
+    case RaftDialogFooter(:final children):
+    case RaftDialogActions(:final children):
+    case RaftActionRow(:final children):
+    case Wrap(:final children):
+      if (children.isEmpty) return null;
+      final last = children.last;
+      return _isSheetCommitAction(last) ? last : _dialogSheetCommit(last);
+    case Padding(:final child):
+      return _dialogSheetCommit(child);
+    case Align(:final child):
+      return _dialogSheetCommit(child);
+    case KeyedSubtree(:final child):
+      return _dialogSheetCommit(child);
+    case ListenableBuilder():
+      return null;
+    default:
+      return null;
+  }
+}
+
+bool _isSheetCommitAction(Widget widget) =>
+    widget is RaftButton || widget is RaftAgentDialogButton;
+
 class _CardDialogParts extends StatefulWidget {
   const _CardDialogParts({required this.dialog});
   final RaftDialog dialog;
@@ -42,7 +73,12 @@ class _CardDialogPartsState extends State<_CardDialogParts> {
         ? null
         : KeyedSubtree(key: _actions, child: d.cardActions!);
     if (RaftFormFrame.sheetOf(context)) {
-      if (d.sheetCommit case final commit?) {
+      final commit = d.keepSheetFooter
+          ? null
+          : (d.sheetCommit ??
+                _dialogSheetCommit(d.footer) ??
+                _dialogSheetCommit(d.cardActions));
+      if (commit != null) {
         final title = raftText(context, d.title! as String);
         return Semantics(
           scopesRoute: true,

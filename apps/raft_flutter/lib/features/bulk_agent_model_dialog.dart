@@ -610,16 +610,6 @@ class _BulkAgentModelDialogState extends State<BulkAgentModelDialog> {
             ? null
             : RaftAgentDialogFooter(
                 children: [
-                  if (step == _Step.review)
-                    RaftAgentDialogButton(
-                      // Web machine.detail.bulkModel.back: 上一步 (the shared 'Back' says 返回).
-                      label: raftTextZh(context, 'Back', '上一步'),
-                      size: RaftButtonRecipeSize.sm,
-                      onPressed: () => setState(() {
-                        reviewedTarget = null;
-                        step = _Step.choose;
-                      }),
-                    ),
                   RaftAgentDialogButton(
                     label: raftText(context, 'Cancel'),
                     size: RaftButtonRecipeSize.sm,
@@ -695,6 +685,21 @@ class _BulkAgentModelDialogState extends State<BulkAgentModelDialog> {
                             restarts,
                           ),
                         ),
+                      if (!busy && step == _Step.review) ...[
+                        const SizedBox(height: RaftSpace.x4),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: RaftButton(
+                            label: raftTextZh(context, 'Back', '上一步'),
+                            uiVariant: RaftButtonVariant.outline,
+                            uiSize: RaftButtonSize.lg,
+                            onPressed: () => setState(() {
+                              reviewedTarget = null;
+                              step = _Step.choose;
+                            }),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
           ),

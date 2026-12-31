@@ -112,7 +112,14 @@ void main() {
         body: {'error': message, 'error_description': ?description},
       );
 
-  RaftButton button(WidgetTester t, Finder f) => t.widget<RaftButton>(f);
+  Object? onPressedOf(WidgetTester t, Finder f) {
+    final w = t.widget<Widget>(f);
+    return switch (w) {
+      RaftButton(:final onPressed) => onPressed,
+      RaftCloseButton(:final onPressed) => onPressed,
+      _ => fail('not a button: ${w.runtimeType}'),
+    };
+  }
 
   group('Install and continue', () {
     testWidgets(
@@ -143,7 +150,7 @@ void main() {
           findsOneWidget,
           reason: 'the title',
         );
-        expect(button(t, primary).onPressed, isNotNull);
+        expect(onPressedOf(t, primary), isNotNull);
         // Looking at it installed and authorized nothing.
         expect(api.installs, isEmpty);
         expect(api.authorizations, isEmpty);
@@ -178,8 +185,8 @@ void main() {
       await t.tap(primary);
       await frames(t);
       expect(find.text('Installing and continuing...'), findsOneWidget);
-      expect(button(t, primary).onPressed, isNull);
-      expect(button(t, cancel).onPressed, isNull);
+      expect(onPressedOf(t, primary), isNull);
+      expect(onPressedOf(t, cancel), isNull);
       expect(
         find.byKey(const ValueKey('human-login-install-row-spinner')),
         findsOneWidget,
@@ -214,8 +221,8 @@ void main() {
         expect(api.authorizations, isEmpty);
         expect(done, isFalse);
         expect(find.text('Install and continue'), findsOneWidget);
-        expect(button(t, primary).onPressed, isNotNull);
-        expect(button(t, cancel).onPressed, isNotNull);
+        expect(onPressedOf(t, primary), isNotNull);
+        expect(onPressedOf(t, cancel), isNotNull);
         // The person tries again and it works.
         api.installError = null;
         await tapKey(t, primary);
@@ -311,7 +318,7 @@ void main() {
         find.byKey(const ValueKey('human-login-scope-error')),
         findsOneWidget,
       );
-      expect(button(t, primary).onPressed, isNull);
+      expect(onPressedOf(t, primary), isNull);
       await t.tap(primary, warnIfMissed: false);
       await frames(t);
       expect(api.installs, isEmpty);
@@ -518,7 +525,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(button(t, primary).onPressed, isNull);
+      expect(onPressedOf(t, primary), isNull);
       expect(api.installs, isEmpty);
       expect(api.authorizations, isEmpty);
     });

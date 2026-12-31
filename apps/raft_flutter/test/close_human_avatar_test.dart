@@ -37,7 +37,7 @@ void main() {
             find.byType(HumanAvatarBuilderDialog).evaluate().isNotEmpty,
         x: anyX,
         scrim: const Offset(6, 6),
-        dragHandle: find.byKey(const ValueKey('raft-sheet-handle')),
+        dragHandle: find.byKey(const ValueKey('raft-form-sheet-head')),
       );
     },
   };

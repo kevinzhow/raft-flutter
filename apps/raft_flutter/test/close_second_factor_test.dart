@@ -22,7 +22,7 @@ import 'support/second_factor_server.dart';
 /// a drag down do not. Checked on "Verify it's you" and on the new backup
 /// codes, which are shown once.
 const _corner = Offset(6, 6);
-final _handle = find.byKey(const ValueKey('raft-sheet-handle'));
+final _handle = raftSheetDragTarget;
 
 Future<SurfaceProbe> _stepUp(WidgetTester t, Size size) async {
   final client = SecondFactorServerClient();

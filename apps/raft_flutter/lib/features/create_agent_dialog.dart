@@ -36,7 +36,7 @@ import 'server_setup_runtimes.dart'
         waitForRuntimeRescanAnswer;
 
 /// shared MAX_AGENT_DESCRIPTION_LENGTH.
-const createAgentDescriptionLimit = 3000;
+const createAgentDescriptionLimit = 300;
 
 const _reservedAgentNames = {
   'all',
@@ -538,6 +538,9 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
     CreateAgentLastConfig(machineId: id, runtime: selected).write(w.server?.id);
   }
 
+  bool get descriptionTooLong =>
+      description.text.trim().length > createAgentDescriptionLimit;
+
   bool get createDisabled {
     final f = form;
     if (hosted.active) {
@@ -547,6 +550,7 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
           name.text.trim().isEmpty;
     }
     return runtimesRescanning ||
+        descriptionTooLong ||
         capacityReached != null ||
         machine == null ||
         (widget.requiredMachineId != null &&
@@ -915,6 +919,15 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
       if (!widget.onboarding)
         RaftStableField(
           label: 'Description',
+          optional: true,
+          hint: descriptionTooLong ? null : "A sentence or two on who it is and what it does. Tell it longer instructions in a message after it's created.",
+          error: descriptionTooLong
+              ? raftFormat(
+                  context,
+                  'Description must be {count} characters or fewer.',
+                  {'count': createAgentDescriptionLimit},
+                )
+              : null,
           counter: '${description.text.length}/$createAgentDescriptionLimit',
           child: RaftAgentTextInput(
             controller: description,
@@ -1050,6 +1063,19 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
                 onPressed: createDisabled ? null : submit,
               ),
             ],
+          ),
+        ),
+        sheetCommit: ListenableBuilder(
+          listenable: f ?? const AlwaysStoppedAnimation(0),
+          builder: (context, _) => RaftAgentDialogButton(
+            label: 'Create',
+            primary: true,
+            foreground: tokens.dark
+                ? tokens.colors['foreground-inverse']
+                : null,
+            size: RaftButtonRecipeSize.md,
+            busy: busy,
+            onPressed: createDisabled ? null : submit,
           ),
         ),
         children: [

@@ -521,7 +521,24 @@ class _HumanLoginSheetState extends State<HumanLoginSheet> {
               key: sheetKey,
               title: tr('Login with Raft'),
               onClose: busy ? null : cancel,
+              closeButton: RaftButton(
+                key: primaryLabel == null
+                    ? null
+                    : const ValueKey('human-login-cancel'),
+                glyph: RaftGlyph.x,
+                tone: RaftButtonRecipeVariant.ghost,
+                size: RaftButtonRecipeSize.iconMd,
+                semanticLabel: raftText(context, 'Close'),
+                foreground: RaftTokens.of(context).colors['foreground-muted'],
+                onPressed: busy ? null : cancel,
+              ),
               footer: actions,
+              commit: primaryLabel == null
+                  ? null
+                  : HumanLoginApproveButton(
+                      label: tr(primaryLabel),
+                      onPressed: primary,
+                    ),
               body: body,
             )
           : RaftDialog.card(

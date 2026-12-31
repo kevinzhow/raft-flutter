@@ -15,6 +15,16 @@ void main() {
   final primary = find.byKey(const ValueKey('human-login-continue'));
   final serverPicker = find.byKey(const ValueKey('human-login-servers'));
 
+  Future<void> dismissConsent(WidgetTester tester) async {
+    final cancel = find.byKey(const ValueKey('human-login-cancel'));
+    if (cancel.evaluate().isNotEmpty) {
+      await tester.tap(cancel);
+    } else {
+      await tester.tap(find.byType(RaftCloseButton).first);
+    }
+    await tester.pumpAndSettle();
+  }
+
   Future<void> open(
     WidgetTester tester,
     FakeHumanLoginApi api,
@@ -83,8 +93,7 @@ void main() {
     expect(find.text('Loading…'), findsNothing);
     expect(primary, findsOneWidget);
     expect(tester.widget<RaftButton>(primary).onPressed, isNull);
-    await tester.tap(find.byKey(const ValueKey('human-login-cancel')));
-    await tester.pumpAndSettle();
+    await dismissConsent(tester);
   });
 
   testWidgets('opening the app homepage keeps the consent open', (
@@ -130,8 +139,7 @@ void main() {
       find.ancestor(of: consent, matching: find.byType(RaftDialog)),
       findsOneWidget,
     );
-    await tester.tap(find.byKey(const ValueKey('human-login-cancel')));
-    await tester.pumpAndSettle();
+    await dismissConsent(tester);
   });
 
   testWidgets('phone account consent uses the inset Web card body in a sheet', (
@@ -149,8 +157,7 @@ void main() {
       findsOneWidget,
     );
     expect(primary.hitTestable(), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('human-login-cancel')));
-    await tester.pumpAndSettle();
+    await dismissConsent(tester);
   });
 
   testWidgets('account consent spaces the scopes below the app details', (
@@ -186,8 +193,7 @@ void main() {
     final gap = tester.getTopLeft(scopes).dy - lineBox(explanation).bottom;
     expect(gap, 20);
 
-    await tester.tap(find.byKey(const ValueKey('human-login-cancel')));
-    await tester.pumpAndSettle();
+    await dismissConsent(tester);
   });
 
   for (final (size, platform) in [

@@ -154,7 +154,7 @@ void main() {
 
     group('unsaved input', () {
       final asked = find.byType(RaftAvatarDiscardConfirmation);
-      final handle = find.byKey(const ValueKey('raft-sheet-handle'));
+      final handle = find.byKey(const ValueKey('raft-form-sheet-head'));
       Future<void> phoneForm(WidgetTester tester) async {
         _size(tester, const Size(390, 800));
         await tester.pumpWidget(_app(form: formDialog));

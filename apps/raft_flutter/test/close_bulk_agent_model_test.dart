@@ -46,7 +46,11 @@ void main() {
           expect(harness.probe.isOpen(), isTrue);
           expect(find.byKey(const ValueKey('bulk-model-next')), findsOneWidget);
         }
-        await t.tap(find.text('Cancel'));
+        if (widthKey(name) == 'phone') {
+          await t.tap(harness.probe.x!.hitTestable().first);
+        } else {
+          await t.tap(find.text('Cancel'));
+        }
         await frames(t, 20);
         expect(harness.probe.isOpen(), isFalse);
         expect(harness.writes, isEmpty);

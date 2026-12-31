@@ -646,6 +646,14 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
       onClose: saving ? null : () => widget.onClose(),
       footerGap: raftAgentSectionGap,
       footer: footer,
+      sheetCommit: RaftAgentDialogButton(
+        key: const ValueKey('runtime-editor-save'),
+        label: tr('Save'),
+        primary: true,
+        accent: false,
+        size: RaftButtonRecipeSize.md,
+        onPressed: admissions == null || saveDisabled ? null : submit,
+      ),
       children: [
         fields,
         // Web `agent.modelDefaultsReported && draftRuntime === "builtin" &&
