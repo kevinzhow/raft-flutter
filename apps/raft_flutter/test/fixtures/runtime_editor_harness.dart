@@ -139,6 +139,9 @@ class EditorClient extends RaftClient {
         ],
       };
     }
+    if (method == 'POST' && path.endsWith('/runtimes/rescan')) {
+      return {'requested': true};
+    }
     if (path == '/agents') return [agent];
     if (path == '/agents/a1' && method == 'GET') return agent;
     if (path == '/agents/a1' && method == 'PATCH') {

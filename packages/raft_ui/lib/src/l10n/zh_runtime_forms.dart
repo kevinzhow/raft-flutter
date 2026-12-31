@@ -9,6 +9,7 @@ const Map<String, String> zhCatalogRuntimeForms = <String, String>{
   "Edit runtime config": "编辑运行时配置",
   "This model doesn't support adjusting effort.": "此模型不支持调整推理强度。",
   "Can't read the effort levels: {reason}": "无法读取推理强度级别：{reason}",
+  "Check this computer's runtimes again": "重新检查此 Computer 上的运行时",
   "This runtime's command-line tool on this Computer is too old to list the options. Update it there.":
       "这台 Computer 上的运行时命令行工具版本太旧，无法列出可选项。请在那里更新。",
 };
