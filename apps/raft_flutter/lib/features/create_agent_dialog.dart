@@ -30,7 +30,10 @@ import 'runtime_usage_chip.dart' show canViewRuntimeUsage;
 import 'runtime_picker_field.dart';
 import 'runtime_picker_rows.dart';
 import 'server_setup_runtimes.dart'
-    show runtimeDetectionAnswerKey, runtimePickerGuidance, rescanNoResult;
+    show
+        runtimeDetectionAnswerKey,
+        runtimePickerGuidance,
+        waitForRuntimeRescanAnswer;
 
 /// shared MAX_AGENT_DESCRIPTION_LENGTH.
 const createAgentDescriptionLimit = 3000;
@@ -191,6 +194,7 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
   String? showAllFor;
   bool busy = false, validationAttempted = false;
   bool runtimesRescanning = false;
+  void Function()? _cancelRescanWait;
   bool runtimeOptionsLoading = false;
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when the next submit starts or the name is edited; the dialog state is dropped when it closes.
   String? error;
@@ -311,6 +315,7 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
 
   @override
   void dispose() {
+    _cancelRescanWait?.call();
     w.removeListener(authorityChanged);
     hosted.dispose();
     form?.dispose();
@@ -397,6 +402,8 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
   }
 
   Future<void> selectMachine(String id) async {
+    _cancelRescanWait?.call();
+    _cancelRescanWait = null;
     final ticket = ++machineTicket;
     form?.dispose();
     setState(() {
@@ -406,6 +413,7 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
       runtimeOptions = [];
       runtimeOptionsLoading = true;
       runtimeOptionsError.clear();
+      runtimesRescanning = false;
     });
     try {
       final catalog = await readRuntimeOptions(
@@ -455,30 +463,18 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
         '/servers/${w.server!.id}/machines/$id/runtimes/rescan',
       );
       if (!currentAuthority || ticket != machineTicket) return;
-      // The route only acknowledges the request; wait for the Computer's
-      // capabilities push to change the answer key, or ten seconds on an
-      // older Computer that reports no detection (Web useRuntimeRescan).
-      final answered = Completer<void>();
-      void check() {
-        final latest = w.entityDirectory.computer(id) ?? machine;
-        if (!answered.isCompleted &&
-            runtimeDetectionAnswerKey(latest) != before) {
-          answered.complete();
-        }
-      }
-
-      w.addListener(check);
-      w.entityDirectory.addListener(check);
-      final timer = Timer(rescanNoResult, () {
-        if (!answered.isCompleted) answered.complete();
-      });
+      final wait = waitForRuntimeRescanAnswer(
+        w,
+        machineId: id,
+        fallbackMachine: machine,
+        before: before,
+        isCurrent: () => currentAuthority && ticket == machineTicket,
+      );
+      _cancelRescanWait = wait.cancel;
       try {
-        check();
-        await answered.future;
+        await wait.answer;
       } finally {
-        timer.cancel();
-        w.removeListener(check);
-        w.entityDirectory.removeListener(check);
+        _cancelRescanWait = null;
       }
       if (!currentAuthority || ticket != machineTicket) return;
       final catalog = await readRuntimeOptions(

@@ -83,6 +83,7 @@ class _Workspace extends WorkspaceController {
   @override
   Future<dynamic> command(String method, String path, {dynamic data}) async {
     posts.add({'method': method, 'path': path, 'data': data});
+    if (path.endsWith('/runtimes/rescan')) return {'requested': true};
     return {'id': 'agent-new', 'name': data['name']};
   }
 }
@@ -460,5 +461,42 @@ void main() {
     await t.tap(find.widgetWithText(RaftButton, 'Create'));
     await t.pumpAndSettle();
     expect(w.posts.single['data']['formValues']['model'], 'fixture-model-39');
+  });
+
+  testWidgets('switching Computer during a rescan frees the dialog', (t) async {
+    Map<String, dynamic> mac(String id, String name) => {
+      'id': id,
+      'name': name,
+      'status': 'online',
+      'computerAttachedByCurrentUser': true,
+      'runtimes': ['codex'],
+    };
+    w
+      ..machines = [mac('m1', 'First Mac'), mac('m2', 'Second Mac')]
+      ..runtimes = ['codex'];
+    await open(t, name: 'Alice');
+    RaftButton rescan() => t.widget<RaftButton>(
+      find.byKey(const Key('create-agent-rescan-runtimes')),
+    );
+    final sel = find.byWidgetPredicate(
+      (x) => x is RaftAgentSelect<String> && x.semanticLabel == 'Computer',
+    );
+    expect(sel, findsOneWidget);
+    final cur = t.widget<RaftAgentSelect<String>>(sel).value;
+    final other = cur == 'm1' ? 'm2' : 'm1';
+    expect(rescan().onPressed, isNotNull);
+    await t.tap(find.byKey(const Key('create-agent-rescan-runtimes')));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(rescan().onPressed, isNull);
+    t.widget<RaftAgentSelect<String>>(sel).onChanged!(other);
+    await t.pump(const Duration(seconds: 15));
+    await t.pumpAndSettle();
+    expect(t.widget<RaftAgentSelect<String>>(sel).value, other);
+    expect(
+      rescan().onPressed,
+      isNotNull,
+      reason: 'rescan stays disabled for ever',
+    );
   });
 }
