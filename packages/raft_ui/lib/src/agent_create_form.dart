@@ -28,6 +28,7 @@ import 'components.dart';
 import 'design_primitives.dart';
 import 'form_presentation.dart';
 import 'dialog_card.dart' show RaftModalBackdrop;
+import 'env_vars_copy.dart';
 import 'overlays/dialog.dart' show RaftDialog, RaftDialogSlots, showRaftDialog;
 import 'icons.dart';
 import 'raft/checkbox.dart' show RaftCheckbox;
@@ -1132,11 +1133,16 @@ class RaftAgentKeyValueRows extends StatefulWidget {
     this.enabled = true,
     this.hint,
     this.hintWidget,
+    this.copySource,
   });
 
   /// `mb-2 -mt-1 text-caption text-foreground-hint` line above the rows.
   final String? hint;
   final Widget? hintWidget;
+
+  /// Web `RuntimeEnvVarsField`: same-Computer agents whose env vars can be
+  /// appended beside "+ Add variable". Null hides the copy action.
+  final RaftEnvVarsCopySource? copySource;
 
   /// The rows when mounted; external updates replace rows only when the
   /// non-empty-key map differs from what this editor holds.
@@ -1147,8 +1153,20 @@ class RaftAgentKeyValueRows extends StatefulWidget {
   State<RaftAgentKeyValueRows> createState() => _RaftAgentKeyValueRowsState();
 }
 
+class _EnvCopyFeedback {
+  const _EnvCopyFeedback({
+    required this.agentName,
+    required this.addedCount,
+    required this.keptKeys,
+  });
+  final String agentName;
+  final int addedCount;
+  final List<String> keptKeys;
+}
+
 class _RaftAgentKeyValueRowsState extends State<RaftAgentKeyValueRows> {
   final keys = <TextEditingController>[], values = <TextEditingController>[];
+  _EnvCopyFeedback? _copyFeedback;
 
   Map<String, String> _asMap(Iterable<MapEntry<String, String>> rows) => {
     for (final e in rows)
@@ -1189,6 +1207,10 @@ class _RaftAgentKeyValueRowsState extends State<RaftAgentKeyValueRows> {
   @override
   void didUpdateWidget(RaftAgentKeyValueRows oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // Web clears the copy status when the target Computer or runtime changes.
+    if (widget.copySource?.resetKey != oldWidget.copySource?.resetKey) {
+      _copyFeedback = null;
+    }
     if (!_sameMap(_asMap(widget.entries), _currentMap())) {
       _load(widget.entries);
     }
@@ -1206,6 +1228,54 @@ class _RaftAgentKeyValueRowsState extends State<RaftAgentKeyValueRows> {
     for (var i = 0; i < keys.length; i++)
       MapEntry(keys[i].text, values[i].text),
   ]);
+
+  /// Web `handleCopyFromAgent`: append the candidate's variables without
+  /// overwriting existing keys (case-insensitive) and say what happened.
+  void _applyCopy(RaftEnvVarsCopyCandidate candidate) {
+    final current = [
+      for (var i = 0; i < keys.length; i++)
+        MapEntry(keys[i].text, values[i].text),
+    ];
+    final merged = mergeRaftCopiedEnvVars(current, candidate.entries);
+    setState(() {
+      if (merged.addedCount > 0) _load(merged.next);
+      _copyFeedback = _EnvCopyFeedback(
+        agentName: candidate.name,
+        addedCount: merged.addedCount,
+        keptKeys: merged.keptKeys,
+      );
+    });
+    if (merged.addedCount > 0) report();
+  }
+
+  String _feedbackText(BuildContext context, _EnvCopyFeedback f) {
+    final names = f.keptKeys.join(', ');
+    if (f.addedCount > 0) {
+      return f.keptKeys.isEmpty
+          ? raftFormat(context, 'Copied {count} from {agent}.', {
+              'count': '${f.addedCount}',
+              'agent': f.agentName,
+            })
+          : raftFormat(
+              context,
+              'Copied {count} from {agent}. Kept your {names}.',
+              {
+                'count': '${f.addedCount}',
+                'agent': f.agentName,
+                'names': names,
+              },
+            );
+    }
+    return f.keptKeys.isEmpty
+        ? raftFormat(context, 'Nothing new to copy from {agent}.', {
+            'agent': f.agentName,
+          })
+        : raftFormat(
+            context,
+            'Nothing new to copy from {agent}. Kept your {names}.',
+            {'agent': f.agentName, 'names': names},
+          );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1277,25 +1347,59 @@ class _RaftAgentKeyValueRowsState extends State<RaftAgentKeyValueRows> {
               ],
             ),
           ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: RaftButton(
-            key: const ValueKey('env-add'),
-            label: tr('Add variable'),
-            glyph: RaftGlyph.plus,
-            tone: RaftButtonRecipeVariant.ghost,
-            size: RaftButtonRecipeSize.md,
-            onPressed: widget.enabled
-                ? () {
-                    setState(() {
-                      keys.add(TextEditingController());
-                      values.add(TextEditingController());
-                    });
-                    report();
-                  }
-                : null,
-          ),
+        // Web: `flex flex-wrap items-center gap-2` around "+ Add variable"
+        // and "Copy from an agent".
+        Wrap(
+          alignment: WrapAlignment.start,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 2 * _tw,
+          runSpacing: 2 * _tw,
+          children: [
+            RaftButton(
+              key: const ValueKey('env-add'),
+              label: tr('Add variable'),
+              glyph: RaftGlyph.plus,
+              tone: RaftButtonRecipeVariant.ghost,
+              size: RaftButtonRecipeSize.md,
+              onPressed: widget.enabled
+                  ? () {
+                      setState(() {
+                        keys.add(TextEditingController());
+                        values.add(TextEditingController());
+                      });
+                      report();
+                    }
+                  : null,
+            ),
+            if (widget.copySource case final source?)
+              RaftEnvVarsCopyMenu(
+                source: source,
+                enabled: widget.enabled,
+                onPick: _applyCopy,
+              ),
+          ],
         ),
+        if (_copyFeedback case final feedback?)
+          () {
+            final base = t.scale(
+              RaftTypeScale.caption,
+              color: t.colors['foreground-muted'] ?? t.muted,
+            );
+            final mono = t.scale(
+              RaftTypeScale.caption,
+              mono: true,
+              color: t.colors['foreground-muted'] ?? t.muted,
+            );
+            return Semantics(
+              liveRegion: true,
+              child: raftEnvVarsCopyNamesSpan(
+                _feedbackText(context, feedback),
+                feedback.keptKeys.join(', '),
+                base: base,
+                mono: mono,
+              ),
+            );
+          }(),
       ],
     );
     if (widget.hint == null && widget.hintWidget == null) return rows;

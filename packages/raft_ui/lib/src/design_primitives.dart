@@ -1942,6 +1942,7 @@ class RaftMenuEntry {
     this.submenuSide = RaftDropdownSide.right,
     this.openSubmenuOnHover = false,
     this.description,
+    this.labelChild,
     this.wrap,
   }) : isHeading = false;
   const RaftMenuEntry.separator() : this._nonAction(null);
@@ -1957,6 +1958,7 @@ class RaftMenuEntry {
       submenuSide = RaftDropdownSide.right,
       openSubmenuOnHover = false,
       description = null,
+      labelChild = null,
       wrap = null;
   final String? label;
   final bool isHeading;
@@ -1967,6 +1969,10 @@ class RaftMenuEntry {
   final RaftDropdownSide submenuSide;
   final bool openSubmenuOnHover;
   final String? description;
+
+  /// Replaces the drawn label line (e.g. a two-line name and summary beside a
+  /// leading avatar); [label] stays the accessible name.
+  final Widget? labelChild;
 
   /// Wraps the drawn row of an action entry without a submenu (a host that
   /// drags the row out of the menu listens to its pointer and dims it).
@@ -2038,6 +2044,7 @@ class RaftDropdownMenu extends StatefulWidget {
     this.defaultOpen = false,
     this.width = 192,
     this.tooltip,
+    this.semanticLabel,
     this.glyph,
     this.trailingGlyph,
     this.enabled = true,
@@ -2097,6 +2104,9 @@ class RaftDropdownMenu extends StatefulWidget {
   final bool defaultOpen;
   final double width;
   final String? tooltip;
+
+  /// Names the popup for assistive technology (Web `aria-label`).
+  final String? semanticLabel;
   final RaftGlyph? glyph;
   final RaftGlyph? trailingGlyph;
   final bool enabled, selected;
@@ -2394,6 +2404,7 @@ class _RaftDropdownMenuState extends State<RaftDropdownMenu> {
         trailing: entry.trailing,
         checked: entry.checked,
         description: entry.description,
+        labelChild: entry.labelChild,
         focusNode: nodes[index],
         onMove: move,
         onPressed: entry.onPressed == null ? null : () => activateEntry(index),
@@ -2548,6 +2559,7 @@ class _RaftDropdownMenuState extends State<RaftDropdownMenu> {
                                   child: RaftMenuPanel(
                                     key: widget.surfaceKey,
                                     kind: widget.kind,
+                                    semanticLabel: widget.semanticLabel,
                                     width: widget.width,
                                     padding: widget.panelInset,
                                     snapShadowToDevicePixels:
@@ -2687,6 +2699,7 @@ class RaftMenuPanel extends StatelessWidget {
     this.kind = RaftMenuKind.dropdown,
     this.onDismiss,
     this.width = 192,
+    this.semanticLabel,
     this.padding,
     this.snapShadowToDevicePixels = false,
   });
@@ -2694,6 +2707,7 @@ class RaftMenuPanel extends StatelessWidget {
   final RaftMenuKind kind;
   final VoidCallback? onDismiss;
   final double width;
+  final String? semanticLabel;
   final EdgeInsetsGeometry? padding;
   final bool snapShadowToDevicePixels;
   @override
@@ -2767,6 +2781,7 @@ class RaftMenuPanel extends StatelessWidget {
         policy: ReadingOrderTraversalPolicy(),
         child: Semantics(
           role: SemanticsRole.menu,
+          label: semanticLabel,
           // Menus open in the root Overlay, outside any Material: keep the
           // debug "no Material" underline style off the items.
           child: DefaultTextStyle.merge(
@@ -2797,6 +2812,7 @@ class RaftMenuItem extends StatefulWidget {
     this.checked,
     this.submenuOpen,
     this.description,
+    this.labelChild,
   });
 
   /// A radio item of a `dropdownMenu` (see [RaftMenuEntry.checked]).
@@ -2805,6 +2821,9 @@ class RaftMenuItem extends StatefulWidget {
   /// Open state of a dropdown submenu trigger. Null denotes a regular row.
   final bool? submenuOpen;
   final String? description;
+
+  /// See [RaftMenuEntry.labelChild].
+  final Widget? labelChild;
 
   /// SelectionPopover sentinel rows ("Assigned to me", "Unassigned"):
   /// `italic text-foreground-muted`.
@@ -2923,6 +2942,7 @@ class _RaftMenuItemState extends State<RaftMenuItem> {
             child: widget.kind == RaftMenuKind.dropdown
                 ? RaftMenuActionRow(
                     label: widget.label,
+                    labelChild: widget.labelChild,
                     leading:
                         widget.leading ??
                         (widget.glyph == null
@@ -2969,6 +2989,7 @@ class _RaftMenuItemState extends State<RaftMenuItem> {
                         root: slots.radioItem,
                         itemText: slots.radioLabel,
                         itemIndicator: slots.indicator,
+                        labelChild: widget.labelChild,
                         description: widget.description,
                         tokens: t.recipeTokens,
                       );
@@ -3009,6 +3030,7 @@ class _RaftMenuItemState extends State<RaftMenuItem> {
                         indicator: submenu ? widget.trailing : null,
                         itemIndicator: submenu ? slots.indicator : null,
                         root: submenu ? slots.submenuTrigger : slots.item,
+                        labelChild: widget.labelChild,
                         description: widget.description,
                         tokens: t.recipeTokens,
                       );

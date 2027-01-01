@@ -7241,6 +7241,66 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/runtime_form_dialog.dart#local-function:CLASS:_RuntimeFormFieldsState/METHOD:field/FUNCTION:rows": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Leon #414 Step 4 env copy",
+        "reason": "Web v1.71.2 CopyEnvVarsFromAgentMenu / mergeCopiedEnvVars source: owns the env-vars copy button, its DropdownMenu / searchable Combobox and the merge; composed from registered raft-ui components, registration is source ownership, not visual acceptance."
+      },
+      "packages/raft_ui/lib/src/env_vars_copy.dart#class:RaftEnvVarsCopyMenu": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Leon #414 Step 4 env copy",
+        "reason": "Web v1.71.2 CopyEnvVarsFromAgentMenu / mergeCopiedEnvVars source: owns the env-vars copy button, its DropdownMenu / searchable Combobox and the merge; composed from registered raft-ui components, registration is source ownership, not visual acceptance."
+      },
+      "packages/raft_ui/lib/src/env_vars_copy.dart#class:_CandidateLabel": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Leon #414 Step 4 env copy",
+        "reason": "Web v1.71.2 CopyEnvVarsFromAgentMenu / mergeCopiedEnvVars source: owns the env-vars copy button, its DropdownMenu / searchable Combobox and the merge; composed from registered raft-ui components, registration is source ownership, not visual acceptance."
+      },
+      "packages/raft_ui/lib/src/env_vars_copy.dart#class:_RaftEnvVarsCopyMenuState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Leon #414 Step 4 env copy",
+        "reason": "Web v1.71.2 CopyEnvVarsFromAgentMenu / mergeCopiedEnvVars source: owns the env-vars copy button, its DropdownMenu / searchable Combobox and the merge; composed from registered raft-ui components, registration is source ownership, not visual acceptance."
+      },
+      "packages/raft_ui/lib/src/env_vars_copy.dart#function:_candidateAvatar": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Leon #414 Step 4 env copy",
+        "reason": "Web v1.71.2 CopyEnvVarsFromAgentMenu / mergeCopiedEnvVars source: owns the env-vars copy button, its DropdownMenu / searchable Combobox and the merge; composed from registered raft-ui components, registration is source ownership, not visual acceptance."
+      },
+      "packages/raft_ui/lib/src/env_vars_copy.dart#function:raftEnvVarsCopyNamesSpan": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Leon #414 Step 4 env copy",
+        "reason": "Web v1.71.2 CopyEnvVarsFromAgentMenu / mergeCopiedEnvVars source: owns the env-vars copy button, its DropdownMenu / searchable Combobox and the merge; composed from registered raft-ui components, registration is source ownership, not visual acceptance."
+      },
+      "packages/raft_ui/lib/src/env_vars_copy.dart#method:RaftEnvVarsCopyMenu.createState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Leon #414 Step 4 env copy",
+        "reason": "Web v1.71.2 CopyEnvVarsFromAgentMenu / mergeCopiedEnvVars source: owns the env-vars copy button, its DropdownMenu / searchable Combobox and the merge; composed from registered raft-ui components, registration is source ownership, not visual acceptance."
+      },
+      "packages/raft_ui/lib/src/env_vars_copy.dart#method:_CandidateLabel.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Leon #414 Step 4 env copy",
+        "reason": "Web v1.71.2 CopyEnvVarsFromAgentMenu / mergeCopiedEnvVars source: owns the env-vars copy button, its DropdownMenu / searchable Combobox and the merge; composed from registered raft-ui components, registration is source ownership, not visual acceptance."
+      },
+      "packages/raft_ui/lib/src/env_vars_copy.dart#method:_RaftEnvVarsCopyMenuState._triggerButton": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Leon #414 Step 4 env copy",
+        "reason": "Web v1.71.2 CopyEnvVarsFromAgentMenu / mergeCopiedEnvVars source: owns the env-vars copy button, its DropdownMenu / searchable Combobox and the merge; composed from registered raft-ui components, registration is source ownership, not visual acceptance."
+      },
+      "packages/raft_ui/lib/src/env_vars_copy.dart#method:_RaftEnvVarsCopyMenuState.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Leon #414 Step 4 env copy",
+        "reason": "Web v1.71.2 CopyEnvVarsFromAgentMenu / mergeCopiedEnvVars source: owns the env-vars copy button, its DropdownMenu / searchable Combobox and the merge; composed from registered raft-ui components, registration is source ownership, not visual acceptance."
+      },
       "packages/raft_ui/lib/src/ai_brand_icon.dart#class:AiBrandIcon": {
         "role": "canonical_component",
         "familyRefs": [
