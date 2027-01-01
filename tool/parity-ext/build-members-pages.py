@@ -240,20 +240,34 @@ ROUTE_SETS['self-demote'] = {
         for human in FIXTURE['humans']
     ],
 }
+_rf_root = here.parents[1] / 'packages/raft_client/test/fixtures/runtime-form'
+_CODEX_EDIT = json.loads((_rf_root / 'codex.edit.json').read_text())
+_CODEX_MODEL_SOURCE = json.loads((_rf_root / 'codex.option-source.live.json').read_text())
+_RUNTIME_EDIT_OPTIONS = {
+    'options': [{
+        'runtimeId': 'codex',
+        'capabilityStatus': 'available',
+        'admissionStatus': 'available_for_new',
+        'admissionReason': None,
+        'current': True,
+        'availableForNew': True,
+        'manageableForCurrentAgent': True,
+        'canSelectInThisContext': True,
+        'runtimeFormV2': {'protocolVersion': 2},
+    }],
+}
 ROUTE_SETS['runtime-edit'] = {
+    f'GET /agents/{AGENT_ID}/runtime-options': _RUNTIME_EDIT_OPTIONS,
+    f'GET /agents/{AGENT_ID}/runtime-form': _CODEX_EDIT,
+    f'GET /servers/{SID}/machines/computer-mbp/runtime-forms/v2/codex/option-sources/model': _CODEX_MODEL_SOURCE,
+}
+ROUTE_SETS['runtime-edit-unavailable'] = {
     f'GET /agents/{AGENT_ID}/runtime-options': {
-        'options': [{
-            'runtimeId': 'codex',
-            'capabilityStatus': 'available',
-            'admissionStatus': 'available_for_new',
-            'admissionReason': None,
-            'current': True,
-            'availableForNew': True,
-            'manageableForCurrentAgent': True,
-            'canSelectInThisContext': True,
-        }],
+        'options': [{**row} for row in _RUNTIME_EDIT_OPTIONS['options']],
     },
 }
+for _row in ROUTE_SETS['runtime-edit-unavailable'][f'GET /agents/{AGENT_ID}/runtime-options']['options']:
+    _row.pop('runtimeFormV2', None)
 
 
 def agent_main(platform, key, title, *, tab='profile', agent=AGENT_ID, selector=None, android_key='auto', hint=AGENT_HINT,
@@ -447,10 +461,16 @@ for platform in ('desktop', 'phone'):
                android_interactions=[tap_here('agent-edit-runtime')])
     # The dialog alone (Web data-testid on DialogContent / Flutter runtime
     # editor card), for a readable paired capture at desktop and phone widths.
-    agent_main(platform, 'agent.runtime-edit-dialog', 'Edit runtime config dialog',
+    agent_main(platform, 'agent.runtime-edit-dialog', 'Edit runtime config dialog (Codex form)',
                selector='[role="dialog"]',
                android_key='agent-runtime-editor',
                route_set='runtime-edit',
+               interactions=[click('button[aria-label="Edit runtime config"]'), wait(300)],
+               android_interactions=[tap_here('agent-edit-runtime')])
+    agent_main(platform, 'agent.runtime-edit-dialog-unavailable', 'Edit runtime config dialog (form unavailable)',
+               selector='[role="dialog"]',
+               android_key='agent-runtime-editor',
+               route_set='runtime-edit-unavailable',
                interactions=[click('button[aria-label="Edit runtime config"]'), wait(300)],
                android_interactions=[tap_here('agent-edit-runtime')])
 
