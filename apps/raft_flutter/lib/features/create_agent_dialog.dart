@@ -212,6 +212,8 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
     super.initState();
     generation = w.client.generation;
     openingAuthority = workspaceAuthority(w);
+    // Same-Computer agents for env-var "Copy from an agent".
+    w.entityDirectory.ensure(const [WorkspaceEntityKind.agents]);
     remembered = widget.onboarding
         ? null
         : CreateAgentLastConfig.read(w.server?.id);
@@ -1007,6 +1009,9 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
           : RuntimeFormFields(
               form: f,
               busy: busy,
+              computerName:
+                  machine?['name'] as String? ??
+                  raftText(context, 'this Computer'),
               leading: [
                 for (final (i, row) in leading.indexed)
                   i == 0 && capacity != null
@@ -1101,6 +1106,9 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
               builder: (context, _) => RuntimeFormFields(
                 form: f,
                 busy: busy,
+                computerName:
+                    machine?['name'] as String? ??
+                    raftText(context, 'this Computer'),
                 leading: [
                   ...leading,
                   if (f.loading)

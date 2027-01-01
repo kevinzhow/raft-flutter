@@ -319,6 +319,7 @@ export 'src/timeline_composition.dart';
 export 'src/panel_layout.dart';
 export 'src/css_pixel_snap.dart';
 export 'src/agent_create_form.dart' hide buildAgentDialog;
+export 'src/env_vars_copy.dart';
 export 'src/agent_combobox.dart';
 export 'src/agent_profile.dart';
 export 'src/agent_connection_insets.dart';

@@ -17,6 +17,7 @@ import 'package:raft_ui/raft_ui.dart';
 
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
+import '../data/workspace_entity_directory.dart' show WorkspaceEntityKind;
 import 'agent_metadata_projection.dart' show agentRowName;
 import 'agent_model_limits_warning.dart';
 import 'agent_runtime_catalog.dart';
@@ -169,6 +170,8 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
   void initState() {
     super.initState();
     w.addListener(authorityChanged);
+    // Same-Computer agents for env-var "Copy from an agent".
+    w.entityDirectory.ensure(const [WorkspaceEntityKind.agents]);
     unawaited(loadAdmissions());
   }
 
@@ -606,6 +609,9 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
           form: f,
           busy: saving,
           rowGap: raftAgentSectionGap,
+          computerName:
+              widget.machine?['name'] as String? ??
+              raftText(context, 'this Computer'),
           // Web `RuntimeFormUnavailableNotice`: loading is information, a
           // failed load a warning with a retry.
           leading: [

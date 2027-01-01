@@ -14,4 +14,16 @@ const Map<String, String> zhCatalogRuntimeForms = <String, String>{
       "一两句话说清楚它是谁、做什么。更详细的工作要求，创建后直接发消息告诉它。",
   "This runtime's command-line tool on this Computer is too old to list the options. Update it there.":
       "这台 Computer 上的运行时命令行工具版本太旧，无法列出可选项。请在那里更新。",
+  // Web v1.71.2 zh-cn.ts: Advanced → Environment Variables "Copy from an agent".
+  "Copy from an agent": "从 Agent 复制",
+  "Copy environment variables from an agent": "从 Agent 复制环境变量",
+  "Agents on {computer}": "{computer} 上的 Agent",
+  "1 variable: {names}": "1 个变量：{names}",
+  "{count} variables: {names}": "{count} 个变量：{names}",
+  "Copied {count} from {agent}.": "已从 {agent} 复制 {count} 个。",
+  "Copied {count} from {agent}. Kept your {names}.":
+      "已从 {agent} 复制 {count} 个。保留了你填的 {names}。",
+  "Nothing new to copy from {agent}.": "{agent} 没有新的变量可复制。",
+  "Nothing new to copy from {agent}. Kept your {names}.":
+      "{agent} 没有新的变量可复制。保留了你填的 {names}。",
 };

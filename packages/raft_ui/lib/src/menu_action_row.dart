@@ -18,6 +18,7 @@ class RaftMenuActionRow extends StatelessWidget {
   const RaftMenuActionRow({
     super.key,
     required this.label,
+    this.labelChild,
     this.leading,
     this.trailing,
     this.enabled = true,
@@ -27,6 +28,9 @@ class RaftMenuActionRow extends StatelessWidget {
   });
 
   final String label;
+
+  /// Replaces the drawn label line (a richer row beside a leading avatar).
+  final Widget? labelChild;
   final Widget? leading, trailing;
   final bool enabled, hovered, focusVisible, topDivider;
 
@@ -62,6 +66,7 @@ class RaftMenuActionRow extends StatelessWidget {
         : action;
     return RaftMenuSlotRow(
       label: label,
+      labelChild: labelChild,
       leading: leading,
       trailing: trailing,
       root: root,

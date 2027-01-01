@@ -7,6 +7,7 @@ import 'package:raft_ui/raft_ui.dart';
 
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
+import 'runtime_env_copy.dart';
 import '../data/workspace_entity_directory.dart' show WorkspaceEntityKind;
 import 'private_route_guard.dart';
 import 'create_agent_dialog.dart';
@@ -516,11 +517,15 @@ class RuntimeFormFields extends StatefulWidget {
     this.hideAdvanced = false,
     this.rowGap = raftAgentFormGap,
     this.openLink = openRuntimeFormLink,
+    this.computerName,
   });
   final RuntimeFormController form;
   final bool busy;
   final bool hideAdvanced;
   final double rowGap;
+
+  /// The chosen Computer's name, for the "Copy from an agent" heading.
+  final String? computerName;
 
   /// Opens a link in a field's hint outside the app.
   final RuntimeFormLinkOpener openLink;
@@ -690,6 +695,32 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
     }
 
     if (f.kind == 'string_map') {
+      Widget rows() => RaftAgentKeyValueRows(
+        key: ValueKey('runtime-${f.key}'),
+        entries: _stringMapEntries(c.values[f.key]),
+        enabled: !widget.busy,
+        hint: hasLinkedHint ? null : plainServerHint,
+        hintWidget: hasLinkedHint
+            ? Builder(
+                builder: (context) => RuntimeFormHintText(
+                  hint: serverHint,
+                  style: DefaultTextStyle.of(context).style,
+                  open: widget.openLink,
+                ),
+              )
+            : null,
+        // Web `allowCopyFromAgent={field.key === "envVars"}`.
+        copySource: f.key == 'envVars'
+            ? sameComputerEnvVarsCopySource(
+                w: c.w,
+                machineId: c.machineId,
+                computerName: widget.computerName,
+                targetRuntimeId: c.runtimeId,
+                excludeAgentId: c.agentId,
+              )
+            : null,
+        onChanged: (entries) => c.change(f, _entriesToMap(entries)),
+      );
       return RaftStableField(
         label: f.label,
         error: error,
@@ -697,22 +728,13 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
         // as a field child: the `-mt-1` pulls it 4px up into the field's 6px
         // label gap, leaving 2px above it.
         labelGap: hasLinkedHint || plainServerHint != null ? 2 : null,
-        child: RaftAgentKeyValueRows(
-          key: ValueKey('runtime-${f.key}'),
-          entries: _stringMapEntries(c.values[f.key]),
-          enabled: !widget.busy,
-          hint: hasLinkedHint ? null : plainServerHint,
-          hintWidget: hasLinkedHint
-              ? Builder(
-                  builder: (context) => RuntimeFormHintText(
-                    hint: serverHint,
-                    style: DefaultTextStyle.of(context).style,
-                    open: widget.openLink,
-                  ),
-                )
-              : null,
-          onChanged: (entries) => c.change(f, _entriesToMap(entries)),
-        ),
+        child: f.key == 'envVars'
+            // The candidate agents arrive as the directory loads.
+            ? ListenableBuilder(
+                listenable: c.w.entityDirectory,
+                builder: (context, _) => rows(),
+              )
+            : rows(),
       );
     }
 
@@ -1018,6 +1040,8 @@ class _RuntimeFormDialogState extends State<RuntimeFormDialog> {
     openingAuthority = workspaceAuthority(w);
     name.text = widget.initialName ?? '';
     description.text = widget.initialDescription ?? '';
+    // Same-Computer agents for env-var "Copy from an agent".
+    w.entityDirectory.ensure(const [WorkspaceEntityKind.agents]);
     if (widget.onboarding) {
       name.text = 'Cindy';
       description.text = 'Onboarding agent';
@@ -1140,6 +1164,22 @@ class _RuntimeFormDialogState extends State<RuntimeFormDialog> {
     }
   }
 
+  /// The chosen Computer's name for the "Copy from an agent" heading.
+  String? get machineName {
+    final fromDirectory = w.entityDirectory.computer(widget.machineId)?['name'];
+    if (fromDirectory is String && fromDirectory.isNotEmpty) {
+      return fromDirectory;
+    }
+    for (final m in onboardingMachines ?? const <Map<String, dynamic>>[]) {
+      if (m['id'] == widget.machineId &&
+          m['name'] is String &&
+          (m['name'] as String).isNotEmpty) {
+        return m['name'] as String;
+      }
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.onboarding) {
@@ -1200,6 +1240,7 @@ class _RuntimeFormDialogState extends State<RuntimeFormDialog> {
                 RuntimeFormFields(
                   form: form,
                   busy: busy,
+                  computerName: machineName,
                   leading: [
                     // Web `RuntimeFormUnavailableNotice`: a failed load offers
                     // Retry (the whole form again); a failed save is only said.
