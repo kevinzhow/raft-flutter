@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_ui/raft_ui.dart';
 
 import 'fixtures/runtime_editor_harness.dart';
 
@@ -15,6 +16,10 @@ void main() {
       final c = await openRuntimeEditor(t, editorAgent());
       final btn = find.byKey(const Key('runtime-editor-rescan-runtimes'));
       expect(btn, findsOneWidget);
+      // Web `FieldAction tone="icon"` is a ghost icon-md button, whose svg is
+      // 18px (`[&_svg:not([class*='size-'])]`), whatever size the glyph was
+      // written with.
+      expect(t.widget<RaftButton>(btn).glyphSize, 18);
       final before = c.calls.length;
       await t.tap(btn);
       await t.pump();

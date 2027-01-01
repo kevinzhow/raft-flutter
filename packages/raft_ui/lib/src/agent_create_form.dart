@@ -1301,14 +1301,25 @@ class _RaftAgentKeyValueRowsState extends State<RaftAgentKeyValueRows> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 2 * _tw),
-          child: widget.hintWidget != null
-              ? DefaultTextStyle.merge(
-                  style: hintStyle,
-                  child: widget.hintWidget!,
-                )
-              : RaftCssText(raftText(context, widget.hint!), style: hintStyle),
+        // Web `RuntimeEnvVarsField`: the hint is a field child
+        // `<p class="mb-2 -mt-1">` inside the field's `gap-1.5` column — 2px
+        // below the label and 14px (6 + 8) above the rows. The field already
+        // puts 6px before us, so the hint paints 4px higher and the rows
+        // follow 10px after it.
+        Transform.translate(
+          offset: const Offset(0, -_tw),
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 2.5 * _tw),
+            child: widget.hintWidget != null
+                ? DefaultTextStyle.merge(
+                    style: hintStyle,
+                    child: widget.hintWidget!,
+                  )
+                : RaftCssText(
+                    raftText(context, widget.hint!),
+                    style: hintStyle,
+                  ),
+          ),
         ),
         rows,
       ],

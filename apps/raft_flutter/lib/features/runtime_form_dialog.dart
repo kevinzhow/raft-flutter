@@ -651,6 +651,11 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
     final placeholder = f.copy['placeholder'] as String? ?? f.label;
     final refreshing = sourceId != null && c.retrying.contains(sourceId);
     final t = RaftTokens.of(context);
+    final rawUnavailableLabel = unavailableSelected?['label'];
+    final unavailableLabel =
+        rawUnavailableLabel is String && rawUnavailableLabel.isNotEmpty
+        ? rawUnavailableLabel
+        : text;
     Widget? modelLeading(String value, String label) {
       if (f.key != 'model') return null;
       if (modelVendorIconId(value, label: label) == null) return null;
@@ -760,17 +765,13 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
             // or a retired saved value no longer in the list.
             RaftComboboxItem(
               text,
-              unavailableSelected?['label'] is String &&
-                      (unavailableSelected!['label'] as String).isNotEmpty
-                  ? unavailableSelected['label'] as String
-                  : text,
-              leading: modelLeading(
-                text,
-                unavailableSelected?['label'] is String &&
-                        (unavailableSelected!['label'] as String).isNotEmpty
-                    ? unavailableSelected['label'] as String
-                    : text,
-              ),
+              unavailableLabel,
+              // Web `RuntimeChoiceCombobox` gives the unlisted row only the
+              // unavailable option's own icon (`unavailableSelected?.icon`);
+              // a typed custom value or a retired value carries none.
+              leading: unavailableSelected != null
+                  ? modelLeading(text, unavailableLabel)
+                  : null,
               description:
                   unavailableSelected?['reason'] is String &&
                       (unavailableSelected!['reason'] as String).isNotEmpty
