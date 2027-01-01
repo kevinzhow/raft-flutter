@@ -181,6 +181,7 @@ FAST_PAGES = (
     'components.screens-ext.channel.*',
     'components.screens-ext.dm.*',
     'components.settings.*.page',
+    '*.agent.runtime-edit-dialog*',
 )
 
 
