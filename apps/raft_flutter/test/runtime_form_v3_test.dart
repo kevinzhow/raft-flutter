@@ -265,6 +265,52 @@ void main() {
       // The first frame is final: open at once.
       expect(runtimeKey('runtime-envVars'), findsOneWidget);
     });
+
+    testWidgets(
+      'the env vars hint sits 2px under the label and 14px above the rows',
+      (t) async {
+        // Web `RuntimeEnvVarsField`: the hint is a `<p class="mb-2 -mt-1">`
+        // inside the field's `gap-1.5` column — 2px below the label and
+        // 14px (gap 6 + mb-2 8) above the first row.
+        serveCodex(
+          form: runtimeFormFixture('codex.edit.v3.json'),
+          agentId: 'a1',
+        );
+        final c = rig.controller('codex', agentId: 'a1');
+        await t.runAsync(c.load);
+        await t.pumpWidget(rig.page(c));
+        await settle(t);
+        final label = t.getRect(find.text('Environment Variables'));
+        final hint = t.getRect(
+          find.text(
+            'These will be injected into the runtime command environment.',
+            findRichText: true,
+          ),
+        );
+        final row = t.getRect(runtimeKey('env-key-0'));
+        expect(hint.top - label.bottom, moreOrLessEquals(2, epsilon: 0.5));
+        expect(row.top - hint.bottom, moreOrLessEquals(14, epsilon: 0.5));
+      },
+    );
+  });
+
+  testWidgets('a typed custom model has no vendor icon; a listed one does', (
+    t,
+  ) async {
+    // Web `RuntimeChoiceCombobox`: the unlisted row shows an icon only for an
+    // `unavailableOptions` entry, so a typed custom value carries none.
+    serveCodex(form: runtimeFormFixture('codex.edit.v3.json'), agentId: 'a1');
+    final c = rig.controller('codex', agentId: 'a1');
+    await t.runAsync(c.load);
+    await t.pumpWidget(rig.page(c));
+    await settle(t);
+    expect(find.text('my-org/codex-custom'), findsOneWidget);
+    expect(find.byType(ModelVendorIcon), findsNothing);
+    await t.tap(runtimeKey('runtime-model'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('GPT-5.6 Sol').last);
+    await t.pumpAndSettle();
+    expect(find.byType(ModelVendorIcon), findsOneWidget);
   });
 
   testWidgets('v3 rules show and hide fields as the provider changes', (

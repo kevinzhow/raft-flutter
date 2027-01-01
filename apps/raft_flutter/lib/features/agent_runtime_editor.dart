@@ -567,7 +567,10 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
             ? RaftButton(
                 key: const Key('runtime-editor-rescan-runtimes'),
                 glyph: RaftGlyph.refreshCw,
-                glyphSize: 14,
+                // Web `FieldAction tone="icon"` is a ghost `icon-md` button:
+                // raft-ui's icon-md paints an 18px svg, whatever size the
+                // glyph was written with (`[&_svg:not([class*='size-'])]`).
+                glyphSize: 18,
                 uiVariant: RaftButtonVariant.ghost,
                 uiSize: RaftButtonSize.iconMd,
                 tooltip: raftText(
