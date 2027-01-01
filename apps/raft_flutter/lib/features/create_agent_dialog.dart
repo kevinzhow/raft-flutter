@@ -964,7 +964,9 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
                     ? const Key('cindy-rescan-runtimes')
                     : const Key('create-agent-rescan-runtimes'),
                 glyph: RaftGlyph.refreshCw,
-                glyphSize: 14,
+                // Web shares one rescan button between create and edit: a
+                // ghost `icon-md` whose svg raft-ui paints at 18px.
+                glyphSize: 18,
                 uiVariant: RaftButtonVariant.ghost,
                 uiSize: RaftButtonSize.iconMd,
                 tooltip: raftText(

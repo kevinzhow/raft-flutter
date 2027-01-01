@@ -485,6 +485,7 @@ void main() {
     final cur = t.widget<RaftAgentSelect<String>>(sel).value;
     final other = cur == 'm1' ? 'm2' : 'm1';
     expect(rescan().onPressed, isNotNull);
+    expect(rescan().glyphSize, 18);
     await t.tap(find.byKey(const Key('create-agent-rescan-runtimes')));
     await t.pump();
     await t.pump(const Duration(seconds: 1));
