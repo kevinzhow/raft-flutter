@@ -26,9 +26,14 @@ void main() {
     Map<String, dynamic> Function(Map<String, dynamic>? query)? model,
     Map<String, dynamic> Function(Map<String, dynamic> form)? shape,
     String formFile = 'codex.form.v3.json',
+    String? agentId,
   }) {
     final form = runtimeFormFixture(formFile);
-    rig.workspace.routes[base] = (_) => shape == null ? form : shape(form);
+    final effective = shape == null ? form : shape(form);
+    rig.workspace.routes[agentId == null
+        ? base
+        : '/agents/$agentId/runtime-form'] = (_) =>
+        effective;
     rig.workspace.routes['$base/option-sources/model'] = (query) =>
         model?.call(query) ??
         runtimeFormFixture('codex.option-source.live.json');
@@ -294,6 +299,29 @@ void main() {
         expect(opened, [Uri.parse('https://docs.example.test/models')]);
       },
     );
+
+    testWidgets('an env-var hint link is tappable to its top edge', (t) async {
+      serve(
+        formFile: 'codex.edit.v3.json',
+        agentId: 'a1',
+        shape: (form) {
+          (((form['uiSchema'] as Map)['localization'] as Map)['envVars']
+                  as Map)['hint'] =
+              'See [the docs](https://docs.example.test/env) before adding variables.';
+          return form;
+        },
+      );
+      final opened = <Uri>[];
+      await mount(t, opened: opened, agentId: 'a1');
+      final link = find.widgetWithText(RaftTextLink, 'the docs');
+      expect(link, findsOneWidget);
+      // The hint sits 2px under the label (Web `-mt-1`); its whole box,
+      // top edge included, is inside the field and takes a tap.
+      final rect = t.getRect(link);
+      await t.tapAt(Offset(rect.center.dx, rect.top + 1));
+      await settle(t);
+      expect(opened, [Uri.parse('https://docs.example.test/env')]);
+    });
 
     testWidgets('a hint without links is the plain text it was', (t) async {
       serve();

@@ -58,6 +58,7 @@ class RaftField extends StatelessWidget {
     this.belowControl = const [],
     this.belowDescription,
     this.hintBuilder,
+    this.labelGap,
   });
 
   final String? label;
@@ -87,6 +88,11 @@ class RaftField extends StatelessWidget {
 
   /// Nodes after the control, inside the field (status lines, inline retry actions).
   final List<Widget> belowControl;
+
+  /// Replaces the field's label-to-control gap (the recipe's `gap-1.5`) for a
+  /// control that starts with a negative-margin line in Web, such as the
+  /// `<p class="-mt-1">` hint above an env-var list. Null keeps the gap.
+  final double? labelGap;
 
   /// Web `StableField` `belowDescription` (`pb-4 empty:hidden`): a notice after
   /// the message row. A notice that renders nothing leaves no box and no gap
@@ -195,76 +201,82 @@ class RaftField extends StatelessWidget {
     } else {
       messageRow = messageText;
     }
+    final gap = f.root.rowGap ?? 0;
+    final parts = <Widget>[
+      if (labelText == null && labelAccessory == null && labelAction == null)
+        // Web StableField still mounts an empty `<FieldLabel>{undefined}</FieldLabel>`
+        // inside `flex-col gap-1.5`, preserving one `rowGap` above an option card.
+        const SizedBox.shrink()
+      else if (labelAccessory == null && labelAction == null)
+        labelText!
+      else if ((reserveMessage || stableLabelAccessory) &&
+          labelAccessory != null)
+        // StableField: the accessory sits at the end of the label row without making the row taller than its
+        // label (the pack's `space.fieldLabelAccessoryOutset` is how far it pokes out above and below).
+        Row(
+          spacing: _tw * 2,
+          children: [
+            Expanded(child: labelText ?? const SizedBox.shrink()),
+            SizedBox(
+              height:
+                  (_tw * 8 -
+                          2 *
+                              t.size(
+                                'space.fieldLabelAccessoryOutset',
+                                fallback: 0,
+                              ))
+                      .clamp(0, double.infinity),
+              child: OverflowBox(
+                fit: OverflowBoxFit.deferToChild,
+                minHeight: 0,
+                maxHeight: double.infinity,
+                child: labelAccessory!,
+              ),
+            ),
+          ],
+        )
+      else
+        // The action sits at the far end (`justify-between`): a loose
+        // label next to a Spacer would split the free space with it and
+        // leave the action in the middle of the row.
+        // Web v1.24 FormField: `grid-cols-[minmax(0,1fr)_auto] gap-x-2`.
+        Row(
+          spacing: labelAction == null ? _tw : _tw * 2,
+          children: [
+            Expanded(
+              child: Row(
+                spacing: _tw,
+                children: [
+                  if (labelText != null) Flexible(child: labelText),
+                  ?labelAccessory,
+                ],
+              ),
+            ),
+            if (labelAction != null)
+              // Drawn at the end of the label row, reached after the control:
+              // Tab and screen readers get to the field before its action.
+              FocusTraversalOrder(
+                order: const NumericFocusOrder(2),
+                child: labelAction!,
+              ),
+          ],
+        ),
+      if (labelAction == null)
+        child
+      else
+        FocusTraversalOrder(order: const NumericFocusOrder(1), child: child),
+      ...belowControl,
+      if (messageRow != null)
+        Semantics(liveRegion: error != null, child: messageRow),
+    ];
     final column = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: f.root.rowGap ?? 0,
       children: [
-        if (labelText == null && labelAccessory == null && labelAction == null)
-          // Web StableField still mounts an empty `<FieldLabel>{undefined}</FieldLabel>`
-          // inside `flex-col gap-1.5`, preserving one `rowGap` above an option card.
-          const SizedBox.shrink()
-        else if (labelAccessory == null && labelAction == null)
-          labelText!
-        else if ((reserveMessage || stableLabelAccessory) &&
-            labelAccessory != null)
-          // StableField: the accessory sits at the end of the label row without making the row taller than its
-          // label (the pack's `space.fieldLabelAccessoryOutset` is how far it pokes out above and below).
-          Row(
-            spacing: _tw * 2,
-            children: [
-              Expanded(child: labelText ?? const SizedBox.shrink()),
-              SizedBox(
-                height:
-                    (_tw * 8 -
-                            2 *
-                                t.size(
-                                  'space.fieldLabelAccessoryOutset',
-                                  fallback: 0,
-                                ))
-                        .clamp(0, double.infinity),
-                child: OverflowBox(
-                  fit: OverflowBoxFit.deferToChild,
-                  minHeight: 0,
-                  maxHeight: double.infinity,
-                  child: labelAccessory!,
-                ),
-              ),
-            ],
-          )
-        else
-          // The action sits at the far end (`justify-between`): a loose
-          // label next to a Spacer would split the free space with it and
-          // leave the action in the middle of the row.
-          // Web v1.24 FormField: `grid-cols-[minmax(0,1fr)_auto] gap-x-2`.
-          Row(
-            spacing: labelAction == null ? _tw : _tw * 2,
-            children: [
-              Expanded(
-                child: Row(
-                  spacing: _tw,
-                  children: [
-                    if (labelText != null) Flexible(child: labelText),
-                    ?labelAccessory,
-                  ],
-                ),
-              ),
-              if (labelAction != null)
-                // Drawn at the end of the label row, reached after the control:
-                // Tab and screen readers get to the field before its action.
-                FocusTraversalOrder(
-                  order: const NumericFocusOrder(2),
-                  child: labelAction!,
-                ),
-            ],
-          ),
-        if (labelAction == null)
-          child
-        else
-          FocusTraversalOrder(order: const NumericFocusOrder(1), child: child),
-        ...belowControl,
-        if (messageRow != null)
-          Semantics(liveRegion: error != null, child: messageRow),
+        for (var i = 0; i < parts.length; i++) ...[
+          if (i > 0) SizedBox(height: i == 1 ? labelGap ?? gap : gap),
+          parts[i],
+        ],
       ],
     );
     return _withBelowDescription(
@@ -274,7 +286,7 @@ class RaftField extends StatelessWidget {
               policy: OrderedTraversalPolicy(),
               child: column,
             ),
-      f.root.rowGap ?? 0,
+      gap,
     );
   }
 }

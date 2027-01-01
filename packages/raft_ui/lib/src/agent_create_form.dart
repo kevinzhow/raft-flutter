@@ -220,6 +220,7 @@ class RaftStableField extends StatelessWidget {
     this.belowDescription,
     this.hintBuilder,
     this.reserveMessage = true,
+    this.labelGap,
   });
   final String? label;
   final Widget child;
@@ -232,6 +233,9 @@ class RaftStableField extends StatelessWidget {
 
   /// See [RaftField.belowDescription].
   final Widget? belowDescription;
+
+  /// See [RaftField.labelGap].
+  final double? labelGap;
 
   /// A hint with inline links: see [RaftField.hintBuilder].
   final Widget Function(BuildContext context, TextStyle style)? hintBuilder;
@@ -247,6 +251,7 @@ class RaftStableField extends StatelessWidget {
     belowControl: belowControl,
     belowDescription: belowDescription,
     hintBuilder: hintBuilder,
+    labelGap: labelGap,
     reserveMessage: reserveMessage,
     stableLabelAccessory: true,
     child: child,
@@ -1303,23 +1308,16 @@ class _RaftAgentKeyValueRowsState extends State<RaftAgentKeyValueRows> {
       children: [
         // Web `RuntimeEnvVarsField`: the hint is a field child
         // `<p class="mb-2 -mt-1">` inside the field's `gap-1.5` column — 2px
-        // below the label and 14px (6 + 8) above the rows. The field already
-        // puts 6px before us, so the hint paints 4px higher and the rows
-        // follow 10px after it.
-        Transform.translate(
-          offset: const Offset(0, -_tw),
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 2.5 * _tw),
-            child: widget.hintWidget != null
-                ? DefaultTextStyle.merge(
-                    style: hintStyle,
-                    child: widget.hintWidget!,
-                  )
-                : RaftCssText(
-                    raftText(context, widget.hint!),
-                    style: hintStyle,
-                  ),
-          ),
+        // below the label (the field's `labelGap: 2`) and 14px (6 + 8) above
+        // the rows.
+        Padding(
+          padding: const EdgeInsets.only(bottom: 3.5 * _tw),
+          child: widget.hintWidget != null
+              ? DefaultTextStyle.merge(
+                  style: hintStyle,
+                  child: widget.hintWidget!,
+                )
+              : RaftCssText(raftText(context, widget.hint!), style: hintStyle),
         ),
         rows,
       ],

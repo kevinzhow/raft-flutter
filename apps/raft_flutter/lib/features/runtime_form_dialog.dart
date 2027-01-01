@@ -693,6 +693,10 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
       return RaftStableField(
         label: f.label,
         error: error,
+        // Web `RuntimeEnvVarsField` puts its hint `<p class="mb-2 -mt-1">`
+        // as a field child: the `-mt-1` pulls it 4px up into the field's 6px
+        // label gap, leaving 2px above it.
+        labelGap: hasLinkedHint || plainServerHint != null ? 2 : null,
         child: RaftAgentKeyValueRows(
           key: ValueKey('runtime-${f.key}'),
           entries: _stringMapEntries(c.values[f.key]),
