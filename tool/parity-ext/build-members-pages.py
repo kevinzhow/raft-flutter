@@ -240,6 +240,20 @@ ROUTE_SETS['self-demote'] = {
         for human in FIXTURE['humans']
     ],
 }
+ROUTE_SETS['runtime-edit'] = {
+    f'GET /agents/{AGENT_ID}/runtime-options': {
+        'options': [{
+            'runtimeId': 'codex',
+            'capabilityStatus': 'available',
+            'admissionStatus': 'available_for_new',
+            'admissionReason': None,
+            'current': True,
+            'availableForNew': True,
+            'manageableForCurrentAgent': True,
+            'canSelectInThisContext': True,
+        }],
+    },
+}
 
 
 def agent_main(platform, key, title, *, tab='profile', agent=AGENT_ID, selector=None, android_key='auto', hint=AGENT_HINT,
@@ -430,6 +444,14 @@ for platform in ('desktop', 'phone'):
     # ---- 7.17 runtime config editor
     agent_main(platform, 'agent.runtime-edit', 'Agent profile: runtime config editor open',
                interactions=[click('button[aria-label="Edit runtime config"]')],
+               android_interactions=[tap_here('agent-edit-runtime')])
+    # The dialog alone (Web data-testid on DialogContent / Flutter runtime
+    # editor card), for a readable paired capture at desktop and phone widths.
+    agent_main(platform, 'agent.runtime-edit-dialog', 'Edit runtime config dialog',
+               selector='[role="dialog"]',
+               android_key='agent-runtime-editor',
+               route_set='runtime-edit',
+               interactions=[click('button[aria-label="Edit runtime config"]'), wait(300)],
                android_interactions=[tap_here('agent-edit-runtime')])
 
     # ---- 7.18 stop / delete confirmations and the overflow menu
