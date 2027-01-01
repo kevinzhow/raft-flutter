@@ -5537,6 +5537,22 @@
      "membershipStatus": "active"
     }
    ]
+  },
+  "runtime-edit": {
+   "GET /agents/agent-product-ux/runtime-options": {
+    "options": [
+     {
+      "runtimeId": "codex",
+      "capabilityStatus": "available",
+      "admissionStatus": "available_for_new",
+      "admissionReason": null,
+      "current": true,
+      "availableForNew": true,
+      "manageableForCurrentAgent": true,
+      "canSelectInThisContext": true
+     }
+    ]
+   }
   }
  }
 }
